@@ -1,0 +1,8 @@
+# Vom Mac automatisch angelegte Ordner-Infos
+.DS_Store
+
+# Lokale Einstellungen für Claude Code (Testserver), nicht für GitHub
+.claude/
+
+# Lokale Sicherung des alten Git-Verlaufs (enthält den Vornamen), nie hochladen
+.backup/

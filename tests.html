@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Agoge Tests</title>
+  <style>
+    :root { --bg: #ffffff; --text: #1c1c1e; --pass: #1f7a44; --fail: #c62828; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #000000; --text: #f2f2f7; --pass: #4cd07d; --fail: #ff6b6b; }
+    }
+    body { margin: 0; padding: 24px 16px; background: var(--bg); color: var(--text);
+           font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    h1 { font-size: 22px; margin: 0 0 8px; }
+    #summary { font-weight: 700; margin: 0 0 16px; }
+    ul { list-style: none; padding: 0; margin: 0; }
+    li { padding: 6px 0; line-height: 1.4; }
+    .pass { color: var(--pass); }
+    .fail { color: var(--fail); }
+  </style>
+</head>
+<body>
+  <h1>Tests: Streak, Speichern, Spruch</h1>
+  <p id="summary"></p>
+  <ul id="results"></ul>
+
+  <script src="storage.js"></script>
+  <script src="streak.js"></script>
+  <script src="quotes.js"></script>
+  <script src="tests.js"></script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <!-- Sorgt dafür, dass die Seite auf dem iPhone in Handybreite angezeigt wird -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- Sagt dem Browser, dass die Seite Hell und Dunkel kann -->
+  <meta name="color-scheme" content="light dark">
+  <title>Agoge</title>
+  <link rel="stylesheet" href="style.css">
+
+  <!-- Installierbare App (PWA): Steckbrief, Icons, Vollbild auf dem iPhone -->
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Agoge">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <!-- Farbe der Statusleiste, passend zu Hell/Dunkel -->
+  <meta name="theme-color" content="#f4f4f6" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+</head>
+<body>
+  <!-- Ansicht 1: Heute-Liste -->
+  <main id="today-view">
+    <!-- Motivationsspruch des Tages (quotes.js) -->
+    <figure class="quote">
+      <blockquote id="quote-text" lang="en"></blockquote>
+    </figure>
+
+    <header>
+      <p class="label">Heute</p>
+      <h1 id="today-date"></h1>
+    </header>
+
+    <!-- Hier fügt app.js die Gewohnheiten ein -->
+    <ul id="habit-list" class="habit-list"></ul>
+  </main>
+
+  <!-- Ansicht 2: Monatskalender einer Gewohnheit (calendar.js füllt ihn) -->
+  <main id="calendar-view" hidden>
+    <header class="cal-header">
+      <div>
+        <p class="label">Kalender</p>
+        <h1 id="cal-title"></h1>
+      </div>
+      <button type="button" id="cal-close" class="cal-close">Fertig</button>
+    </header>
+
+    <div class="cal-card">
+      <div class="cal-nav">
+        <button type="button" id="cal-prev" class="cal-arrow" aria-label="Vorheriger Monat">‹</button>
+        <span id="cal-month" class="cal-month"></span>
+        <button type="button" id="cal-next" class="cal-arrow" aria-label="Nächster Monat">›</button>
+      </div>
+      <div id="cal-grid" class="cal-grid"></div>
+      <div id="cal-picker"></div>
+    </div>
+
+    <p id="cal-summary" class="cal-summary"></p>
+    <p class="cal-help">Tippe einen Tag an, um ihn nachträglich abzuhaken oder den Haken zu entfernen.</p>
+    <ul class="cal-legend" aria-label="Legende">
+      <li><span class="cal-dot done"></span>erledigt</li>
+      <li><span class="cal-dot joker"></span>Joker-Tag</li>
+      <li><span class="cal-dot rescued"></span>gerettet</li>
+      <li><span class="cal-dot missed"></span>verpasst</li>
+    </ul>
+  </main>
+
+  <!-- Reihenfolge wichtig: erst die Daten, dann Speicher und Berechnung, zuletzt die Steuerung -->
+  <script src="habits.js"></script>
+  <script src="storage.js"></script>
+  <script src="streak.js"></script>
+  <script src="quotes.js"></script>
+  <script src="calendar.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

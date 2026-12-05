@@ -1,0 +1,188 @@
+// streak.js
+// Berechnet den Streak einer Gewohnheit aus den gespeicherten Rohdaten.
+//
+// calculateStreak ist eine "reine Funktion": Sie bekommt alles als Eingabe
+// (Gewohnheit, Einträge, heutiges Datum) und liest weder Uhr noch Speicher.
+// Deshalb lässt sie sich mit erfundenen Testdaten prüfen (siehe tests.html).
+
+// ---------- Datumshilfen ----------
+// Alle Daten sind Tagesschlüssel im Format "JJJJ-MM-TT".
+// Gerechnet wird in Weltzeit (UTC). Dort gibt es keine Zeitumstellung,
+// sodass ein Tag immer genau 24 Stunden hat und nie einer verschluckt wird.
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function keyToUTC(key) {
+  const [y, m, d] = key.split('-').map(Number);
+  return Date.UTC(y, m - 1, d);
+}
+
+function utcToKey(ms) {
+  const date = new Date(ms);
+  const y = date.getUTCFullYear();
+  const m = String(date.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(date.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+// Tag um n Tage verschieben, z. B. addDays("2026-12-31", 1) → "2027-01-01"
+function addDays(key, n) {
+  return utcToKey(keyToUTC(key) + n * DAY_MS);
+}
+
+// Wochentag: 1 = Montag … 7 = Sonntag (deutsche Zählweise, Woche beginnt Montag)
+function weekdayOf(key) {
+  const jsDay = new Date(keyToUTC(key)).getUTCDay(); // 0 = Sonntag
+  return jsDay === 0 ? 7 : jsDay;
+}
+
+// ---------- Streak ----------
+
+// War die Gewohnheit an diesem Tag erledigt?
+function wasDone(entries, day, habitId) {
+  const dayEntries = entries[day];
+  return Boolean(dayEntries && dayEntries[habitId] && dayEntries[habitId].done);
+}
+
+const MAX_JOKERS = 4;   // höchstens so viele Joker auf dem Konto
+const RESCUE_DAYS = 7;  // Länge des Rettungsfensters in Tagen
+
+// Streak einer täglichen Gewohnheit, chronologisch vom Startdatum bis heute.
+// Regeln (Spec Abschnitt 6):
+//   - Joker: +1 am Starttag und zu Beginn jedes Montags, höchstens 4
+//   - erledigter Tag: +1
+//   - heute noch offen: bricht nichts
+//   - vergangener, nicht erledigter Tag mit Joker und Streak > 0: Joker weg, Tag zählt +1.
+//     Läuft gerade eine Rettung, ist sie damit gescheitert (Regel 9).
+//   - vergangener, nicht erledigter Tag ohne Joker (oder bei Streak 0): Bruch, Streak auf 0.
+//     War der Streak größer als 0, beginnt ein 7-Tage-Rettungsfenster (Regel 6, 11).
+//     Ein zweiter Bruch ersetzt eine laufende Rettung (Regel 10).
+//   - Rettung gelingt, wenn der letzte Fenstertag erledigt ist:
+//     alter Streak + 1 (Bruchtag) + Tage seitdem (Regel 6, 8).
+//
+// Ergebnis: { streak, jokers, rescueUntil }
+//   rescueUntil = letzter Tag einer laufenden Rettung ("JJJJ-MM-TT") oder null.
+//   Bei Wochenzielen siehe calculateWeeklyStreak.
+function calculateStreak(habit, entries, today) {
+  if (habit.rhythm === 'weekly') {
+    const { streak, jokers, rescueUntil, weekCount, weekTarget } =
+      calculateWeeklyStreak(habit, entries, today);
+    return { streak, jokers, rescueUntil, weekCount, weekTarget };
+  }
+  const { streak, jokers, rescueUntil } = runDailyStreak(habit, entries, today);
+  return { streak, jokers, rescueUntil };
+}
+
+// Zustand jedes Tages für den Kalender (dieselbe Rechnung wie für die Liste).
+// Ergebnis: { days, weeks }
+//   days:  { "JJJJ-MM-TT": Zustand } für alle Tage vom Start bis heute.
+//          Zustände täglich: "done", "joker", "rescued", "missed", "open" (heute offen)
+//          Zustände Wochenziel: "done" oder "empty" (nicht abgehakt, bricht nichts allein)
+//   weeks: nur bei Wochenzielen: { Montag: { count, target } }
+function calculateDayStatus(habit, entries, today) {
+  if (habit.rhythm === 'weekly') {
+    const { days, weeks } = calculateWeeklyStreak(habit, entries, today);
+    return { days, weeks };
+  }
+  return { days: runDailyStreak(habit, entries, today).days, weeks: null };
+}
+
+// Die eigentliche Rechnung für tägliche Gewohnheiten (nur einmal vorhanden,
+// damit Liste und Kalender nie unterschiedlich rechnen).
+function runDailyStreak(habit, entries, today) {
+  let streak = 0;
+  let jokers = 0;
+  let rescue = null; // laufende Rettung: { oldStreak, until, breakDay } oder null
+  const days = {};
+
+  // Textvergleich klappt, weil das Format JJJJ-MM-TT ist
+  for (let day = habit.startDate; day <= today; day = addDays(day, 1)) {
+    // 1. Joker-Gutschrift, bevor der Tag bewertet wird
+    if (day === habit.startDate || weekdayOf(day) === 1) {
+      jokers = Math.min(MAX_JOKERS, jokers + 1);
+    }
+
+    // 2. Tag bewerten
+    const done = wasDone(entries, day, habit.id);
+    if (done) {
+      streak += 1;
+      days[day] = 'done';
+    } else if (day < today) {
+      // Ein Joker schützt nur einen laufenden Streak (Regel 4). Steht der Streak
+      // auf 0, gibt es nichts zu schützen: Der Joker bleibt auf dem Konto.
+      if (jokers > 0 && streak > 0) {
+        jokers -= 1;
+        streak += 1;
+        rescue = null; // Joker im Fenster: Rettung gescheitert
+        days[day] = 'joker';
+      } else {
+        rescue = streak > 0
+          ? { oldStreak: streak, until: addDays(day, RESCUE_DAYS), breakDay: day }
+          : null;
+        streak = 0;
+        days[day] = 'missed';
+      }
+    } else {
+      days[day] = 'open'; // heute, noch nicht abgehakt
+    }
+
+    // 3. Rettung gelungen? Dann zählt der Bruchtag als "gerettet".
+    if (rescue && done && day === rescue.until) {
+      streak = rescue.oldStreak + 1 + streak;
+      days[rescue.breakDay] = 'rescued';
+      rescue = null;
+    }
+  }
+
+  return { streak, jokers, rescueUntil: rescue ? rescue.until : null, days };
+}
+
+// ---------- Wochenziele ----------
+
+// Montag der Woche, in der dieser Tag liegt
+function weekStartOf(day) {
+  return addDays(day, 1 - weekdayOf(day));
+}
+
+// Streak einer Gewohnheit mit Wochenziel (z. B. Kraft 3×), gezählt in Wochen.
+// Regeln (Spec Abschnitt 6, W1–W6):
+//   - Woche = Montag bis Sonntag, gezählt ab dem Starttag (W1, W5)
+//   - Ziel erreicht (auch übererfüllt, z. B. 4/3): +1 (W2, W4)
+//   - laufende Woche zählt +1, sobald das Ziel erreicht ist; sonst bricht sie nichts (W3)
+//   - abgelaufene Woche verfehlt: Streak auf 0 (W2)
+//   - keine Joker, keine Rettung (W6)
+//
+// Ergebnis: { streak, jokers: null, rescueUntil: null, weekCount, weekTarget, days, weeks }
+//   weekCount = Haken in der laufenden Woche, weekTarget = Wochenziel
+//   days, weeks = Zustände für den Kalender (siehe calculateDayStatus)
+function calculateWeeklyStreak(habit, entries, today) {
+  let streak = 0;
+  let weekCount = 0;
+  const currentWeek = weekStartOf(today);
+  const days = {};
+  const weeks = {};
+
+  if (habit.startDate <= today) {
+    for (let week = weekStartOf(habit.startDate); week <= currentWeek; week = addDays(week, 7)) {
+      // Haken dieser Woche zählen, nur Tage ab Start und bis heute
+      let count = 0;
+      for (let i = 0; i < 7; i += 1) {
+        const day = addDays(week, i);
+        if (day < habit.startDate || day > today) continue;
+        const done = wasDone(entries, day, habit.id);
+        if (done) count += 1;
+        days[day] = done ? 'done' : 'empty';
+      }
+      weeks[week] = { count, target: habit.target };
+
+      if (count >= habit.target) {
+        streak += 1;
+      } else if (week < currentWeek) {
+        streak = 0;
+      }
+      weekCount = count; // nach der Schleife: Stand der laufenden Woche
+    }
+  }
+
+  return { streak, jokers: null, rescueUntil: null, weekCount, weekTarget: habit.target, days, weeks };
+}

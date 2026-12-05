@@ -1,0 +1,156 @@
+# Spec: Eigener Gewohnheiten-Tracker (Ersatz für Habitify)
+
+Stand: 05.12.2026 · Status: **Entwurf, bitte vor dem Bau prüfen** (v. a. Abschnitt 6, 7 und 9)
+Name: *Agoge* (entschieden 06.12.2026, siehe Abschnitt 9)
+
+---
+
+## 1. Ziel und Nutzer
+Eine eigene Web-App (PWA) ersetzt Habitify. Sie liegt mit eigenem Icon auf dem iPhone-Home-Bildschirm und dient dazu, tägliche und wöchentliche Gewohnheiten abzuhaken, Streaks zu verfolgen und den Verlauf je Gewohnheit im Kalender zu sehen.
+- **Version 1:** nur ein Nutzer (der Projektinhaber), ein Gerät (iPhone).
+- **Später:** Die Familie soll die App auch nutzen und sich gegenseitig sehen können. Das braucht Server und Login und kommt in eine spätere Stufe (Backlog). Das Datenmodell bekommt deshalb schon jetzt ein Feld `userId`, damit die Daten später umziehen können.
+
+## 2. Ablauf aus Nutzersicht
+1. App über das Icon öffnen. Oben steht der **englische Motivationsspruch des Tages**, darunter die **Heute-Liste** mit allen heute fälligen Gewohnheiten und ihrem Streak.
+2. **Gewohnheit antippen:** Sie wird abgehakt. Nochmal tippen hebt den Haken wieder auf.
+3. **Gewohnheit mit Auswahl** (nur Ausdauer): Antippen öffnet die Auswahl Laufen, Radfahren oder Schwimmen. Erst mit der Wahl ist die Gewohnheit erledigt. Nochmal Antippen nimmt Haken und Wahl zurück. *(Geändert 05.12.2026: Krafttraining ohne Auswahl, Morgensport ohne Übungsliste, beides im Backlog.)*
+4. *(entfällt in Version 1, siehe Backlog Punkt 10)*
+5. **Wochenziele** (Kraft 3×, Ausdauer 2×) zeigen den Fortschritt der laufenden Woche, z. B. „1/3“.
+6. **Antippen des Namens bzw. Streaks** öffnet den **Monatskalender** dieser Gewohnheit. Abgehakt wird in der Heute-Liste über den **Kreis links** (entschieden 06.12.2026). Dort kann jeder vergangene Tag nachträglich abgehakt oder korrigiert werden. Streaks und Joker werden danach neu berechnet.
+7. **Fehlerfälle:** Wird etwas versehentlich abgehakt, wird es durch nochmaliges Tippen zurückgenommen. Eine Rückfrage gibt es nicht. Ist der Speicher leer (z. B. nach Neuinstallation), startet die App mit den fest hinterlegten Gewohnheiten und ohne Historie.
+
+## 3. Muss-Funktionen (Version 1)
+- Heute-Liste mit Abhaken und Rückgängig
+- Gewohnheitstypen: täglich · an bestimmten Wochentagen · X-mal pro Woche
+- Auswahl-Unterpunkte (eine Option wählen) bei Ausdauer
+- Streak je Gewohnheit, mit Joker-Regel und Streak-Rettung (Abschnitt 6)
+- Monatskalender je Gewohnheit, nachträgliches Ändern beliebiger vergangener Tage
+- Englischer Motivationsspruch, einer pro Tag
+- Hell/Dunkel folgt der iPhone-Einstellung
+- Installierbar als PWA (Icon, Vollbild, offline nutzbar)
+
+## 4. Rahmen, Nicht-Ziele und Backlog
+**Rahmen**
+- Gebaut auf dem privaten Mac mit Claude Code. Gehostet kostenlos über GitHub Pages (HTTPS ist für die Installation auf dem iPhone nötig).
+- Technik bewusst einfach: reines HTML, CSS und JavaScript, kein Framework, kein Build-Schritt. Dazu ein `manifest.json` (Icon, Name) und ein Service Worker, damit die App offline läuft.
+- Installation: Seite in Safari öffnen, Teilen-Menü, „Zum Home-Bildschirm“.
+- Daten: nur private Gewohnheitsdaten, keine Konzerndaten.
+- Aufwand: Wochenendprojekt, Fertigstellung bis Sonntag, 06.12.2026.
+
+**Nicht-Ziele (Version 1)**
+- Keine Push-Erinnerungen (würden auf dem iPhone einen Server brauchen)
+- Keine Mengen- oder Dauerangaben (Minuten, Liter)
+- Kein Gesamtkalender in Prozent, keine Statistiken über den Kalender hinaus
+- Kein Import aus Habitify, Neustart ohne Altdaten
+- Kein Backup und kein Sync. **Bewusst in Kauf genommenes Risiko:** Wird die App gelöscht, sind die Daten weg.
+
+**Backlog (später, nicht jetzt bauen)**
+1. Gewohnheiten in der App anlegen, bearbeiten und archivieren (in Version 1 fest im Code)
+2. Familie: mehrere Nutzer, gegenseitig sehen (Server, Login, z. B. Online-Datenbank)
+3. Backup: Export und Import als Datei, später automatischer Sync
+4. Mengen und Dauer (z. B. 20 Minuten)
+5. Gesamtkalender mit Erfüllungsgrad in %
+6. Erinnerungen
+7. Joker und Streak-Rettung auch für Wochenziele (siehe offene Frage 4)
+8. Notizen: je Gewohnheit und Tag eine kurze Notiz (z. B. „nur 10 Minuten, Knie zwickt“)
+9. Jahres- und Monatsübersicht: Raster der letzten 12 Monate je Gewohnheit (ein Kästchen pro Tag, erledigt/Joker/verpasst), optional zusammengefasst über alle Gewohnheiten. Hängt mit Punkt 5 (Gesamtkalender in %) zusammen.
+10. Übungs-Checkliste beim Morgensport (Übungen optional, beeinflussen den Erledigt-Status nicht; Übungen noch festzulegen)
+11. Auswahl beim Krafttraining (Vorschlag: Ganzkörper · Oberkörper · Beine · Kettlebell)
+12. Avatar mit Skins, die durch Streaks freigeschaltet werden (z. B. bei 7, 30, 100 Tagen), ohne Kauf. Geht auch ohne Server.
+13. High Five: anderen Familienmitgliedern ein Daumen-hoch schicken. Braucht die Familienstufe mit Server (Punkt 2).
+
+## 5. Daten
+**Gewohnheiten (fest im Code, Version 1)**
+
+| Gewohnheit | Rhythmus | Unterpunkte |
+|---|---|---|
+| Duolingo | täglich | – |
+| Deepstash (Lesen) | täglich | – |
+| Schach-Taktikaufgaben | täglich | – |
+| Morgensport-Routine | täglich | – (Übungs-Checkliste im Backlog) |
+| Vitamine & Tabletten (morgens) | täglich | – |
+| Zahnseide (morgens) | täglich | – |
+| Krafttraining | 3× pro Woche, beliebige Tage | – (Auswahl im Backlog) |
+| Ausdauer | 2× pro Woche, beliebige Tage | Auswahl: Laufen · Radfahren · Schwimmen |
+
+**Speicherung:** im Browserspeicher des iPhones (localStorage), also nur auf diesem einen Gerät.
+
+**Was gespeichert wird:** nur die **Rohdaten**, also je Gewohnheit und Datum: erledigt ja/nein und bei Ausdauer die gewählte Option. Dazu `userId` und das Startdatum je Gewohnheit.
+
+**Was nicht gespeichert wird:** Streaks und Joker. Sie werden bei jedem Öffnen und nach jeder Änderung **aus der Historie neu berechnet**. Nur so bleiben sie richtig, wenn vergangene Tage nachträglich geändert werden. Das ist wie eine Excel-Formel statt eines fest eingetragenen Werts.
+
+**Menge:** wenige Einträge pro Tag, die Historie bleibt unbegrenzt. Jeder Eintrag bleibt änderbar.
+
+## 6. Fachregeln (Streak, Joker, Rettung)
+Quelle: Vorgaben des Projektinhabers vom 05.12.2026. Die mit *(Annahme)* markierten Punkte hat Claude ergänzt, sie sind noch nicht bestätigt.
+
+**Tägliche Gewohnheiten und feste Wochentage**
+1. **Fällig** ist ein Tag ab dem Startdatum der Gewohnheit und nur an ihren Rhythmustagen. Nicht fällige Tage zählen nicht und brechen nichts.
+2. **Heute** zählt +1, sobald abgehakt. Solange heute offen ist, bricht nichts. Erst nach Mitternacht gilt der Tag als verpasst.
+3. **Joker-Konto je Gewohnheit:** Jeden Montag kommt 1 Joker dazu, auch ohne perfekte Woche. Höchstens **4** können angesammelt werden. Den ersten Joker gibt es am Starttag der Gewohnheit (entschieden 05.12.2026). Die Gutschrift passiert zu Beginn des Montags, also bevor der Montag selbst bewertet wird. *(Annahme)*
+4. **Verpasster Tag mit Joker:** Der Joker wird automatisch verbraucht, der Tag zählt als **Joker-Tag +1** im Streak. Das gilt **nur, wenn der Streak gerade größer als 0 ist**: Ein Joker schützt einen laufenden Streak, er erzeugt keinen. Steht der Streak auf 0 (noch nie abgehakt oder nach einem Bruch), bleibt der Joker auf dem Konto und der Tag zählt nicht (entschieden 05.12.2026, Testfälle T9, T10).
+5. **Verpasster Tag ohne Joker:** Der Streak fällt auf **0**.
+6. **Streak-Rettung:** Nach einem Bruch läuft ein Rettungsfenster von **genau 7 Tagen**, beginnend am Tag nach dem Bruch (entschieden 05.12.2026). Sind darin alle fälligen Tage erledigt (**ohne** Joker-Verbrauch), lebt der alte Streak wieder auf. Neuer Streak = alter Streak + 1 (der Bruchtag) + alle Tage seitdem. Während das Fenster läuft, zählt der Streak sichtbar ab 0 hoch, mit dem Hinweis „Rettung läuft bis …“ (letzter Tag des Fensters).
+7. Die Berechnung läuft **chronologisch** vom Startdatum bis heute durch.
+8. **Wann die Rettung gelingt:** sobald der 7. Tag des Fensters abgehakt ist. Ist der 7. Tag heute und noch offen, läuft die Rettung noch. *(Annahme)*
+9. **Joker im Fenster:** Muss im Fenster ein Joker verbraucht werden, ist die Rettung sofort gescheitert, der Hinweis verschwindet. Der Joker-Tag zählt trotzdem +1. *(Annahme)*
+10. **Zweiter Bruch im Fenster:** Die erste Rettung ist gescheitert. Ein neues 7-Tage-Fenster beginnt; „alter Streak“ ist dann der Stand, der direkt vor dem zweiten Bruch sichtbar war. *(Annahme, Testfall T4d)*
+11. **Bruch bei Streak 0:** Es gibt nichts zu retten, also kein Rettungsfenster. *(Annahme, Testfall T4e)*
+
+**Wochenziele (Kraft 3×, Ausdauer 2×)** *(Annahme, siehe offene Frage 4)*
+- W1. Eine Woche läuft von **Montag bis Sonntag**. Pro Tag zählt höchstens ein Haken.
+- W2. Der Streak zählt in **Wochen**: Eine Woche mit erreichtem Ziel zählt +1, eine verfehlte Woche setzt ihn auf 0.
+- W3. Die **laufende Woche** zählt +1, sobald das Ziel erreicht ist (wie „Heute zählt, sobald abgehakt“). Ist es noch nicht erreicht, bricht sie nichts, bis sie am Sonntag endet. *(Annahme, Testfall T12)*
+- W4. **Mehr als das Ziel** ist erlaubt und wird angezeigt (z. B. „4/3“), zählt aber nur als eine erreichte Woche. *(Annahme, Testfall T13)*
+- W5. **Startwoche:** Gezählt wird ab dem Starttag. Eine angebrochene Startwoche, in der das Ziel verfehlt wird, kostet nichts, weil der Streak ohnehin bei 0 steht. *(Testfall T14)*
+- W6. In Version 1 gibt es dafür weder Joker noch Rettung.
+
+**Motivationsspruch:** feste Liste mit ca. 60 kurzen englischen Sprüchen im Code. Aus dem Datum wird eindeutig ein Spruch bestimmt, er bleibt also den ganzen Tag gleich.
+
+## 7. Testfälle mit erwartetem Ergebnis
+**Hinweis:** Der Projektinhaber hat diese Fälle nicht selbst vorab festgelegt, Claude hat sie entworfen. Das Vier-Augen-Prinzip ist damit geschwächt. **Der Projektinhaber prüft die erwarteten Ergebnisse vor dem Bau.**
+Alle Fälle verwenden die Gewohnheit „Duolingo“ (täglich), außer es ist etwas anderes angegeben. Mo 07.12.2026 ist ein Montag.
+
+| # | Situation | Erwartet |
+|---|---|---|
+| T1 | Start Mo 07.12. Mo–Fr erledigt. Heute ist Sa 12.12., noch offen. | Streak **5**, Joker **1**. Samstag ist offen, kein Bruch. |
+| T2 | Start Mo 07.12. Mo, Di erledigt, **Mi verpasst**, Do–So erledigt. Stand So 13.12. abends. | Streak **7** (Mi ist Joker-Tag), Joker **0**. Am Mo 14.12. morgens: Joker **1**, Streak **7**. |
+| T3 | Wie T2, zusätzlich **Fr 11.12. verpasst**. Stand So 13.12. abends. | Streak **2** (Sa, So), Joker **0**, Anzeige „Rettung läuft bis 18.12.“ (Fenster Sa 12.–Fr 18.12.) |
+| T4a | Weiter wie T3: Mo 14.–So 20.12. alles erledigt. | Do 17.12. abends: Streak **6**, „Rettung läuft bis 18.12.“. Fr 18.12. abends: Rettung gelingt, Streak **12** (4 alt + 1 Bruchtag + 7 Fenstertage), kein Hinweis mehr. So 20.12. abends: Streak **14**, Joker **1**. |
+| T4b | Weiter wie T3, aber **Mi 16.12. verpasst** (Joker vom 14.12. wird verbraucht), sonst alles erledigt. Stand So 20.12. abends. | Rettung scheitert, weil im Fenster ein Joker verbraucht wurde. Streak **9** (Sa, So + Mo, Di + Mi-Joker + Do–So), Joker **0**, kein Hinweis. |
+| T4c | Weiter wie T3: Mo 14.–Fr 18.12. erledigt, **Sa 19.12. verpasst**, So 20.12. erledigt. Stand So 20.12. abends. | Rettung ist am 18.12. schon gelungen (Streak 12). Sa 19.12. liegt **nach** dem Fenster: Joker vom 14.12. wird verbraucht, Sa zählt +1. Streak **14**, Joker **0**. *(Dieser Fall unterscheidet das 7-Tage-Fenster vom alten „bis Sonntag der Folgewoche“: dort wäre die Rettung gescheitert.)* |
+| T4d | Regel 10. Wie T3, aber **So 13.12. verpasst** statt erledigt. Ab Mo 14. bis So 20.12. alles erledigt. | Mo 14.12. morgens: Streak **0**, Joker **1** (Montags-Gutschrift), neue Rettung läuft bis **20.12.** (der alte Streak ist jetzt **1**, nämlich der Sa). *(Erst Mo morgens, weil So 13. abends noch „heute“ ist und nach Regel 2 nicht bricht.)* So 20.12. abends: Rettung gelingt, 1 + 1 + 7 = **9**, Joker **1**. |
+| T4e | Regel 11. Wie T3, aber **Sa 12.12. verpasst** statt erledigt. Ab So 13.12. alles erledigt. | Weil der Streak schon auf 0 steht, gibt es nichts zu retten. Es wird **keine** Rettung angezeigt. So 20.12. abends: Streak **8** (So 13. bis So 20.), Joker **1**. |
+| T5 | Start Mo 02.11. Jeden Tag bis So 13.12. erledigt (6 Wochen). Danach wird **Di 10.11. nachträglich auf „nicht erledigt“** gesetzt. | Vorher: Streak **42**, Joker **4** (Obergrenze). Nachher: Streak **42** (10.11. ist jetzt Joker-Tag), Joker **4** (Konto nach dem Verbrauch wieder aufgefüllt). |
+| T6 | Start Mo 07.12. Woche 07.–13.12.: Kraft am Mo, Do und Sa. Ausdauer nur am Mi (Laufen). | Mi 09.12. abends: Kraft „1/3“, Wochen-Streak **0**, kein Bruch. So 13.12. abends: Kraft „3/3“, Wochen-Streak **1**; Ausdauer „1/2“, Wochen-Streak **0** (Woche läuft noch). Mo 14.12. morgens: Kraft „0/3“, Streak **1**; Ausdauer „0/2“, Streak **0**. |
+| T7 | **Sichtprüfung Auswahl:** Ausdauer antippen, „Laufen“ wählen. Danach nochmal antippen. Zusätzlich: Auswahl öffnen und abbrechen. | Nach der Wahl: erledigt, Anzeige „Laufen“, gespeichert `{ done: true, option: "Laufen" }`. Nochmal tippen: Haken und Wahl weg. Abbrechen: bleibt unerledigt. *(Ersetzt den alten Übungslisten-Fall, geändert 05.12.2026)* |
+| T8 | **Sichtprüfung:** App mehrmals am selben Tag öffnen, dann das Gerätedatum einen Tag weiterstellen. | Am selben Tag immer derselbe Spruch, am Folgetag ein anderer. |
+| T9 | Regel 4. Start Mo 07.12., Mo und Di verpasst (nie abgehakt). Heute ist Mi 09.12., noch offen. | Streak **0**, Joker **1** (wird nicht verbraucht, weil es keinen Streak zu schützen gibt). |
+| T10 | Regel 4. Start Mo 07.12., Mo verpasst, Di erledigt, Mi verpasst. Heute ist Do 10.12., noch offen. | Streak **2** (Di + Mi als Joker-Tag), Joker **0**. |
+| T11 | Regel W2. Kraft, Start Mo 07.12. Woche 1 (07.–13.) 3×, Woche 2 (14.–20.) 3×, Woche 3 (21.–27.) nur 2×. | So 27.12. abends: „2/3“, Wochen-Streak **2** (Woche läuft noch). Mo 28.12. morgens: „0/3“, Wochen-Streak **0**. |
+| T12 | Regel W3. Kraft, Start Mo 07.12. Mo, Di, Mi erledigt. Heute ist Mi 09.12. | „3/3“, Wochen-Streak **1** (zählt sofort, nicht erst Sonntag). |
+| T13 | Regel W4. Kraft, Start Mo 07.12. Mo bis Do erledigt. Stand So 13.12. abends. | „4/3“, Wochen-Streak **1**. |
+| T14 | Regel W5. Ausdauer, Start **Sa 05.12.** Sa und So nichts (Startwoche verfehlt). Woche 07.–13.: Mi und Fr erledigt. | Mo 07.12. morgens: „0/2“, Streak **0**. So 13.12. abends: „2/2“, Wochen-Streak **1**. |
+| T15 | Kalender, Kette ab T5 (Start 02.11., alles bis 13.12. erledigt, Stand So 13.12.): **10. und 11.11.** auf „nicht erledigt“. | Streak **42**, Joker **4**. 10. und 11.11. zeigen **Joker-Tag**. |
+| T16 | Wie T15, zusätzlich **12.11.** | Kein Joker übrig: Bruch (alter Streak 10), Rettung 13.–19.11. gelingt: 10 + 1 + 7 = 18, dann 24 Tage. Streak **42**, Joker **4**. 12.11. zeigt **gerettet**. |
+| T17 | Wie T16, zusätzlich **13.11.** | Zweiter Bruch bei Streak 0, keine Rettung (Regel 11). Streak **30** (14.11.–13.12.), Joker **4**. 12. und 13.11. zeigen **verpasst**. |
+| T18 | Wie T17, dann **13.11. wieder auf erledigt**. | Zurück zu T16: Streak **42**, Joker **4**. |
+| T19 | Kraft wie T6 (Mo, Do, Sa), im Kalender **Do 10.12. entfernt**. | So 13.12. abends: „2/3“, Streak **0**, Kalender zeigt Woche 1 „2/3“. Mo 14.12. morgens: Streak **0**. |
+| T20 | Tageszustände für T3, Stand So 13.12. | 07., 08., 10., 12., 13. erledigt · 09. Joker-Tag · 11. verpasst. Mit T4a bis Fr 18.12.: 11. wechselt auf **gerettet**. |
+| T21 | **Sichtprüfung Kalender:** Kreis vs. Rest der Zeile; T5 von Hand nachklicken; Zukunft und Tage vor dem Start antippen; Ausdauer an einem vergangenen Tag; Blättern an den Grenzen. | Kreis hakt ab, Rest öffnet den Kalender. 10.11. wird Joker-Tag, Streak bleibt 42, nach „Fertig“ zeigt die Liste 🔥 42. Zukunft/vor Start: nichts passiert. Ausdauer: erst Auswahl, dann grün. „‹“ im Startmonat und „›“ im aktuellen Monat sind deaktiviert. |
+
+Für alle Fälle gilt: Die Rechenlogik wird über Testdaten geprüft, **und** die App wird zusätzlich auf dem iPhone durchgeklickt.
+
+## 8. Arbeitsweise mit Claude
+- Erst Plan, Bau erst nach Zustimmung.
+- Reihenfolge: (1) Heute-Liste mit Abhaken und Speichern → (2) Streak ohne Joker → (3) Joker und Rettung samt Tests T1–T5 → (4) Wochenziele und Auswahl bei Ausdauer → (5) Kalender → (6) Spruch, Design, PWA, GitHub Pages.
+- Die Streak-Berechnung kommt als eigene, reine Funktion in eine separate Datei, damit sie sich mit T1–T6 automatisch testen lässt.
+- Nach jedem Schritt ein Git-Commit.
+
+## 9. Offene Fragen und Annahmen *(Vorschlag, noch nicht entschieden)*
+1. ~~**Joker-Gutschrift**~~ **Entschieden 05.12.2026:** jeden Montag 1 Joker, auch ohne perfekte Woche, höchstens 4.
+2. ~~**Rettungsfenster**~~ **Entschieden 05.12.2026:** genau 7 Tage ab dem Tag nach dem Bruch.
+3. ~~**Morgensport**~~ **Entschieden 05.12.2026:** in Version 1 ohne Übungs-Checkliste, nur Haken. Checkliste im Backlog (Punkt 10).
+4. **Wochenziele:** Sollen Joker und Rettung auch für Kraft und Ausdauer gelten? (Annahme: in Version 1 nein)
+5. ~~**Krafttraining-Auswahl**~~ **Entschieden 05.12.2026:** in Version 1 ohne Auswahl, nur Haken und Wochenziel 3×. Auswahl im Backlog (Punkt 11).
+6. ~~**Name und Icon**~~ **Entschieden 06.12.2026:** Name „Agoge“, Icon weißes Λ (Lambda) auf dunkelgrünem Grund. Sprüche selbst formuliert.

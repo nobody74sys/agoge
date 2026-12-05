@@ -1,0 +1,224 @@
+// app.js
+// Die Steuerung: baut die Heute-Liste auf und reagiert auf Antippen.
+
+// Welcher Tag ist "heute"?
+// Normalerweise das Gerätedatum. Nur zum Testen kann man in der Adresszeile
+// ?heute=2026-12-06 anhängen, um einen anderen Tag zu simulieren.
+function getToday() {
+  const testDate = new URLSearchParams(location.search).get('heute');
+  if (testDate && /^\d{4}-\d{2}-\d{2}$/.test(testDate)) {
+    const [y, m, d] = testDate.split('-').map(Number);
+    return new Date(y, m - 1, d);
+  }
+  return new Date();
+}
+
+// Ist die Gewohnheit an diesem Tag fällig? Ab dem Startdatum jeden Tag.
+// (Wochenziele dürfen an beliebigen Tagen abgehakt werden.)
+function isDue(habit, day) {
+  return day >= habit.startDate; // Textvergleich klappt, weil das Format JJJJ-MM-TT ist
+}
+
+// Text der grauen Hinweiszeile.
+// Tägliche Gewohnheit: laufende Rettung hat Vorrang, sonst die Joker.
+//   Beispiele: "Rettung läuft bis Fr 18.12." · "1 Joker"
+// Wochenziel: gewählte Option (falls heute erledigt) und Wochenstand.
+//   Beispiele: "1/3 diese Woche" · "Laufen · 1/2 diese Woche"
+function hintText(habit, result, option) {
+  if (habit.rhythm === 'weekly') {
+    const progress = `${result.weekCount}/${result.weekTarget} diese Woche`;
+    return option ? `${option} · ${progress}` : progress;
+  }
+  if (result.rescueUntil) {
+    const [y, m, d] = result.rescueUntil.split('-').map(Number);
+    const date = new Date(y, m - 1, d);
+    const weekday = date.toLocaleDateString('de-DE', { weekday: 'short' }).replace('.', '');
+    return `Rettung läuft bis ${weekday} ${String(d).padStart(2, '0')}.${String(m).padStart(2, '0')}.`;
+  }
+  if (result.jokers) return `${result.jokers} Joker`;
+  return '';
+}
+
+const listElement = document.getElementById('habit-list');
+const dateElement = document.getElementById('today-date');
+const quoteElement = document.getElementById('quote-text');
+
+let data = loadData();
+let shownDay = null;    // welcher Tag gerade angezeigt wird
+let openPicker = null;  // id der Gewohnheit, deren Auswahl gerade aufgeklappt ist
+
+// Zeichnet die Liste für heute (komplett neu).
+function render() {
+  const today = getToday();
+  const day = dateKey(today);
+  shownDay = day;
+
+  dateElement.textContent = today.toLocaleDateString('de-DE', {
+    weekday: 'long', day: 'numeric', month: 'long',
+  });
+  quoteElement.textContent = quoteForDay(day); // steht in quotes.js
+
+  listElement.innerHTML = '';
+  const dueHabits = HABITS.filter((habit) => isDue(habit, day));
+
+  if (dueHabits.length === 0) {
+    const empty = document.createElement('li');
+    empty.className = 'empty';
+    empty.textContent = 'Heute ist nichts fällig.';
+    listElement.appendChild(empty);
+    return;
+  }
+
+  for (const habit of dueHabits) {
+    const done = isDone(data, day, habit.id);
+    const result = calculateStreak(habit, data.entries, day);
+
+    // Eine Zeile besteht aus zwei Knöpfen:
+    //   links der Kreis zum Abhaken, rechts Name + Streak zum Öffnen des Kalenders
+    const item = document.createElement('li');
+    item.className = 'habit-row' + (done ? ' done' : '');
+
+    const row = document.createElement('div');
+    row.className = 'row';
+
+    const checkButton = document.createElement('button');
+    checkButton.type = 'button';
+    checkButton.className = 'check-button';
+    checkButton.dataset.habitId = habit.id;
+    checkButton.setAttribute('aria-pressed', String(done)); // für Bildschirmleser (VoiceOver)
+    checkButton.setAttribute('aria-label', `${habit.name} abhaken`);
+
+    const check = document.createElement('span');
+    check.className = 'check';
+    check.setAttribute('aria-hidden', 'true');
+    checkButton.appendChild(check);
+
+    const calendarButton = document.createElement('button');
+    calendarButton.type = 'button';
+    calendarButton.className = 'open-calendar';
+    calendarButton.dataset.habitId = habit.id;
+
+    // Mitte: Name und darunter eine kleine graue Hinweiszeile
+    const text = document.createElement('span');
+    text.className = 'text';
+
+    const name = document.createElement('span');
+    name.className = 'name';
+    name.textContent = habit.name;
+    text.appendChild(name);
+
+    const hint = hintText(habit, result, chosenOption(data, day, habit.id));
+    if (hint) {
+      const hintElement = document.createElement('span');
+      hintElement.className = 'hint' + (result.rescueUntil ? ' rescue' : '');
+      hintElement.textContent = hint;
+      text.appendChild(hintElement);
+    }
+
+    // Streak rechts in der Zeile, bei 0 leer. Wochenziele zählen in Wochen ("Wo.").
+    const streakElement = document.createElement('span');
+    streakElement.className = 'streak';
+    if (result.streak) {
+      const isWeekly = habit.rhythm === 'weekly';
+      streakElement.textContent = `🔥 ${result.streak}${isWeekly ? ' Wo.' : ''}`;
+      const one = result.streak === 1;
+      const unit = isWeekly ? (one ? 'Woche' : 'Wochen') : (one ? 'Tag' : 'Tage');
+      streakElement.setAttribute('aria-label', `Streak ${result.streak} ${unit}`);
+    }
+
+    calendarButton.append(text, streakElement);
+    row.append(checkButton, calendarButton);
+    item.appendChild(row);
+
+    // Aufgeklappte Auswahl (nur bei Gewohnheiten mit options, z. B. Ausdauer)
+    if (openPicker === habit.id && !done) {
+      item.appendChild(buildPicker(habit));
+    }
+
+    listElement.appendChild(item);
+  }
+}
+
+// Baut die Knopfreihe "Laufen · Radfahren · Schwimmen · Abbrechen".
+function buildPicker(habit) {
+  const picker = document.createElement('div');
+  picker.className = 'picker';
+  for (const option of habit.options) {
+    const optionButton = document.createElement('button');
+    optionButton.type = 'button';
+    optionButton.className = 'option';
+    optionButton.dataset.habitId = habit.id;
+    optionButton.dataset.option = option;
+    optionButton.textContent = option;
+    picker.appendChild(optionButton);
+  }
+  const cancel = document.createElement('button');
+  cancel.type = 'button';
+  cancel.className = 'cancel';
+  cancel.textContent = 'Abbrechen';
+  picker.appendChild(cancel);
+  return picker;
+}
+
+// Antippen: Ein einziger "Zuhörer" auf der ganzen Liste schaut nach,
+// welcher Knopf angetippt wurde.
+listElement.addEventListener('click', (event) => {
+  const optionButton = event.target.closest('button.option');
+  const cancelButton = event.target.closest('button.cancel');
+  const habitButton = event.target.closest('button.check-button');
+  const calendarButton = event.target.closest('button.open-calendar');
+
+  if (calendarButton) {
+    openPicker = null;
+    openCalendar(calendarButton.dataset.habitId); // steht in calendar.js
+    return;
+  } else if (optionButton) {
+    // Option gewählt: abhaken mit Option, Auswahl zuklappen
+    setDoneWithOption(data, shownDay, optionButton.dataset.habitId, optionButton.dataset.option);
+    saveData(data);
+    openPicker = null;
+  } else if (cancelButton) {
+    openPicker = null;
+  } else if (habitButton) {
+    const habitId = habitButton.dataset.habitId;
+    const habit = HABITS.find((h) => h.id === habitId);
+    const hasOptions = Boolean(habit.options && habit.options.length);
+
+    if (hasOptions && !isDone(data, shownDay, habitId)) {
+      // Noch nicht erledigt: Auswahl auf- bzw. zuklappen, noch nichts speichern
+      openPicker = openPicker === habitId ? null : habitId;
+    } else {
+      // Normale Gewohnheit, oder Haken (samt Option) zurücknehmen
+      toggleDone(data, shownDay, habitId);
+      saveData(data);
+      openPicker = null;
+    }
+  } else {
+    return;
+  }
+  render();
+});
+
+// Wenn die App aus dem Hintergrund zurückkommt (z. B. am nächsten Morgen)
+// oder einfach über Mitternacht offen bleibt: neuen Tag anzeigen.
+function refreshIfNewDay() {
+  if (dateKey(getToday()) !== shownDay) {
+    openPicker = null;
+    render();
+    if (calHabit) renderCalendar(); // offener Kalender kennt dann den neuen Tag
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') refreshIfNewDay();
+});
+setInterval(refreshIfNewDay, 60 * 1000);
+
+render();
+
+// Service Worker anmelden (sw.js), damit die App auch offline startet.
+// Klappt nur über https:// oder localhost; sonst läuft die App einfach ohne.
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch((error) => {
+    console.error('Service Worker nicht angemeldet:', error);
+  });
+}
