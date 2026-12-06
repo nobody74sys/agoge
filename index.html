@@ -144,11 +144,18 @@
         <span id="cal-month" class="cal-month"></span>
         <button type="button" id="cal-next" class="cal-arrow" aria-label="Nächster Monat">›</button>
       </div>
+      <!-- Umschalter: Antippen eines Tages hakt ab oder öffnet die Notiz -->
+      <div class="cal-mode" role="group" aria-label="Was passiert beim Antippen eines Tages">
+        <button type="button" class="cal-mode-button" data-mode="check" aria-pressed="true">Abhaken</button>
+        <button type="button" class="cal-mode-button" data-mode="note" aria-pressed="false">Notiz</button>
+      </div>
       <div id="cal-grid" class="cal-grid"></div>
       <div id="cal-picker"></div>
+      <div id="cal-note"></div>
     </div>
 
     <p id="cal-summary" class="cal-summary"></p>
+    <ul id="cal-notes" class="cal-notes" aria-label="Notizen in diesem Monat"></ul>
     <p class="cal-help">Tippe einen Tag an, um ihn nachträglich abzuhaken oder den Haken zu entfernen.</p>
     <ul class="cal-legend" aria-label="Legende">
       <li><span class="cal-dot done"></span>erledigt</li>
@@ -157,6 +164,7 @@
       <li><span class="cal-dot missed"></span>verpasst</li>
       <li class="legend-off"><span class="cal-dot off"></span>nicht fällig</li>
       <li class="legend-paused"><span class="cal-dot paused"></span>archiviert</li>
+      <li><span class="cal-dot note"></span>mit Notiz</li>
     </ul>
   </main>
 

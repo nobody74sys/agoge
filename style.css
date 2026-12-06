@@ -474,6 +474,114 @@ button.cal-day {
 .cal-dot.missed { background: var(--missed-bg); }
 .cal-dot.off { border-color: var(--border); }
 .cal-dot.paused { border: 2px dashed var(--muted); }
+.cal-dot.note {
+  width: 6px;
+  height: 6px;
+  margin: 0 4px;
+  border: 0;
+  background: var(--text);
+}
+
+/* ---------- Notizen (Etappe B) ---------- */
+
+/* Umschalter "Abhaken | Notiz" */
+.cal-mode {
+  display: flex;
+  margin: 0 0 10px;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+.cal-mode-button {
+  flex: 1;
+  min-height: 36px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.cal-mode-button[aria-pressed="true"] {
+  background: var(--card);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+}
+
+/* kleiner Punkt unten im Kreis = Tag mit Notiz (Farbe wie die Zahl) */
+.cal-day.has-note::before {
+  content: "";
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.cal-note-box {
+  padding: 0 4px;
+}
+
+.cal-note-input {
+  display: block;
+  resize: vertical;
+  line-height: 1.35;
+}
+
+.cal-note-counter {
+  margin: 4px 2px 0;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-note-text {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+/* drei Knöpfe nebeneinander müssen in die Kalenderkarte passen */
+.cal-note-box .confirm-buttons .data-button {
+  min-width: 0;
+  padding: 10px 6px;
+  font-size: 16px;
+}
+
+.cal-note-box .data-button.secondary.danger-outline {
+  border-color: var(--missed);
+  color: var(--missed);
+}
+
+/* Notizen im angezeigten Monat */
+.cal-notes {
+  margin: 4px 4px 12px;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.cal-notes li {
+  display: flex;
+  gap: 10px;
+  padding: 4px 0;
+  overflow-wrap: anywhere;
+}
+
+.cal-notes-date {
+  flex: none;
+  min-width: 48px;
+  color: var(--muted);
+}
 
 [hidden] {
   display: none !important;
