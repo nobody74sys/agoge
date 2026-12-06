@@ -89,7 +89,7 @@ function mergeEntries(...lists) {
 // Ausdauer am Mi 09.12. mit „Laufen“
 const BACKUP_HABITS = [DUO, KRAFT, AUSDAUER];
 const BACKUP_DATA = {
-  version: 2,
+  version: 3,
   userId: 'owner',
   habits: BACKUP_HABITS.map(copyHabit),
   entries: mergeEntries(
@@ -97,6 +97,7 @@ const BACKUP_DATA = {
     done(T6_KRAFT, 'kraft'),
     { '2026-12-09': { ausdauer: { done: true, option: 'Laufen' } } },
   ),
+  notes: {},
 };
 const BACKUP_TODAY = '2026-12-13';
 const BACKUP_NOW = new Date(2026, 11, 13, 20, 15, 0); // So 13.12.2026, 20:15 Uhr
@@ -151,8 +152,8 @@ function startWithV1() {
 const BEFORE_A2 = { habits: DEFAULT_HABITS, entries: V1_DATA.entries };
 
 // Kleine Testdaten mit eigenen Gewohnheiten
-function dataOf(habits, entries) {
-  return { version: 2, userId: 'owner', habits: habits.map(copyHabit), entries };
+function dataOf(habits, entries, notes = {}) {
+  return { version: 3, userId: 'owner', habits: habits.map(copyHabit), entries, notes };
 }
 
 const MED_NOW = new Date(2026, 11, 13, 9, 0, 0);
@@ -162,7 +163,9 @@ const withArchive = (habit, archived) => ({ ...habit, archived });
 // Wochentage Mo, Mi, Fr ab Mo 07.12.
 const MWF = { id: 'sport', name: 'Sport', rhythm: 'weekdays', days: [1, 3, 5], startDate: '2026-12-07' };
 
-const OLD_STORE_TEXT = JSON.stringify({ version: 2, userId: 'owner', habits: [copyHabit(DUO)], entries: done(MO_FR) });
+const OLD_STORE_TEXT = JSON.stringify({ version: 3, userId: 'owner', habits: [copyHabit(DUO)], entries: done(MO_FR), notes: {} });
+// Speicherinhalt im Format 2 (Stand nach Etappe A2)
+const V2_STORE_TEXT = JSON.stringify({ version: 2, userId: 'owner', habits: [copyHabit(DUO)], entries: done(MO_FR) });
 
 // Kaputte oder fremde Dateien (A-T2): [Beschreibung, Dateiinhalt]
 const backupWith = (changes) => JSON.stringify({ ...JSON.parse(BACKUP_TEXT), ...changes });
@@ -191,8 +194,10 @@ const BAD_FILES = [
   ['Eintrag ohne done', dataWith({ '2026-12-07': { duolingo: {} } })],
   ['Option ist eine Zahl', dataWith({ '2026-12-09': { ausdauer: { done: true, option: 5 } } })],
   ['leere Gewohnheits-Kennung', dataWith({ '2026-12-07': { '': { done: true } } })],
-  ['Format 2 ohne Gewohnheitsliste', backupWith({ data: { version: 2, userId: 'owner', entries: {} } })],
-  ['Format 2 mit Datenteil Version 1', backupWith({ data: { version: 1, userId: 'owner', entries: {} } })],
+  ['Format 3 ohne Gewohnheitsliste', backupWith({ data: { version: 3, userId: 'owner', entries: {}, notes: {} } })],
+  ['Format 3 mit Datenteil Version 1', backupWith({ data: { version: 1, userId: 'owner', entries: {} } })],
+  ['Format 3 ohne Notizen', backupWith({ data: { ...BACKUP_DATA, notes: undefined } })],
+  ['Format 3 mit Notizen als Liste', backupWith({ data: { ...BACKUP_DATA, notes: [] } })],
   ['Gewohnheit ohne Kennung', habitsWith([{ ...DUO, id: '' }])],
   ['Gewohnheit doppelt', habitsWith([DUO, DUO])],
   ['Name leer', habitsWith([{ ...DUO, name: '  ' }])],
@@ -212,6 +217,39 @@ const V1_BACKUP_TEXT = JSON.stringify({
   app: 'agoge', formatVersion: 1, exportedAt: '2026-12-06T13:33:46',
   data: { version: 1, userId: 'owner', entries: BACKUP_DATA.entries },
 });
+
+
+// ---------- Notizen (Etappe B) ----------
+
+// Backup-Testdaten wie oben, dazu drei Notizen (eine mit Umlauten und Emoji)
+const NOTES = {
+  '2026-12-09': { duolingo: 'Joker-Tag, keine Zeit', ausdauer: 'nur 10 Minuten, Knie zwickt 🦵' },
+  '2026-12-11': { duolingo: 'Übermüdet – morgen früher ins Bett' },
+};
+const NOTES_DATA = dataOf(BACKUP_HABITS, BACKUP_DATA.entries, NOTES);
+const NOTES_TEXT = buildExportText(NOTES_DATA, BACKUP_NOW);
+
+// Backup im Format 2 (aus Etappe A2): mit Gewohnheitsliste, ohne Notizen
+const V2_BACKUP_TEXT = JSON.stringify({
+  app: 'agoge', formatVersion: 2, exportedAt: '2026-12-06T14:30:00',
+  data: { version: 2, userId: 'owner', habits: BACKUP_DATA.habits, entries: BACKUP_DATA.entries },
+});
+
+// Kaputte Notizen (B-T9)
+const notesWith = (notes) => backupWith({ data: { ...BACKUP_DATA, notes } });
+const BAD_NOTE_FILES = [
+  ['Notiz ist eine Zahl', notesWith({ '2026-12-09': { duolingo: 5 } })],
+  ['Notiz mit 201 Zeichen', notesWith({ '2026-12-09': { duolingo: 'x'.repeat(201) } })],
+  ['Notiz mit ungültigem Datum', notesWith({ '2026-02-30': { duolingo: 'Hallo' } })],
+  ['Notizen eines Tages als Text', notesWith({ '2026-12-09': 'Hallo' })],
+  ['Notiz ohne Gewohnheits-Kennung', notesWith({ '2026-12-09': { '': 'Hallo' } })],
+];
+
+// Eine Notiz setzen und das Datenobjekt zurückgeben
+function withNote(data, day, habitId, text) {
+  setNote(data, day, habitId, text);
+  return data;
+}
 
 // Jeder Testfall: Name, tatsächliches Ergebnis, erwartetes Ergebnis
 const cases = [
@@ -390,17 +428,17 @@ const cases = [
     {}],
 
   // --- Backup: Export und Import (Etappe A1) ---
-  ['A-T9: Dateiname am 06.12.2026 um 14:30 → agoge-backup-v2-2026-12-06-1430.json',
-    exportFileName(new Date(2026, 11, 6, 14, 30, 59)), 'agoge-backup-v2-2026-12-06-1430.json'],
+  ['A-T9: Dateiname am 06.12.2026 um 14:30 → agoge-backup-v3-2026-12-06-1430.json (seit Etappe B: v3)',
+    exportFileName(new Date(2026, 11, 6, 14, 30, 59)), 'agoge-backup-v3-2026-12-06-1430.json'],
   ['A-T9: einstellige Stunde und Minute mit führender Null → …-0905.json',
-    exportFileName(new Date(2026, 11, 6, 9, 5, 0)), 'agoge-backup-v2-2026-12-06-0905.json'],
+    exportFileName(new Date(2026, 11, 6, 9, 5, 0)), 'agoge-backup-v3-2026-12-06-0905.json'],
   ['A-T9: zwei Backups am selben Tag → verschiedene Namen',
     exportFileName(new Date(2026, 11, 6, 8, 0)) !== exportFileName(new Date(2026, 11, 6, 20, 15)), true],
   ['A-T9: Name passt weiter zum Schutzmuster agoge-backup-*.json in .gitignore',
     /^agoge-backup-.*\.json$/.test(exportFileName(new Date(2026, 11, 6, 14, 30))), true],
   ['Export: Kennung, Formatversion und Zeitpunkt stehen in der Datei',
     (({ app, formatVersion, exportedAt }) => ({ app, formatVersion, exportedAt }))(JSON.parse(BACKUP_TEXT)),
-    { app: 'agoge', formatVersion: 2, exportedAt: '2026-12-13T20:15:00' }],
+    { app: 'agoge', formatVersion: 3, exportedAt: '2026-12-13T20:15:00' }],
   ['Export: Datenteil ist genau der Speicherinhalt',
     JSON.parse(BACKUP_TEXT).data, BACKUP_DATA],
   ['Export verändert die Daten nicht',
@@ -414,7 +452,7 @@ const cases = [
   ['A-T10: Ausdauer „Laufen“ bleibt nach der Rundreise erhalten',
     parseImport(BACKUP_TEXT).data.entries['2026-12-09'].ausdauer, { done: true, option: 'Laufen' }],
   ['Import: Vorschau 3 Gewohnheiten, 9 Einträge, 07.12.–13.12.',
-    parseImport(BACKUP_TEXT).summary, { habits: 3, archived: 0, entries: 9, from: '2026-12-07', to: '2026-12-13' }],
+    parseImport(BACKUP_TEXT).summary, { habits: 3, archived: 0, entries: 9, notes: 0, from: '2026-12-07', to: '2026-12-13' }],
   ['Import: Exportzeitpunkt wird für die Rückfrage gelesen',
     parseImport(BACKUP_TEXT).exportedAt, '2026-12-13T20:15:00'],
   ['Import: Einträge mit done: false werden weggelassen',
@@ -422,7 +460,7 @@ const cases = [
       '2026-12-08': { kraft: { done: false } } })).data.entries,
     { '2026-12-07': { duolingo: { done: true } } }],
   ['Import: leeres Backup ist gültig, Vorschau 0 Einträge',
-    parseImport(dataWith({})).summary, { habits: 3, archived: 0, entries: 0, from: null, to: null }],
+    parseImport(dataWith({})).summary, { habits: 3, archived: 0, entries: 0, notes: 0, from: null, to: null }],
 
   ['A-T1: Import in leere App → gleiche Streaks, Joker, Rettung und Kalendertage',
     fingerprint(importIntoEmptyApp(BACKUP_TEXT).loaded), fingerprint(BACKUP_DATA)],
@@ -468,9 +506,9 @@ const cases = [
     fingerprint(startWithV1().loaded).find((f) => f.id === 'kraft').result, weekly(1, 3, 3)],
   ['A-T4: alter Schlüssel ist Zeichen für Zeichen unverändert',
     startWithV1().store.items[LEGACY_KEY] === V1_STORE_TEXT, true],
-  ['A-T4: neuer Schlüssel enthält Version 2 mit den 8 Gewohnheiten',
+  ['A-T4: neuer Schlüssel enthält Version 3 mit den 8 Gewohnheiten (seit Etappe B: Version 3)',
     (({ version, habits }) => [version, habits.map((h) => h.id)])(JSON.parse(startWithV1().store.items[STORAGE_KEY])),
-    [2, DEFAULT_HABITS.map((h) => h.id)]],
+    [3, DEFAULT_HABITS.map((h) => h.id)]],
   ['A-T4: Einträge (auch Ausdauer „Laufen“) unverändert übernommen',
     startWithV1().loaded.entries, V1_DATA.entries],
   ['A-T15: Migration zweimal → gleiches Ergebnis, Speicher unverändert',
@@ -481,7 +519,7 @@ const cases = [
       return [JSON.stringify(second) === JSON.stringify(loaded), store.items[STORAGE_KEY] === textAfterFirst,
         store.items[LEGACY_KEY] === V1_STORE_TEXT];
     })(), [true, true, true]],
-  ['A-T15: Daten v2 vorhanden → v1 wird nicht erneut übernommen',
+  ['A-T15: Daten v3 vorhanden → v1 wird nicht erneut übernommen',
     (() => {
       const store = fakeStore({ [LEGACY_KEY]: V1_STORE_TEXT, [STORAGE_KEY]: OLD_STORE_TEXT });
       return loadData(store).entries;
@@ -492,7 +530,7 @@ const cases = [
       const loaded = loadData(store);
       return [ids(loaded), loaded.entries, store.getItem(LEGACY_KEY)];
     })(), [DEFAULT_HABITS.map((h) => h.id), {}, null]],
-  ['Speicher v2 unlesbar → Inhalt aufbewahrt, Daten aus v1 übernommen',
+  ['Speicher v3 unlesbar → Inhalt aufbewahrt, Daten aus v1 übernommen',
     (() => {
       const store = fakeStore({ [STORAGE_KEY]: 'kaputt{', [LEGACY_KEY]: V1_STORE_TEXT });
       const loaded = loadData(store);
@@ -660,11 +698,11 @@ const cases = [
   // --- Backup aus A1 nach A2 importieren (A-T22) ---
   ['A-T22: Backup im Format 1 → angenommen und migriert',
     (({ ok, migrated, data }) => [ok, migrated, data.version, ids(data)])(parseImport(V1_BACKUP_TEXT)),
-    [true, true, 2, DEFAULT_HABITS.map((h) => h.id)]],
+    [true, true, 3, DEFAULT_HABITS.map((h) => h.id)]],
   ['A-T22: … gleiche Streaks, Joker und Kalendertage wie vor A2',
     fingerprint(parseImport(V1_BACKUP_TEXT).data), fingerprint(BEFORE_A2)],
   ['A-T22: … Vorschau 8 Gewohnheiten, 9 Einträge',
-    parseImport(V1_BACKUP_TEXT).summary, { habits: 8, archived: 0, entries: 9, from: '2026-12-07', to: '2026-12-13' }],
+    parseImport(V1_BACKUP_TEXT).summary, { habits: 8, archived: 0, entries: 9, notes: 0, from: '2026-12-07', to: '2026-12-13' }],
   ['Backup mit archivierter Gewohnheit und Wochentagen → Rundreise identisch',
     (() => {
       const data = dataOf([withArchive(DUO, [{ from: '2026-12-08', to: '2026-12-09' }, { from: '2026-12-12', to: null }]), MWF],
@@ -699,6 +737,116 @@ const cases = [
     })(), [false, false, 8]],
   ['Rhythmus als Text: täglich · Mo, Mi, Fr · 3× pro Woche',
     [rhythmText(DUO), rhythmText(MWF), rhythmText(KRAFT)], ['täglich', 'Mo, Mi, Fr', '3× pro Woche']],
+
+  // --- Notizen (Etappe B) ---
+  ['B-T1: Notiz an verpasstem Fr 11.12. (T3) → Streak 2, Joker 0, Rettung bis 18.12. wie vorher',
+    calculateStreak(DUO, withNote(dataOf([DUO], done(T3_DAYS)), '2026-12-11', 'duolingo', 'Knie').entries, '2026-12-13'),
+    result(2, 0, '2026-12-18')],
+  ['B-T1: … der 11. bleibt „verpasst“, alle Kalendertage unverändert',
+    fingerprint(withNote(dataOf([DUO], done(T3_DAYS)), '2026-12-11', 'duolingo', 'Knie')),
+    fingerprint(dataOf([DUO], done(T3_DAYS)))],
+  ['B-T1: … Einträge unverändert, Notiz steht getrennt',
+    (({ entries, notes }) => [entries, notes])(withNote(dataOf([DUO], done(T3_DAYS)), '2026-12-11', 'duolingo', 'Knie')),
+    [done(T3_DAYS), { '2026-12-11': { duolingo: 'Knie' } }]],
+
+  ['B-T2: Export mit 3 Notizen, Import in leere App → Notizen Zeichen für Zeichen gleich',
+    importIntoEmptyApp(NOTES_TEXT).loaded.notes, NOTES],
+  ['B-T2: … ganze Daten nach der Rundreise identisch',
+    parseImport(NOTES_TEXT).data, NOTES_DATA],
+  ['B-T2: … gleiche Streaks, Joker und Kalendertage',
+    fingerprint(importIntoEmptyApp(NOTES_TEXT).loaded), fingerprint(BACKUP_DATA)],
+  ['B-T2: Vorschau zeigt 3 Notizen',
+    parseImport(NOTES_TEXT).summary.notes, 3],
+
+  ['B-T3: Backup im Format 2 (Etappe A) → angenommen, als Version 3 übernommen',
+    (({ ok, migrated, data }) => [ok, migrated, data.version])(parseImport(V2_BACKUP_TEXT)), [true, true, 3]],
+  ['B-T3: … Gewohnheiten und Einträge ohne Verlust, keine Notizen',
+    parseImport(V2_BACKUP_TEXT).data, BACKUP_DATA],
+  ['B-T3: … gleiche Streaks, Joker und Kalendertage',
+    fingerprint(parseImport(V2_BACKUP_TEXT).data), fingerprint(BACKUP_DATA)],
+
+  ['B-T6: App-Start mit Speicher v2 → Version 3, gleiche Daten, leere Notizen',
+    loadData(fakeStore({ [V2_KEY]: V2_STORE_TEXT })),
+    { version: 3, userId: 'owner', habits: [copyHabit(DUO)], entries: done(MO_FR), notes: {} }],
+  ['B-T6: … alter Schlüssel v2 Zeichen für Zeichen unverändert, zweiter Start ändert nichts',
+    (() => {
+      const store = fakeStore({ [V2_KEY]: V2_STORE_TEXT, [LEGACY_KEY]: V1_STORE_TEXT });
+      const first = loadData(store);
+      const textAfterFirst = store.items[STORAGE_KEY];
+      const second = loadData(store);
+      return [store.items[V2_KEY] === V2_STORE_TEXT, store.items[STORAGE_KEY] === textAfterFirst,
+        JSON.stringify(first) === JSON.stringify(second), first.entries];
+    })(), [true, true, true, done(MO_FR)]],
+  ['B-T6: v2 hat Vorrang vor v1 (v1 wird nicht noch einmal übernommen)',
+    loadData(fakeStore({ [V2_KEY]: V2_STORE_TEXT, [LEGACY_KEY]: V1_STORE_TEXT })).habits.map((h) => h.id), ['duolingo']],
+  ['B-T6: nur v1 vorhanden → direkt Version 3 mit leeren Notizen',
+    (({ version, notes }) => [version, notes])(startWithV1().loaded), [3, {}]],
+
+  ['B-T7: Notiz an erledigtem Tag, dann Haken entfernen → Notiz bleibt',
+    (() => {
+      const data = withNote(dataOf([DUO], done(MO_FR)), '2026-12-08', 'duolingo', 'gut gelaufen');
+      toggleDone(data, '2026-12-08', 'duolingo');
+      return [isDone(data, '2026-12-08', 'duolingo'), noteFor(data, '2026-12-08', 'duolingo')];
+    })(), [false, 'gut gelaufen']],
+  ['B-T7: Notiz an offenem Tag, dann abhaken → Notiz bleibt, Tag erledigt',
+    (() => {
+      const data = withNote(dataOf([DUO], {}), '2026-12-08', 'duolingo', 'später');
+      toggleDone(data, '2026-12-08', 'duolingo');
+      return [isDone(data, '2026-12-08', 'duolingo'), noteFor(data, '2026-12-08', 'duolingo')];
+    })(), [true, 'später']],
+
+  ['B-T8: Notiz anlegen, ändern, mit leerem Text löschen',
+    (() => {
+      const data = dataOf([DUO], {});
+      const steps = [];
+      setNote(data, '2026-12-08', 'duolingo', 'eins');
+      steps.push(noteFor(data, '2026-12-08', 'duolingo'));
+      setNote(data, '2026-12-08', 'duolingo', '  zwei  ');
+      steps.push(noteFor(data, '2026-12-08', 'duolingo'));
+      steps.push(setNote(data, '2026-12-08', 'duolingo', '   ').note);
+      steps.push(noteFor(data, '2026-12-08', 'duolingo'), data.notes);
+      return steps;
+    })(), ['eins', 'zwei', null, null, {}]],
+  ['B-T8: 200 Zeichen erlaubt, 201 abgelehnt (alte Notiz bleibt)',
+    (() => {
+      const data = dataOf([DUO], {});
+      const ok200 = setNote(data, '2026-12-08', 'duolingo', 'x'.repeat(200)).ok;
+      const ok201 = setNote(data, '2026-12-08', 'duolingo', 'y'.repeat(201)).ok;
+      return [ok200, ok201, noteFor(data, '2026-12-08', 'duolingo').length];
+    })(), [true, false, 200]],
+  ['B-T8: Notiz einer anderen Gewohnheit am selben Tag bleibt beim Löschen',
+    (() => {
+      const data = withNote(withNote(dataOf([DUO, KRAFT], {}), '2026-12-08', 'duolingo', 'a'), '2026-12-08', 'kraft', 'b');
+      setNote(data, '2026-12-08', 'duolingo', '');
+      return data.notes;
+    })(), { '2026-12-08': { kraft: 'b' } }],
+
+  ['B-T9: jede Datei mit kaputter Notiz wird abgelehnt, mit Fehlermeldung',
+    BAD_NOTE_FILES.filter(([, text]) => parseImport(text).ok !== false || !parseImport(text).error)
+      .map(([label]) => label), []],
+  ['B-T9: Notiz mit genau 200 Zeichen wird angenommen',
+    parseImport(notesWith({ '2026-12-09': { duolingo: 'x'.repeat(200) } })).ok, true],
+
+  ['B-T10: Gewohnheit löschen → auch ihre Notizen weg, andere bleiben',
+    (() => {
+      const med = { id: 'med', name: 'Meditation', rhythm: 'daily', startDate: '2026-12-07',
+        archived: [{ from: '2026-12-10', to: null }] };
+      const data = dataOf([DUO, med], done(['2026-12-08'], 'med'),
+        { '2026-12-08': { med: 'ruhig', duolingo: 'bleibt' }, '2026-12-09': { med: 'unruhig' } });
+      const before = countNotes(data, 'med');
+      deleteHabit(data, 'med');
+      return [before, data.notes];
+    })(), [2, { '2026-12-08': { duolingo: 'bleibt' } }]],
+  ['Neue Kennung kollidiert nie mit einer Kennung, die nur noch in Notizen steht',
+    (() => {
+      const data = dataOf([], {}, { '2026-12-08': { [`h-${MED_NOW.getTime().toString(36)}`]: 'alt' } });
+      return newHabitId(data, MED_NOW) !== `h-${MED_NOW.getTime().toString(36)}`;
+    })(), true],
+
+  ['B-T14: Backup im Format 1 → keine Notizen, Version 3',
+    (({ version, notes }) => [version, notes])(parseImport(V1_BACKUP_TEXT).data), [3, {}]],
+  ['B-T15: Backup mit Formatversion 4 → „neuer als diese App“',
+    parseImport(backupWith({ formatVersion: 4 })).error.includes('neuer als diese App'), true],
 
   // --- Datumshilfen ---
   ['addDays über den Jahreswechsel: 31.12. + 1 → 01.01.',
@@ -765,13 +913,22 @@ async function runRealBackupTest() {
   const migrated = loadData(store);
   // Weg 2: die Backup-Datei wird importiert
   const imported = parseImport(backupText).data;
+  // Weg 3 (Etappe B): so steht es heute auf dem iPhone – Speicher Version 2 – und
+  // wird beim Update auf Version 3 übernommen
+  const v2Text = JSON.stringify(migrateV1(JSON.parse(v1Text)));
+  const storeV2 = fakeStore({ [V2_KEY]: v2Text });
+  const fromV2 = loadData(storeV2);
 
   for (const [day, expected] of Object.entries(reference.expected)) {
     showCase(`A-T24: echtes Backup, App-Update, Stand ${day} → gleiche Streaks, Joker, Kalendertage`,
       fingerprint(migrated, day), expected);
     showCase(`A-T24: echtes Backup, Import der Datei, Stand ${day} → gleiche Werte`,
       fingerprint(imported, day), expected);
+    showCase(`B-T17: echtes Backup, Update Speicher v2 → v3, Stand ${day} → gleiche Werte`,
+      fingerprint(fromV2, day), expected);
   }
+  showCase('B-T17: Speicher v2 nach dem Update unverändert, v3 ohne Notizen',
+    [storeV2.items[V2_KEY] === v2Text, fromV2.version, fromV2.notes], [true, 3, {}]);
   showCase('A-T24: alter Schlüssel nach der Migration unverändert',
     store.items[LEGACY_KEY] === v1Text, true);
 }

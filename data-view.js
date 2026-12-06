@@ -31,7 +31,8 @@ function summaryText(summary) {
   const period = summary.from
     ? ` (${germanDate(summary.from)}–${germanDate(summary.to)})`
     : '';
-  return `${habits}, ${entries}${period}`;
+  const notes = summary.notes ? `, ${summary.notes} ${summary.notes === 1 ? 'Notiz' : 'Notizen'}` : '';
+  return `${habits}, ${entries}${period}${notes}`;
 }
 
 function showStatus(message, isError = false) {
@@ -305,9 +306,12 @@ function archivedRow(habit) {
     const entries = countEntries(data, habit.id);
     const question = document.createElement('p');
     question.className = 'delete-question';
-    const what = entries === 0 ? `„${habit.name}“ (ohne Einträge) wird`
-      : entries === 1 ? `„${habit.name}“ und der 1 Eintrag werden`
-        : `„${habit.name}“ und alle ${entries} Einträge werden`;
+    const notes = countNotes(data, habit.id);
+    const parts = [];
+    if (entries > 0) parts.push(entries === 1 ? 'der 1 Eintrag' : `alle ${entries} Einträge`);
+    if (notes > 0) parts.push(notes === 1 ? '1 Notiz' : `${notes} Notizen`);
+    const what = parts.length === 0 ? `„${habit.name}“ (ohne Einträge) wird`
+      : `„${habit.name}“ und ${parts.join(' und ')} werden`;
     question.textContent = `${what} endgültig gelöscht. Das kann nicht rückgängig gemacht werden.`;
     item.appendChild(question);
     actions.append(

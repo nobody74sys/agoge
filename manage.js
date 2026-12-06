@@ -37,8 +37,10 @@ function isArchivedNow(habit) {
 // Neue, nie zuvor benutzte Kennung, z. B. "h-mio3k2x8"
 function newHabitId(data, now) {
   const used = new Set(data.habits.map((habit) => habit.id));
-  for (const day of Object.keys(data.entries)) {
-    for (const habitId of Object.keys(data.entries[day])) used.add(habitId);
+  for (const area of [data.entries, data.notes || {}]) {
+    for (const day of Object.keys(area)) {
+      for (const habitId of Object.keys(area[day])) used.add(habitId);
+    }
   }
   let n = now.getTime();
   let id = `h-${n.toString(36)}`;
@@ -143,7 +145,16 @@ function countEntries(data, habitId) {
   return count;
 }
 
-// Endgültig löschen: Gewohnheit und alle ihre Einträge. Nur für archivierte Gewohnheiten.
+// Wie viele Notizen hat diese Gewohnheit? Für die Rückfrage beim Löschen.
+function countNotes(data, habitId) {
+  let count = 0;
+  for (const dayNotes of Object.values(data.notes || {})) {
+    if (typeof dayNotes[habitId] === 'string') count += 1;
+  }
+  return count;
+}
+
+// Endgültig löschen: Gewohnheit, alle ihre Einträge und Notizen. Nur für archivierte Gewohnheiten.
 function deleteHabit(data, habitId) {
   const habit = findHabit(data, habitId);
   if (!habit) return failed('Gewohnheit nicht gefunden.');
@@ -152,6 +163,10 @@ function deleteHabit(data, habitId) {
   for (const day of Object.keys(data.entries)) {
     delete data.entries[day][habitId];
     if (Object.keys(data.entries[day]).length === 0) delete data.entries[day];
+  }
+  for (const day of Object.keys(data.notes || {})) {
+    delete data.notes[day][habitId];
+    if (Object.keys(data.notes[day]).length === 0) delete data.notes[day];
   }
   return { ok: true };
 }

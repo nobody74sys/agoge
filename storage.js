@@ -4,25 +4,36 @@
 // Gespeichert werden nur Rohdaten: welche Gewohnheit an welchem Tag erledigt ist.
 // Streaks werden später daraus berechnet und NICHT gespeichert.
 //
-// Format ab Etappe A2 (als JSON-Text, Schlüssel "agoge-data-v2"):
+// Format ab Etappe B (als JSON-Text, Schlüssel "agoge-data-v3"):
 // {
-//   "version": 2,
+//   "version": 3,
 //   "userId": "owner",
 //   "habits": [ { "id": "duolingo", "name": "Duolingo", "rhythm": "daily",
 //                 "startDate": "2026-12-05", "archived": [] }, … ],   ← Reihenfolge = Anzeige
 //   "entries": {
 //     "2026-12-05": { "duolingo": { "done": true } }
+//   },
+//   "notes": {                                                         ← seit Etappe B
+//     "2026-12-05": { "duolingo": "nur 10 Minuten" }
 //   }
 // }
 //
+// Notizen stehen absichtlich getrennt von den Haken: Wird ein Haken entfernt,
+// löscht toggleDone den ganzen Eintrag – die Notiz bleibt davon unberührt. Und die
+// Streak-Berechnung liest nur "entries", eine Notiz kann den Streak also nie ändern.
+//
+// Version 2 (Schlüssel "agoge-data-v2", Etappe A2) war genauso, nur ohne "notes".
 // Version 1 (Schlüssel "agoge-data-v1") hatte nur userId und entries; die
 // Gewohnheiten standen fest im Code (habits.js). Beim ersten Start mit Version 2
-// werden die Daten einmalig übernommen (Migration). Der alte Schlüssel wird dabei
-// nur gelesen und bleibt als Sicherung unverändert stehen.
+// werden die Daten einmalig übernommen (Migration). Alte Schlüssel werden dabei
+// nur gelesen und bleiben als Sicherung unverändert stehen.
 
-const STORAGE_KEY = 'agoge-data-v2';
+const STORAGE_KEY = 'agoge-data-v3';
+const V2_KEY = 'agoge-data-v2';              // Version 2: nur lesen, nie schreiben
 const LEGACY_KEY = 'agoge-data-v1';          // Version 1: nur lesen, nie schreiben
-const BROKEN_KEY = 'agoge-data-v2-defekt';   // falls der Speicher je unlesbar wäre: aufbewahren
+const BROKEN_KEY = 'agoge-data-v3-defekt';   // falls der Speicher je unlesbar wäre: aufbewahren
+const DATA_VERSION = 3;
+const MAX_NOTE_LENGTH = 200;                 // Zeichen pro Notiz
 
 // Macht aus einem Datum den Tagesschlüssel "JJJJ-MM-TT".
 // Wichtig: nach LOKALER Uhrzeit des Geräts. (Die eingebaute Funktion toISOString()
@@ -36,7 +47,7 @@ function dateKey(date) {
 
 // Leere Daten ohne Gewohnheiten (für Tests und als Grundgerüst)
 function emptyData() {
-  return { version: 2, userId: 'owner', habits: [], entries: {} };
+  return { version: DATA_VERSION, userId: 'owner', habits: [], entries: {}, notes: {} };
 }
 
 // Unabhängige Kopie einer Gewohnheit, immer mit Archivliste
@@ -48,7 +59,7 @@ function copyHabit(habit) {
 
 // Anfangszustand, z. B. nach Neuinstallation: Startliste aus habits.js, keine Historie
 function defaultData(defaults = DEFAULT_HABITS) {
-  return { version: 2, userId: 'owner', habits: defaults.map(copyHabit), entries: {} };
+  return { version: DATA_VERSION, userId: 'owner', habits: defaults.map(copyHabit), entries: {}, notes: {} };
 }
 
 // Migration: Daten aus Version 1 (nur Einträge) plus die frühere feste Liste
@@ -62,6 +73,18 @@ function migrateV1(oldData, defaults = DEFAULT_HABITS) {
   };
 }
 
+// Migration: Daten aus Version 2 ergeben Version 3 – alles bleibt gleich,
+// dazu kommt ein leerer Notizbereich. Verändert die alten Daten nicht.
+function migrateV2(oldData) {
+  return {
+    version: DATA_VERSION,
+    userId: typeof oldData.userId === 'string' && oldData.userId ? oldData.userId : 'owner',
+    habits: oldData.habits.map(copyHabit),
+    entries: JSON.parse(JSON.stringify(oldData.entries)),
+    notes: {},
+  };
+}
+
 function parseOrNull(text) {
   if (text === null || text === undefined) return null;
   try {
@@ -71,17 +94,29 @@ function parseOrNull(text) {
   }
 }
 
+function isObjectMap(value) {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 function hasEntries(data) {
-  return Boolean(data) && typeof data.entries === 'object' && data.entries !== null
-    && !Array.isArray(data.entries);
+  return Boolean(data) && isObjectMap(data.entries);
+}
+
+// Gültige Daten der angegebenen Version?
+function isDataVersion(data, version) {
+  if (!hasEntries(data) || data.version !== version) return false;
+  if (version >= 2 && !Array.isArray(data.habits)) return false;
+  if (version >= 3 && !isObjectMap(data.notes)) return false;
+  return true;
 }
 
 // Liest die Daten aus dem Speicher.
-//   1. Daten Version 2 vorhanden → nehmen.
-//   2. Sonst Daten Version 1 vorhanden → einmalig übernehmen (Migration) und als
-//      Version 2 speichern. Der alte Schlüssel bleibt unverändert.
-//   3. Sonst → Startliste ohne Historie.
-// Wäre der Speicher Version 2 je unlesbar, wird sein Inhalt unter BROKEN_KEY
+//   1. Daten Version 3 vorhanden → nehmen.
+//   2. Sonst Daten Version 2 vorhanden → einmalig übernehmen (Migration).
+//   3. Sonst Daten Version 1 vorhanden → über Version 2 nach Version 3 übernehmen.
+//   4. Sonst → Startliste ohne Historie.
+// Das Ergebnis von 2–4 wird als Version 3 gespeichert. Alte Schlüssel bleiben unverändert.
+// Wäre der Speicher Version 3 je unlesbar, wird sein Inhalt unter BROKEN_KEY
 // aufbewahrt, statt ihn stillschweigend zu überschreiben.
 // store: normalerweise localStorage; die Tests geben einen Ersatzspeicher hinein.
 function loadData(store = localStorage) {
@@ -90,13 +125,14 @@ function loadData(store = localStorage) {
     const text = store.getItem(STORAGE_KEY);
     if (text !== null) {
       const stored = parseOrNull(text);
-      if (hasEntries(stored) && stored.version === 2 && Array.isArray(stored.habits)) {
-        return stored;
-      }
+      if (isDataVersion(stored, DATA_VERSION)) return stored;
       store.setItem(BROKEN_KEY, text);
     }
+    const v2 = parseOrNull(store.getItem(V2_KEY));
     const legacy = parseOrNull(store.getItem(LEGACY_KEY));
-    data = hasEntries(legacy) ? migrateV1(legacy) : defaultData();
+    if (isDataVersion(v2, 2)) data = migrateV2(v2);
+    else if (hasEntries(legacy)) data = migrateV2(migrateV1(legacy));
+    else data = defaultData();
     store.setItem(STORAGE_KEY, JSON.stringify(data));
     return data;
   } catch (error) {
@@ -168,4 +204,34 @@ function setDoneWithOption(data, day, habitId, option) {
 function chosenOption(data, day, habitId) {
   const dayEntries = data.entries[day];
   return (dayEntries && dayEntries[habitId] && dayEntries[habitId].option) || null;
+}
+
+// ---------- Notizen (Etappe B) ----------
+// Je Gewohnheit und Tag höchstens eine kurze Notiz. Sie ändert nie den Erledigt-Status.
+
+// Notiz an diesem Tag (oder null)
+function noteFor(data, day, habitId) {
+  const dayNotes = data.notes && data.notes[day];
+  return (dayNotes && typeof dayNotes[habitId] === 'string') ? dayNotes[habitId] : null;
+}
+
+// Notiz setzen, ändern oder löschen. Leerzeichen außen werden entfernt;
+// ein leerer Text löscht die Notiz.
+// Ergebnis: { ok: true, note } (note = null, wenn gelöscht) oder { ok: false, error }
+function setNote(data, day, habitId, rawText) {
+  const text = String(rawText === null || rawText === undefined ? '' : rawText).trim();
+  if (text.length > MAX_NOTE_LENGTH) {
+    return { ok: false, error: `Die Notiz darf höchstens ${MAX_NOTE_LENGTH} Zeichen lang sein.` };
+  }
+  if (!data.notes) data.notes = {};
+  if (text === '') {
+    if (data.notes[day]) {
+      delete data.notes[day][habitId];
+      if (Object.keys(data.notes[day]).length === 0) delete data.notes[day];
+    }
+    return { ok: true, note: null };
+  }
+  if (!data.notes[day]) data.notes[day] = {};
+  data.notes[day][habitId] = text;
+  return { ok: true, note: text };
 }

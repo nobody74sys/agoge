@@ -8,20 +8,21 @@
 // Aufbau einer Backup-Datei:
 // {
 //   "app": "agoge",               ← Kennung: Datei stammt aus Agoge
-//   "formatVersion": 2,           ← Aufbau der Datei (steigt, wenn sich das Format ändert)
+//   "formatVersion": 3,           ← Aufbau der Datei (steigt, wenn sich das Format ändert)
 //   "exportedAt": "2026-12-06T20:15:00",
-//   "data": { "version": 2, "userId": "owner", "habits": [ … ], "entries": { … } }
+//   "data": { "version": 3, "userId": "owner", "habits": [ … ], "entries": { … }, "notes": { … } }
 // }                                 ↑ genau der Speicherinhalt
 //
-// Backups im Format 1 (aus Etappe A1, ohne Gewohnheitsliste) können weiter
-// importiert werden; sie werden dabei wie beim App-Update migriert.
+// Ältere Backups bleiben importierbar und werden dabei wie beim App-Update migriert:
+//   Format 1 (Etappe A1): ohne Gewohnheitsliste und ohne Notizen
+//   Format 2 (Etappe A2): mit Gewohnheitsliste, ohne Notizen
 
 const BACKUP_APP_ID = 'agoge';
-const BACKUP_FORMAT_VERSION = 2;
+const BACKUP_FORMAT_VERSION = 3;
 const BACKUP_MAX_BYTES = 5 * 1024 * 1024; // 5 MB, echte Backups sind viel kleiner
 const DAY_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
-// Dateiname mit Datum und Uhrzeit (Gerätezeit), z. B. "agoge-backup-v2-2026-12-06-1430.json".
+// Dateiname mit Datum und Uhrzeit (Gerätezeit), z. B. "agoge-backup-v3-2026-12-06-1430.json".
 // Die Uhrzeit sorgt dafür, dass sich zwei Backups vom selben Tag nicht überschreiben.
 // Für den Import spielt der Name keine Rolle: Geprüft wird nur der Inhalt. Deshalb
 // bleiben auch ältere Backups ohne Uhrzeit (z. B. "agoge-backup-v1-2026-12-06.json") importierbar.
@@ -49,9 +50,9 @@ function buildExportText(data, now) {
   return JSON.stringify(backup, null, 2);
 }
 
-// Kurze Übersicht über Daten: wie viele Gewohnheiten (davon archiviert) und
-// Einträge, welcher Zeitraum.
-// Ergebnis: { habits, archived, entries, from, to } (from/to = null, wenn keine Einträge)
+// Kurze Übersicht über Daten: wie viele Gewohnheiten (davon archiviert),
+// Einträge und Notizen, welcher Zeitraum (der erledigten Einträge).
+// Ergebnis: { habits, archived, entries, notes, from, to } (from/to = null, wenn keine Einträge)
 function backupSummary(data) {
   let entries = 0;
   let from = null;
@@ -66,7 +67,9 @@ function backupSummary(data) {
   }
   const archived = data.habits.filter((habit) =>
     (habit.archived || []).some((period) => period.to === null)).length;
-  return { habits: data.habits.length, archived, entries, from, to };
+  let notes = 0;
+  for (const dayNotes of Object.values(data.notes || {})) notes += Object.keys(dayNotes).length;
+  return { habits: data.habits.length, archived, entries, notes, from, to };
 }
 
 function isRealDay(key) {
@@ -139,8 +142,8 @@ function cleanHabit(habit, usedIds) {
 // Prüft den Text einer Backup-Datei.
 // defaults: Startliste für Backups im Format 1 (normalerweise aus habits.js)
 // Ergebnis bei Erfolg: { ok: true, data, summary, exportedAt, migrated }
-//   data = saubere Kopie im Speicherformat 2 (nur bekannte Felder, nur erledigte Einträge)
-//   migrated = true, wenn ein Backup im Format 1 übernommen wurde
+//   data = saubere Kopie im Speicherformat 3 (nur bekannte Felder, nur erledigte Einträge)
+//   migrated = true, wenn ein älteres Backup (Format 1 oder 2) übernommen wurde
 // Ergebnis bei Fehler: { ok: false, error: "Grund für den Nutzer" }
 // Verändert nichts: weder den Speicher noch die übergebenen Daten.
 function parseImport(text, defaults = DEFAULT_HABITS) {
@@ -168,16 +171,18 @@ function parseImport(text, defaults = DEFAULT_HABITS) {
     return importError('Die Datei ist neuer als diese App. Bitte zuerst die App aktualisieren.');
   }
 
-  // Format 1 → Datenteil Version 1 (ohne Gewohnheiten), Format 2 → Version 2
+  // Formatversion der Datei = Version des Datenteils:
+  // 1 (ohne Gewohnheiten), 2 (mit Gewohnheiten), 3 (zusätzlich Notizen)
   const source = backup.data;
-  const dataVersion = backup.formatVersion === 1 ? 1 : 2;
+  const dataVersion = backup.formatVersion;
   if (!isPlainObject(source) || source.version !== dataVersion || !isPlainObject(source.entries)
-    || (dataVersion === 2 && !Array.isArray(source.habits))) {
+    || (dataVersion >= 2 && !Array.isArray(source.habits))
+    || (dataVersion >= 3 && !isPlainObject(source.notes))) {
     return importError('Die Datei ist beschädigt (Datenteil fehlt oder ist unvollständig).');
   }
 
   let habits;
-  if (dataVersion === 2) {
+  if (dataVersion >= 2) {
     habits = [];
     const usedIds = new Set();
     for (const habit of source.habits) {
@@ -211,10 +216,33 @@ function parseImport(text, defaults = DEFAULT_HABITS) {
     }
   }
 
+  // Notizen prüfen (nur Format 3): echtes Datum, Text mit höchstens 200 Zeichen
+  const notes = {};
+  if (dataVersion >= 3) {
+    for (const [day, dayNotes] of Object.entries(source.notes)) {
+      if (!isRealDay(day)) {
+        return importError(`Die Datei ist beschädigt (ungültiges Datum „${day}“ bei den Notizen).`);
+      }
+      if (!isPlainObject(dayNotes)) {
+        return importError(`Die Datei ist beschädigt (Notizen vom ${day}).`);
+      }
+      for (const [habitId, note] of Object.entries(dayNotes)) {
+        if (habitId === '' || typeof note !== 'string' || note.trim().length > MAX_NOTE_LENGTH) {
+          return importError(`Die Datei ist beschädigt (Notiz „${habitId}“ vom ${day}).`);
+        }
+        if (note.trim() === '') continue; // leere Notiz = keine Notiz
+        if (!notes[day]) notes[day] = {};
+        notes[day][habitId] = note.trim();
+      }
+    }
+  }
+
   const userId = typeof source.userId === 'string' && source.userId ? source.userId : 'owner';
-  const data = dataVersion === 1
-    ? migrateV1({ userId, entries }, defaults)
-    : { version: 2, userId, habits, entries };
+  let data;
+  if (dataVersion === 1) data = migrateV2(migrateV1({ userId, entries }, defaults));
+  else if (dataVersion === 2) data = migrateV2({ userId, habits, entries });
+  else data = { version: DATA_VERSION, userId, habits, entries, notes };
   const exportedAt = typeof backup.exportedAt === 'string' ? backup.exportedAt : null;
-  return { ok: true, data, summary: backupSummary(data), exportedAt, migrated: dataVersion === 1 };
+  return { ok: true, data, summary: backupSummary(data), exportedAt,
+    migrated: dataVersion < BACKUP_FORMAT_VERSION };
 }
