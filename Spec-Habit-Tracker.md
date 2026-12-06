@@ -1,6 +1,6 @@
 # Spec: Eigener Gewohnheiten-Tracker (Ersatz für Habitify)
 
-Stand: 06.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10)
+Stand: 06.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10) · Etappe B gebaut (Notizen, 12-Monats-Übersicht, siehe Abschnitt 11)
 Name: *Agoge* (entschieden 06.12.2026, siehe Abschnitt 9)
 
 ---
@@ -40,7 +40,7 @@ Eine eigene Web-App (PWA) ersetzt Habitify. Sie liegt mit eigenem Icon auf dem i
 **Nicht-Ziele (Version 1)**
 - Keine Push-Erinnerungen (würden auf dem iPhone einen Server brauchen)
 - Keine Mengen- oder Dauerangaben (Minuten, Liter)
-- Kein Gesamtkalender in Prozent, keine Statistiken über den Kalender hinaus
+- Kein Gesamtkalender in Prozent, keine Statistiken über den Kalender hinaus *(seit Etappe B gibt es die 12-Monats-Übersicht je Gewohnheit, Abschnitt 11)*
 - Kein Import aus Habitify, Neustart ohne Altdaten
 - Kein Sync. *(Geändert 06.12.2026: Backup per Export/Import gibt es seit Etappe A1, siehe Abschnitt 10. Ohne regelmäßiges Backup gilt weiter: Wird die App gelöscht, sind die Daten weg.)*
 
@@ -52,8 +52,8 @@ Eine eigene Web-App (PWA) ersetzt Habitify. Sie liegt mit eigenem Icon auf dem i
 5. Gesamtkalender mit Erfüllungsgrad in %
 6. Erinnerungen
 7. Joker und Streak-Rettung auch für Wochenziele (siehe offene Frage 4)
-8. Notizen: je Gewohnheit und Tag eine kurze Notiz (z. B. „nur 10 Minuten, Knie zwickt“)
-9. Jahres- und Monatsübersicht: Raster der letzten 12 Monate je Gewohnheit (ein Kästchen pro Tag, erledigt/Joker/verpasst), optional zusammengefasst über alle Gewohnheiten. Hängt mit Punkt 5 (Gesamtkalender in %) zusammen.
+8. Notizen: je Gewohnheit und Tag eine kurze Notiz (z. B. „nur 10 Minuten, Knie zwickt“) → **erledigt in Etappe B**
+9. Jahres- und Monatsübersicht: Raster der letzten 12 Monate je Gewohnheit (ein Kästchen pro Tag, erledigt/Joker/verpasst) → **je Gewohnheit erledigt in Etappe B**; offen: zusammengefasst über alle Gewohnheiten. Hängt mit Punkt 5 (Gesamtkalender in %) zusammen.
 10. Übungs-Checkliste beim Morgensport (Übungen optional, beeinflussen den Erledigt-Status nicht; Übungen noch festzulegen)
 11. Auswahl beim Krafttraining (Vorschlag: Ganzkörper · Oberkörper · Beine · Kettlebell)
 12. Avatar mit Skins, die durch Streaks freigeschaltet werden (z. B. bei 7, 30, 100 Tagen), ohne Kauf. Geht auch ohne Server.
@@ -75,11 +75,11 @@ Eine eigene Web-App (PWA) ersetzt Habitify. Sie liegt mit eigenem Icon auf dem i
 
 **Speicherung:** im Browserspeicher des iPhones (localStorage), also nur auf diesem einen Gerät.
 
-**Was gespeichert wird:** nur die **Rohdaten**, also je Gewohnheit und Datum: erledigt ja/nein und bei Ausdauer die gewählte Option. Dazu `userId` und das Startdatum je Gewohnheit.
+**Was gespeichert wird:** nur die **Rohdaten**, also je Gewohnheit und Datum: erledigt ja/nein und bei Ausdauer die gewählte Option. Dazu `userId` und das Startdatum je Gewohnheit. Seit Etappe B zusätzlich je Gewohnheit und Tag eine optionale Notiz (getrennt von den Haken gespeichert).
 
 **Namen in der Startliste** sind seit 06.12.2026 neutral formuliert, weil das Repository öffentlich ist. Gespeichert und gerechnet wird nur mit den Kennungen (`id`); die Namen auf dem Gerät stehen im Speicher und werden durch eine Änderung der Startliste nicht berührt.
 
-**Speicherschlüssel:** `agoge-data-v2` (die Daten, seit A2 mit Gewohnheitsliste), `agoge-data-v1` (Stand von Version 1, seit der Migration eingefroren, nur Sicherung), `agoge-before-import` (Stand vor dem letzten Import), `agoge-data-v2-defekt` (nur falls der Speicher je unlesbar wäre). Siehe Abschnitt 10.
+**Speicherschlüssel:** `agoge-data-v3` (die Daten, seit Etappe B mit Notizen), `agoge-data-v2` (Stand nach A2, seit der Migration zu v3 eingefroren, nur Sicherung), `agoge-data-v1` (Stand von Version 1, eingefroren, nur Sicherung), `agoge-before-import` (Stand vor dem letzten Import), `agoge-data-v3-defekt` (nur falls der Speicher je unlesbar wäre; vor Etappe B hieß er `agoge-data-v2-defekt`). Siehe Abschnitte 10 und 11.
 
 **Was nicht gespeichert wird:** Streaks und Joker. Sie werden bei jedem Öffnen und nach jeder Änderung **aus der Historie neu berechnet**. Nur so bleiben sie richtig, wenn vergangene Tage nachträglich geändert werden. Das ist wie eine Excel-Formel statt eines fest eingetragenen Werts.
 
@@ -192,7 +192,7 @@ Das Repository ist öffentlich. Echte Backups liegen nur im Ordner `private/`, d
 - **Rechnen:** `isDueOn` (fällig = ab Start, nicht archiviert, bei Wochentagen nur an den gewählten Tagen). Nicht fällige Tage zeigt der Kalender als „nicht fällig“ bzw. „archiviert“, sie sind nicht antippbar; ein Haken an so einem Tag zählt nicht.
 - **Backup:** Format 2 mit Gewohnheitsliste. Backups im Format 1 werden beim Import migriert.
 - **Dateiname mit Uhrzeit** *(ergänzt 06.12.2026)*: `agoge-backup-v2-JJJJ-MM-TT-HHMM.json` (Gerätezeit), damit sich zwei Backups am selben Tag nicht überschreiben. Der Import prüft nur den Inhalt, nie den Namen; ältere Backups ohne Uhrzeit bleiben importierbar. Das Schutzmuster `agoge-backup-*.json` in `.gitignore` deckt beide Namensformen ab.
-- **Service Worker** (`agoge-v3`): fragt bei jeder Datei beim Server nach (`no-cache`), damit nach einem Update keine alten und neuen Dateien gemischt werden.
+- **Service Worker** (`agoge-v3`, nach dem Dateinamen-Update `agoge-v4`): fragt bei jeder Datei beim Server nach (`no-cache`), damit nach einem Update keine alten und neuen Dateien gemischt werden.
 
 **Entscheidungen vom 06.12.2026**
 1. Archivieren = Pause: archivierte Tage sind nicht fällig. Montags-Joker werden weiter gutgeschrieben (höchstens 4). Wird am selben Tag wiederhergestellt, verschwindet der Archivzeitraum ganz. Eine laufende Rettung läuft in Kalendertagen weiter.
@@ -207,3 +207,55 @@ Das Repository ist öffentlich. Echte Backups liegen nur im Ordner `private/`, d
 **A-T24 im Detail:** Die Sollwerte (`private/a-t24-erwartet.json`) wurden vor dem Umbau mit dem alten Code (Stand 5ea4358) aus dem echten Backup berechnet, für die Stände 06.12., 08.12. und 14.12.2026. `tests.html` vergleicht sie mit (1) der Migration des Speichers und (2) dem Import der Backup-Datei. Ohne `private/` (z. B. auf GitHub Pages) wird der Test übersprungen.
 
 **Sichtprüfung auf dem iPhone (A2):** Nach dem Update dieselben Streaks und Joker wie vorher · Gewohnheit anlegen, umbenennen, verschieben, archivieren, wiederherstellen · Ruhetage und archivierte Tage im Kalender · Backup exportieren (Format 2).
+
+## 11. Etappe B: Notizen und 12-Monats-Übersicht *(gebaut 06.12.2026)*
+Wichtigste Regel wie in Etappe A: **Die echten Daten auf dem iPhone dürfen nicht verloren gehen.**
+
+### B1: Speicherformat v3 und Backup-Format 3
+- **Speicherformat v3** unter `agoge-data-v3`: `{ version: 3, userId, habits, entries, notes }` mit `notes = { "JJJJ-MM-TT": { habitId: "Text" } }`.
+- Notizen stehen **getrennt** von den Haken. Entfernt man einen Haken, löscht `toggleDone` den ganzen Eintrag, die Notiz bleibt davon unberührt. Die Streak-Berechnung liest nur `entries`, eine Notiz kann den Erledigt-Status, Streak, Joker und Rettung also nie ändern.
+- **Migration:** beim ersten Start ohne `agoge-data-v3` wird `agoge-data-v2` übernommen (alles gleich, Notizen leer). Gibt es nur `agoge-data-v1`, geht es über Version 2 weiter nach Version 3. Alte Schlüssel werden nur gelesen. Läuft mehrfach ohne Wirkung.
+- **Backup Format 3** (Datei `agoge-backup-v3-JJJJ-MM-TT-HHMM.json`) mit Notizen. Backups im Format 1 und 2 bleiben importierbar und werden ohne Verlust übernommen (Notizen leer). Der Import prüft die Notizen (echtes Datum, Text, höchstens 200 Zeichen); die Vorschau zeigt die Anzahl der Notizen.
+- Endgültig löschen entfernt auch die Notizen der Gewohnheit; die Rückfrage nennt ihre Anzahl.
+- Service Worker `agoge-v5`.
+
+### B2: Notizen im Monatskalender
+- Umschalter **„Abhaken | Notiz“** über dem Kalender (entschieden 06.12.2026). Im Modus „Abhaken“ bleibt alles wie bisher (T21). Im Modus „Notiz“ öffnet ein Tipp unter dem Kalender ein Textfeld mit Abbrechen · Löschen · Speichern.
+- **Erlaubte Tage:** alle Tage vom Start bis heute, auch Ruhetage und archivierte Tage. Nicht in der Zukunft und nicht vor dem Start. Bei archivierten Gewohnheiten sind Notizen nur lesbar (antippbar sind nur Tage mit Notiz).
+- **Text:** höchstens 200 Zeichen, Leerzeichen außen werden entfernt, leerer Text = Notiz löschen.
+- **Zeichen:** kleiner Punkt unten im Tageskreis (in der Farbe der Zahl). Unter dem Kalender stehen die Notizen des angezeigten Monats zum Lesen.
+- Service Worker `agoge-v6`.
+
+### B3: 12-Monats-Übersicht
+- Knopf **„12-Monats-Übersicht“** im Monatskalender. Ansicht mit 12 kleinen Monatsblöcken (aktueller Monat und 11 davor, neuester oben), zwei nebeneinander, ein Kästchen pro Tag. Passt ohne seitliches Scrollen aufs iPhone (Kästchen etwa 20 Punkte).
+- **Farben** wie im Monatskalender: erledigt (grün gefüllt) · Joker-Tag (grüner Rand) · gerettet (oranger Rand) · verpasst (rot) · heute offen (grauer Rand) · nicht fällig (grau gefüllt, nur bei Wochentagen) · **archiviert** (gestrichelt, eigene Farbe, getrennt von „nicht fällig“) · vor dem Start (blass) · Zukunft (leer). Wochenziele: erledigt · nicht abgehakt · archiviert · vor dem Start.
+- **Eine Rechnung:** `calculateYearOverview` (streak.js) übernimmt die Zustände unverändert aus `calculateDayStatus`, also aus derselben Rechnung wie Streak, Heute-Liste und Kalender. Ergänzt werden nur „vor dem Start“ und „Zukunft“.
+- **Tippen** auf ein Kästchen (Start bis heute) öffnet den Monatskalender in diesem Monat, der Tag ist markiert. „Fertig“ in der Übersicht führt zurück zum Kalender.
+- Notizzeichen gibt es in der Übersicht nicht (Kästchen zu klein).
+- Service Worker `agoge-v7`.
+
+### Testfälle Etappe B
+Automatisch in `tests.html` (Stand 06.12.2026: 181 von 181 grün, mit A-T24/B-T17 aus `private/`), dazu im Browser in Handygröße hell und dunkel durchgeklickt.
+
+| # | Situation | Erwartet | Prüfung |
+|---|---|---|---|
+| B-T1 | T3-Daten, Notiz an Fr 11.12. (verpasst) | Tag bleibt „verpasst“, Streak 2, Joker 0, Rettung bis 18.12. | automatisch + Browser |
+| B-T2 | Export mit 3 Notizen (Umlaute, Emoji), Import in leere App | Notizen Zeichen für Zeichen gleich, Streaks gleich, Vorschau „3 Notizen“ | automatisch |
+| B-T3 | Backup aus Etappe A (Format 2) | Angenommen, Gewohnheiten und Einträge ohne Verlust, keine Notizen | automatisch |
+| B-T4 | T2-Daten (Mi 09.12. verpasst) in der Übersicht | Mi 09.12. in Joker-Farbe | automatisch + Browser |
+| B-T5 | iPhone hell und dunkel | Raster ohne seitliches Scrollen, alles lesbar | im Browser (375 Punkte breit) geprüft; **auf dem iPhone noch offen** |
+| B-T6 | Erster Start mit Speicher v2 | Version 3, gleiche Daten, leere Notizen, `agoge-data-v2` unverändert, zweiter Start ändert nichts | automatisch + Browser |
+| B-T7 | Notiz an erledigtem Tag, dann Haken entfernen (und umgekehrt) | Notiz bleibt | automatisch + Browser |
+| B-T8 | Notiz ändern, mit leerem Text löschen; 200/201 Zeichen | Gelöscht, Punkt weg; 200 erlaubt, 201 abgelehnt | automatisch + Browser |
+| B-T9 | Backup mit kaputter Notiz (Zahl, 201 Zeichen, falsches Datum …) | Fehlermeldung, nichts verändert | automatisch |
+| B-T10 | Gewohnheit mit Notizen endgültig löschen | Ihre Notizen weg, andere bleiben | automatisch + Browser |
+| B-T11 | Übersicht für 11 Datensätze (T2–T19, Wochentage, Archiv, Wochenziel, über ein Jahr) | Jedes Kästchen = `calculateDayStatus` | automatisch |
+| B-T12 | Ränder der Übersicht | 12 Monate, Jahreswechsel, „vor dem Start“, „Zukunft“, archiviert ≠ nicht fällig, Wochenziel ohne „verpasst“ | automatisch + Browser |
+| B-T13 | Kästchen 22.10. antippen | Kalender Oktober, 22. markiert | Browser |
+| B-T14 | Backup im Format 1 | Angenommen, keine Notizen | automatisch |
+| B-T15 | Backup mit Formatversion 4 | „Die Datei ist neuer als diese App …“ | automatisch |
+| B-T16 | Archivierte Gewohnheit, Notiz-Modus | Notizen lesbar, nicht änderbar | Browser |
+| B-T17 | Echtes Backup aus `private/`: Update Speicher v2 → v3 | Gleiche Streaks, Joker und Kalendertage wie A-T24 | automatisch (nur lokal) |
+| B-T18 | Alle bisherigen Tests | Grün. Angepasst wurden nur Erwartungen, die die Formatversion nennen (Dateiname v3, Datenversion 3, Vorschau mit Notizanzahl) | automatisch |
+
+**Sichtprüfung auf dem iPhone (Etappe B):** Nach dem Update dieselben Streaks und Joker wie vorher · Notiz anlegen, ändern, löschen · Punkt im Kalender · 12-Monats-Übersicht hell und dunkel, ohne seitliches Scrollen · Kästchen antippen · Backup exportieren (Format 3) und die Notizanzahl in der Vorschau prüfen.
