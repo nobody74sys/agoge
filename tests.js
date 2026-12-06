@@ -251,6 +251,44 @@ function withNote(data, day, habitId, text) {
   return data;
 }
 
+// ---------- 12-Monats-Übersicht (Etappe B) ----------
+
+// Zustand eines Tages in der Übersicht
+function overviewStatus(habit, entries, today, day) {
+  for (const { days } of calculateYearOverview(habit, entries, today)) {
+    const found = days.find((d) => d.day === day);
+    if (found) return found.status;
+  }
+  return undefined;
+}
+
+// B-T11: Weicht irgendein Kästchen von calculateDayStatus ab? Ergebnis: Liste der Abweichungen
+function overviewMismatches(habit, entries, today) {
+  const { days: expected } = calculateDayStatus(habit, entries, today);
+  const wrong = [];
+  for (const { days } of calculateYearOverview(habit, entries, today)) {
+    for (const { day, status } of days) {
+      const should = day > today ? 'future' : day < habit.startDate ? 'before' : expected[day];
+      if (status !== should || status === undefined) wrong.push(`${habit.id} ${day}: ${status}`);
+    }
+  }
+  return wrong;
+}
+
+const OVERVIEW_SETS = [
+  [DUO, done(T2_DAYS), '2026-12-13'],
+  [DUO, done(T3_DAYS), '2026-12-13'],
+  [DUO, done([...T3_DAYS, ...range('2026-12-14', '2026-12-18')]), '2026-12-18'],
+  [DUO, done(T4D_DAYS), '2026-12-14'],
+  [T5_HABIT, afterTaps(T5_DAYS, ['2026-11-10', '2026-11-11', '2026-11-12']), T5_TODAY],
+  [T5_HABIT, afterTaps(T5_DAYS, ['2026-11-10', '2026-11-11', '2026-11-12', '2026-11-13']), T5_TODAY],
+  [MWF, done(['2026-12-07', '2026-12-14', '2026-12-16', '2026-12-18'], 'sport'), '2026-12-18'],
+  [withArchive(DUO, [{ from: '2026-12-12', to: '2026-12-15' }]), done(MO_FR), '2026-12-16'],
+  [KRAFT, done(T11_KRAFT, 'kraft'), '2026-12-28'],
+  [withArchive(KRAFT, [{ from: '2026-12-16', to: '2026-12-20' }]), done(['2026-12-14'], 'kraft'), '2026-12-27'],
+  [{ ...DUO, startDate: '2025-10-15' }, done(range('2025-10-15', '2026-12-01')), '2027-01-10'],
+];
+
 // Jeder Testfall: Name, tatsächliches Ergebnis, erwartetes Ergebnis
 const cases = [
   // --- Spec-Testfälle T1–T5 ---
@@ -847,6 +885,42 @@ const cases = [
     (({ version, notes }) => [version, notes])(parseImport(V1_BACKUP_TEXT).data), [3, {}]],
   ['B-T15: Backup mit Formatversion 4 → „neuer als diese App“',
     parseImport(backupWith({ formatVersion: 4 })).error.includes('neuer als diese App'), true],
+
+  // --- 12-Monats-Übersicht (Etappe B) ---
+  ['B-T4: T2-Daten (Mi 09.12. verpasst) → in der Übersicht Joker-Tag',
+    overviewStatus(DUO, done(T2_DAYS), '2026-12-13', '2026-12-09'), 'joker'],
+  ['B-T4: … und Do 10.12. erledigt',
+    overviewStatus(DUO, done(T2_DAYS), '2026-12-13', '2026-12-10'), 'done'],
+  ['B-T11: alle Kästchen aus 11 Datensätzen (T2–T19, Wochentage, Archiv, Wochenziel) = calculateDayStatus',
+    OVERVIEW_SETS.flatMap(([habit, entries, today]) => overviewMismatches(habit, entries, today)), []],
+  ['B-T11: Kontrolle, dass der Vergleich etwas prüft (T16: 12.11. gerettet, T17: verpasst)',
+    [overviewStatus(...OVERVIEW_SETS[4], '2026-11-12'), overviewStatus(...OVERVIEW_SETS[5], '2026-11-12')],
+    ['rescued', 'missed']],
+  ['B-T12: 12 Monate, Januar bis Dezember 2026, jeder Tag genau einmal',
+    (() => {
+      const months = calculateYearOverview(DUO, {}, '2026-12-13');
+      return [months.length, months[0].month, months[11].month,
+        months.reduce((sum, m) => sum + m.days.length, 0)];
+    })(), [12, '2026-01', '2026-12', 365]],
+  ['B-T12: über den Jahreswechsel (heute 10.01.2027) → Februar 2026 bis Januar 2027',
+    (() => {
+      const months = calculateYearOverview(DUO, {}, '2027-01-10');
+      return [months[0].month, months[11].month];
+    })(), ['2026-02', '2027-01']],
+  ['B-T12: vor dem Start „before“, nach heute „future“, heute offen „open“',
+    ['2026-12-06', '2026-12-13', '2026-12-14', '2026-12-31']
+      .map((day) => overviewStatus(DUO, done(MO_FR), '2026-12-13', day)),
+    ['before', 'open', 'future', 'future']],
+  ['B-T12: archivierte Tage „paused“, getrennt von Ruhetagen „off“',
+    [overviewStatus(withArchive(MWF, [{ from: '2026-12-14', to: '2026-12-15' }]), {}, '2026-12-16', '2026-12-14'),
+      overviewStatus(withArchive(MWF, [{ from: '2026-12-14', to: '2026-12-15' }]), {}, '2026-12-16', '2026-12-10')],
+    ['paused', 'off']],
+  ['B-T12: Wochenziel: abgehakt „done“, sonst „empty“ (kein „verpasst“)',
+    ['2026-12-07', '2026-12-08'].map((day) => overviewStatus(KRAFT, done(T6_KRAFT, 'kraft'), '2026-12-13', day)),
+    ['done', 'empty']],
+  ['B-T12: Notizen ändern die Übersicht nicht',
+    JSON.stringify(calculateYearOverview(DUO, withNote(dataOf([DUO], done(T3_DAYS)), '2026-12-11', 'duolingo', 'x').entries, '2026-12-13'))
+      === JSON.stringify(calculateYearOverview(DUO, done(T3_DAYS), '2026-12-13')), true],
 
   // --- Datumshilfen ---
   ['addDays über den Jahreswechsel: 31.12. + 1 → 01.01.',

@@ -42,6 +42,7 @@ let calPickerDay = null;  // Tag, für den gerade die Auswahl (z. B. Laufen) off
 let calReturnView = null; // Ansicht, zu der "Fertig" zurückführt
 let calMode = 'check';    // "check" = Abhaken, "note" = Notiz
 let calNoteDay = null;    // Tag, dessen Notiz gerade offen ist
+let calFocusDay = null;   // Tag, der aus der 12-Monats-Übersicht angetippt wurde (markiert)
 const calHelp = document.querySelector('.cal-help');
 
 // ---------- Öffnen und Schließen ----------
@@ -53,8 +54,23 @@ function openCalendar(habitId, returnView = todayView) {
   calPickerDay = null;
   calMode = 'check';
   calNoteDay = null;
+  calFocusDay = null;
   calReturnView = returnView;
   returnView.hidden = true;
+  calendarView.hidden = false;
+  window.scrollTo(0, 0);
+  renderCalendar();
+}
+
+// Zurück aus der 12-Monats-Übersicht: Kalender im Monat des Tages, Tag markiert.
+// day = null: einfach zurück zum zuletzt gezeigten Monat.
+function showCalendarAt(day) {
+  if (day) {
+    calMonth = day.slice(0, 7);
+    calFocusDay = day;
+    calPickerDay = null;
+    calNoteDay = null;
+  }
   calendarView.hidden = false;
   window.scrollTo(0, 0);
   renderCalendar();
@@ -185,7 +201,7 @@ function buildDayCell(habit, day, status, today, note) {
 
   cell.className = 'cal-day' + (status ? ` ${status}` : ' outside');
   if (day === today) cell.classList.add('today');
-  if (day === calPickerDay || day === calNoteDay) cell.classList.add('selected');
+  if (day === calPickerDay || day === calNoteDay || day === calFocusDay) cell.classList.add('selected');
   if (note !== null) cell.classList.add('has-note');
   cell.textContent = dayNumber;
 
@@ -323,6 +339,7 @@ calGrid.addEventListener('click', (event) => {
   if (!cell) return;
   const day = cell.dataset.day;
   const hasOptions = Boolean(calHabit.options && calHabit.options.length);
+  calFocusDay = null;
 
   if (calMode === 'note') {
     // Notiz öffnen (nochmal tippen klappt sie wieder zu). Der Haken bleibt unberührt.
@@ -379,6 +396,7 @@ calNote.addEventListener('click', (event) => {
 for (const button of calModeButtons) {
   button.addEventListener('click', () => {
     calMode = button.dataset.mode;
+    calFocusDay = null;
     calPickerDay = null;
     calNoteDay = null;
     renderCalendar();
@@ -387,6 +405,7 @@ for (const button of calModeButtons) {
 
 calPrev.addEventListener('click', () => {
   calMonth = shiftMonth(calMonth, -1);
+  calFocusDay = null;
   calPickerDay = null;
   calNoteDay = null;
   renderCalendar();
@@ -394,9 +413,14 @@ calPrev.addEventListener('click', () => {
 
 calNext.addEventListener('click', () => {
   calMonth = shiftMonth(calMonth, 1);
+  calFocusDay = null;
   calPickerDay = null;
   calNoteDay = null;
   renderCalendar();
 });
 
 document.getElementById('cal-close').addEventListener('click', closeCalendar);
+document.getElementById('cal-year').addEventListener('click', () => {
+  calendarView.hidden = true;
+  openYearView(calHabit); // year.js
+});

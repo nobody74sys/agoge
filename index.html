@@ -156,6 +156,7 @@
 
     <p id="cal-summary" class="cal-summary"></p>
     <ul id="cal-notes" class="cal-notes" aria-label="Notizen in diesem Monat"></ul>
+    <button type="button" id="cal-year" class="data-button secondary cal-year-button">12-Monats-Übersicht</button>
     <p class="cal-help">Tippe einen Tag an, um ihn nachträglich abzuhaken oder den Haken zu entfernen.</p>
     <ul class="cal-legend" aria-label="Legende">
       <li><span class="cal-dot done"></span>erledigt</li>
@@ -168,6 +169,21 @@
     </ul>
   </main>
 
+  <!-- Ansicht: 12-Monats-Übersicht einer Gewohnheit (year.js) -->
+  <main id="year-view" hidden>
+    <header class="cal-header">
+      <div>
+        <p class="label">Letzte 12 Monate</p>
+        <h1 id="year-title"></h1>
+      </div>
+      <button type="button" id="year-close" class="cal-close">Fertig</button>
+    </header>
+
+    <div id="year-grid" class="year-grid"></div>
+    <p class="cal-help">Tippe ein Kästchen an, um den Monat im Kalender zu öffnen.</p>
+    <ul id="year-legend" class="cal-legend year-legend" aria-label="Legende"></ul>
+  </main>
+
   <!-- Reihenfolge wichtig: erst die Daten, dann Speicher und Berechnung, zuletzt die Steuerung -->
   <script src="habits.js"></script>
   <script src="storage.js"></script>
@@ -176,6 +192,7 @@
   <script src="manage.js"></script>
   <script src="backup.js"></script>
   <script src="calendar.js"></script>
+  <script src="year.js"></script>
   <script src="data-view.js"></script>
   <script src="app.js"></script>
 </body>

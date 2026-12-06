@@ -903,3 +903,71 @@ button.cal-day {
 .add-form .data-status {
   margin: 0 0 4px;
 }
+
+/* ---------- 12-Monats-Übersicht (Etappe B) ---------- */
+
+.cal-year-button {
+  margin: 4px 0 12px;
+}
+
+/* 12 Monatsblöcke, zwei nebeneinander – passt ohne seitliches Scrollen aufs iPhone */
+.year-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 12px 10px;
+  border-radius: 14px;
+  background: var(--card);
+}
+
+.year-month-title {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.year-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+}
+
+/* Kästchen: Farben wie im Monatskalender */
+.year-day {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  background: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button.year-day {
+  cursor: pointer;
+}
+
+.year-day.done { background: var(--accent); border-color: var(--accent); }
+.year-day.joker { border-color: var(--accent); }
+.year-day.rescued { border-color: var(--rescue); }
+.year-day.missed { background: var(--missed-bg); border-color: var(--missed); }
+.year-day.open { border-color: var(--muted); }
+.year-day.empty { border: 1px solid var(--muted); }
+.year-day.off { background: var(--border); }
+.year-day.paused { border: 1.5px dashed var(--muted); }
+.year-day.before { background: var(--bg); }
+.year-day.future { background: none; }
+
+.year-day.today {
+  box-shadow: 0 0 0 1.5px var(--text);
+}
+
+.year-legend .year-day {
+  width: 14px;
+  height: 14px;
+}
+
+.year-legend {
+  margin-top: 4px;
+}

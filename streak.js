@@ -242,3 +242,32 @@ function calculateWeeklyStreak(habit, entries, today) {
 
   return { streak, jokers: null, rescueUntil: null, weekCount, weekTarget: habit.target, days, weeks };
 }
+
+// ---------- 12-Monats-Übersicht (Etappe B) ----------
+
+// Die letzten 12 Monate bis einschließlich zum Monat von heute, jeder Tag mit Zustand.
+// Die Zustände kommen unverändert aus calculateDayStatus – also aus derselben Rechnung
+// wie Streak, Heute-Liste und Monatskalender. Ergänzt werden nur Tage, die diese
+// Rechnung nicht kennt:
+//   "before" = vor dem Startdatum, "future" = nach heute
+// Ergebnis: [ { month: "JJJJ-MM", days: [ { day: "JJJJ-MM-TT", status } ] } ] (ältester Monat zuerst)
+function calculateYearOverview(habit, entries, today) {
+  const { days: statusOf } = calculateDayStatus(habit, entries, today);
+  const [y, m] = today.split('-').map(Number);
+  const firstDay = utcToKey(Date.UTC(y, m - 1 - 11, 1));   // 1. Tag vor 11 Monaten
+  const lastDay = utcToKey(Date.UTC(y, m, 0));              // letzter Tag des aktuellen Monats
+
+  const months = [];
+  for (let day = firstDay; day <= lastDay; day = addDays(day, 1)) {
+    const month = day.slice(0, 7);
+    if (months.length === 0 || months[months.length - 1].month !== month) {
+      months.push({ month, days: [] });
+    }
+    let status;
+    if (day > today) status = 'future';
+    else if (day < habit.startDate) status = 'before';
+    else status = statusOf[day];
+    months[months.length - 1].days.push({ day, status });
+  }
+  return months;
+}
