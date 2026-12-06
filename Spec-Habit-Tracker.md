@@ -1,6 +1,6 @@
 # Spec: Eigener Gewohnheiten-Tracker (Ersatz für Habitify)
 
-Stand: 06.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10) · Etappe B gebaut (Notizen, 12-Monats-Übersicht, siehe Abschnitt 11) · Etappe C gebaut (Avatar, Ränge und Abzeichen, siehe Abschnitt 12)
+Stand: 06.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10) · Etappe B gebaut (Notizen, 12-Monats-Übersicht, siehe Abschnitt 11) · Etappe C gebaut (Avatar, Ränge und Abzeichen, siehe Abschnitt 12) · Etappe D1 gebaut (Neuinstallation startet leer, siehe Abschnitt 13)
 Name: *Agoge* (entschieden 06.12.2026, siehe Abschnitt 9)
 
 ---
@@ -60,7 +60,7 @@ Eine eigene Web-App (PWA) ersetzt Habitify. Sie liegt mit eigenem Icon auf dem i
 13. High Five: anderen Familienmitgliedern ein Daumen-hoch schicken. Braucht die Familienstufe mit Server (Punkt 2).
 
 ## 5. Daten
-**Gewohnheiten** *(bis Etappe A2 fest im Code; seit A2 im Speicher und in der App verwaltet. Diese Liste ist die Startliste für die Migration und für einen leeren Speicher.)*
+**Gewohnheiten** *(bis Etappe A2 fest im Code; seit A2 im Speicher und in der App verwaltet. Diese Liste ist die Startliste nur noch für die Migration von Version-1-Daten und Backups im Format 1. Eine Neuinstallation (leerer Speicher) startet seit Etappe D1 mit leerer Liste, siehe Abschnitt 13.)*
 
 | Gewohnheit | Rhythmus | Unterpunkte |
 |---|---|---|
@@ -374,3 +374,30 @@ Stichtage ab Mo 07.12.2026. A, B, C = tägliche Gewohnheiten mit Start 07.12. St
 | C-T28 | Vorschau durchschalten | Speicherinhalt unverändert; Vorschau lädt `storage.js` nicht | automatisch ✓ + Browser |
 | C-T29 | Avatar je Rang, Schwelle − 1, Rückfall (C-T3), Figuren, Farben, Schildzeichen, Sonderhelm, Gold, Abzeichen, Größe | richtige Ebenen vorhanden bzw. fehlend | automatisch ✓ + Browser |
 | C-T30 | „Noch 2 offen“ / alles erledigt / nur Wochenziele offen | Text / weg / weg | automatisch ✓ + Browser |
+
+---
+
+## 13. Etappe D1: Neuinstallation startet leer *(gebaut 06.12.2026)*
+Anlass: Die App soll auch auf weiteren Geräten (z. B. für ein Familienmitglied) nutzbar sein, ohne dass dort fremde Startgewohnheiten mit Startdatum 05.12.2026 erscheinen.
+
+**Entscheidung (06.12.2026): Variante B.** Ein leerer Speicher startet mit leerer Gewohnheitsliste. Statt „Heute ist nichts fällig.“ erscheint „Noch keine aktiven Gewohnheiten. Lege deine erste an – sie zählt ab heute.“ mit dem Knopf „Gewohnheit anlegen“. Der Knopf öffnet die Ansicht „Daten“ mit offenem Formular.
+
+- **Gleich geblieben:** Speicherformat v4, Backup-Format 4, alle Migrationen. Altdaten aus Version 1 (Speicher oder Backup im Format 1) bekommen weiterhin die Startliste mit Start 05.12.2026, damit ihre Haken passen.
+- **Bestehende Geräte:** Wer schon Daten in `agoge-data-v4` (oder v3/v2) hat, merkt nichts. Auch eine vorhandene, leere Liste wird nicht aufgefüllt.
+- **Code:** `loadData` nutzt `emptyData()` statt `defaultData()` (storage.js; `defaultData` nur noch in Tests). `todayEmptyKind` (manage.js) unterscheidet „keine aktiven Gewohnheiten“ (auch wenn alle archiviert sind) von „heute nichts fällig“. Anzeige in `app.js`. Service Worker `agoge-v12`.
+- **Bewusst geänderte ältere Tests:** A-T16 erwartete bisher bei leerem Speicher die 8 Startgewohnheiten, jetzt eine leere Liste (gleichzeitig D-T1). A-T20 (Reihenfolge) brauchte Gewohnheiten zum Verschieben und baut seine Testdaten jetzt selbst mit `defaultData()` auf; die geprüfte Regel ist unverändert.
+
+### Testfälle Etappe D1
+Stand: 307 von 307 grün (mit A-T24/B-T17/C-T23 aus `private/`).
+
+| # | Situation | Erwartet | Prüfung |
+|---|---|---|---|
+| D-T1 | Leerer Speicher (Neuinstallation) | Version 4, leere Liste, Standard-Skin, Pais, kein „Noch … offen“, Knopf „Gewohnheit anlegen“ | automatisch ✓ + Browser |
+| D-T2 | Zweiter Start | bleibt leer, Speicher unverändert | automatisch ✓ |
+| D-T3 | Altdaten Version 1 im Speicher | Startliste mit Start 05.12.2026 wie bisher | automatisch ✓ |
+| D-T4 | Backup im Format 1 importieren | Startliste mit Start 05.12.2026 wie bisher | automatisch ✓ |
+| D-T5 | Vorhandener Speicher v4, auch mit leerer Liste | bleibt unverändert, nichts ergänzt | automatisch ✓ |
+| D-T6 | Alle Gewohnheiten archiviert | ebenfalls Knopf „Gewohnheit anlegen“ | automatisch ✓ |
+| D-T7 | Gewohnheiten vorhanden, heute nichts fällig / etwas fällig | „Heute ist nichts fällig.“ / normale Liste | automatisch ✓ |
+| D-T8 | Erste Gewohnheit nach leerem Start anlegen | Start heute, Streak 0, 1 Joker, keine roten Tage | automatisch ✓ + Browser |
+| D-T9 | Handygröße hell und dunkel | lesbar, kein seitliches Scrollen | Browser (375 Punkte) ✓ |

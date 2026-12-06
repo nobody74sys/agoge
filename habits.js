@@ -2,9 +2,10 @@
 // Die ursprüngliche, feste Liste der Gewohnheiten aus Version 1.
 //
 // Seit Etappe A2 stehen die Gewohnheiten im Speicher (data.habits) und werden in
-// der App verwaltet. Diese Liste wird nur noch gebraucht
-//   - für die einmalige Übernahme (Migration) der Daten aus Version 1 und
-//   - als Startliste, wenn der Speicher leer ist (z. B. nach Neuinstallation).
+// der App verwaltet. Diese Liste wird nur noch gebraucht für die einmalige Übernahme
+// (Migration) von Daten aus Version 1 – im Speicher oder aus einem Backup im Format 1.
+// Das Startdatum bleibt deshalb der 05.12.2026: Aus dieser Zeit stammen die Haken.
+// Eine Neuinstallation startet seit Etappe D1 mit leerer Liste.
 //
 // Felder einer Gewohnheit:
 //   id        – kurzer, eindeutiger Name für den Speicher. Nie ändern, sonst
@@ -20,7 +21,7 @@
 //
 // Namen sind bewusst neutral, weil das Repository öffentlich ist. Die echten Namen
 // stehen nur im Speicher auf dem Gerät und lassen sich in der App ändern (Umbenennen).
-// Ein Name hier wirkt nur bei leerem Speicher oder bei der einmaligen Migration.
+// Ein Name hier wirkt nur bei der einmaligen Migration von Version-1-Daten.
 
 const START = '2026-12-05';
 

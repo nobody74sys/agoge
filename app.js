@@ -149,10 +149,24 @@ function render() {
   // (isDueOn steht in streak.js). Reihenfolge wie in der Verwaltung.
   const dueHabits = data.habits.filter((habit) => isDueOn(habit, day));
 
-  if (dueHabits.length === 0) {
+  // Leere Liste (Etappe D1): Neuinstallation bzw. alles archiviert → Knopf zum Anlegen;
+  // sonst einfach "Heute ist nichts fällig." (todayEmptyKind steht in manage.js)
+  const emptyKind = todayEmptyKind(data.habits, day);
+  if (emptyKind) {
     const empty = document.createElement('li');
     empty.className = 'empty';
-    empty.textContent = 'Heute ist nichts fällig.';
+    if (emptyKind === 'none') {
+      const text = document.createElement('p');
+      text.className = 'empty-text';
+      text.textContent = 'Noch keine aktiven Gewohnheiten. Lege deine erste an – sie zählt ab heute.';
+      const start = document.createElement('button');
+      start.type = 'button';
+      start.className = 'data-button start-add';
+      start.textContent = 'Gewohnheit anlegen';
+      empty.append(text, start);
+    } else {
+      empty.textContent = 'Heute ist nichts fällig.';
+    }
     listElement.appendChild(empty);
     return;
   }
@@ -255,6 +269,13 @@ listElement.addEventListener('click', (event) => {
   const cancelButton = event.target.closest('button.cancel');
   const habitButton = event.target.closest('button.check-button');
   const calendarButton = event.target.closest('button.open-calendar');
+
+  // Leere Liste: "Gewohnheit anlegen" öffnet die Daten-Ansicht mit dem Formular (data-view.js)
+  if (event.target.closest('button.start-add')) {
+    openDataView();
+    addButton.click();
+    return;
+  }
 
   if (calendarButton) {
     openPicker = null;

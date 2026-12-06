@@ -15,7 +15,7 @@
 - `rank-texts.js` – Texte zu Rängen, Abzeichen und Kampftagen (Sprüche, Erklärungen, neue Elemente).
 - `profile.js` – Profil mit Skin-Auswahl und Ansicht „Ränge“.
 - `avatar.js` – Avatar als SVG aus Ebenen; `vorschau.html`/`vorschau.js` – Vorschau mit Testdaten (`?vorschau=avatar`, ohne Speicherzugriff).
-- `calendar.js` – Monatskalender mit Notizen, `year.js` – 12-Monats-Übersicht, `app.js` – Heute-Liste, `habits.js` – Startliste.
+- `calendar.js` – Monatskalender mit Notizen, `year.js` – 12-Monats-Übersicht, `app.js` – Heute-Liste, `habits.js` – Startliste (nur für die Migration von Version-1-Daten; eine Neuinstallation startet leer).
 - `sw.js` – Service Worker; `CACHE_NAME` bei jeder Änderung an App-Dateien erhöhen.
 - `tests.html` / `tests.js` – automatische Tests im Browser.
 

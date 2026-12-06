@@ -568,12 +568,12 @@ const cases = [
       const store = fakeStore({ [LEGACY_KEY]: V1_STORE_TEXT, [STORAGE_KEY]: OLD_STORE_TEXT });
       return loadData(store).entries;
     })(), done(MO_FR)],
-  ['A-T16: leerer Speicher → 8 Standard-Gewohnheiten, keine Historie, kein v1-Schlüssel',
+  ['A-T16/D-T1: leerer Speicher → keine Gewohnheiten, keine Historie, kein v1-Schlüssel (seit Etappe D1 leer statt Startliste)',
     (() => {
       const store = fakeStore();
       const loaded = loadData(store);
       return [ids(loaded), loaded.entries, store.getItem(LEGACY_KEY)];
-    })(), [DEFAULT_HABITS.map((h) => h.id), {}, null]],
+    })(), [[], {}, null]],
   ['Speicher v4 unlesbar → Inhalt aufbewahrt, Daten aus v1 übernommen',
     (() => {
       const store = fakeStore({ [STORAGE_KEY]: 'kaputt{', [LEGACY_KEY]: V1_STORE_TEXT });
@@ -704,7 +704,7 @@ const cases = [
   ['A-T20: Deepstash nach oben, speichern, neu laden → Reihenfolge bleibt',
     (() => {
       const store = fakeStore();
-      const data = loadData(store);
+      const data = defaultData(); // seit Etappe D1 startet ein leerer Speicher ohne Liste
       moveHabit(data, 'deepstash', -1);
       saveData(data, store);
       return ids(loadData(store)).slice(0, 3);
@@ -1430,6 +1430,54 @@ const profileCases = [
 ];
 
 for (const [name, actual, expected] of profileCases) showCase(name, actual, expected);
+
+// ---------- Etappe D1: Neuinstallation startet leer ----------
+const freshCases = [
+  ['D-T1: leerer Speicher → Version 4, leere Liste, Standard-Skin, als v4 gespeichert',
+    (() => {
+      const store = fakeStore();
+      const loaded = loadData(store);
+      return [loaded, JSON.parse(store.items[STORAGE_KEY]), store.getItem(V3_KEY), store.getItem(V2_KEY)];
+    })(),
+    [emptyData(), emptyData(), null, null]],
+  ['D-T1: leere Liste → Pais, Bestwert 0, kein Hinweis „Noch … offen“',
+    (() => { const p = calculateProgress([], {}, '2027-01-15');
+      return [p.progress.rank.id, p.battle.best, openHintText(p.battle)]; })(),
+    ['pais', 0, '']],
+  ['D-T1: Startseite bei leerer Liste → Knopf „Gewohnheit anlegen“ (Art „none“)',
+    todayEmptyKind([], '2027-01-15'), 'none'],
+  ['D-T2: zweiter Start → bleibt leer, Speicher unverändert',
+    (() => {
+      const store = fakeStore();
+      loadData(store);
+      const text = store.items[STORAGE_KEY];
+      const second = loadData(store);
+      return [second.habits, store.items[STORAGE_KEY] === text];
+    })(), [[], true]],
+  ['D-T3: Altdaten Version 1 → weiterhin Startliste mit Start 05.12.2026',
+    [...new Set(startWithV1().loaded.habits.map((h) => h.startDate))], ['2026-12-05']],
+  ['D-T4: Backup im Format 1 → weiterhin Startliste mit Start 05.12.2026',
+    [...new Set(parseImport(V1_BACKUP_TEXT).data.habits.map((h) => h.startDate))], ['2026-12-05']],
+  ['D-T5: vorhandener Speicher v4 bleibt, auch mit leerer Liste nichts ergänzt',
+    loadData(fakeStore({ [STORAGE_KEY]: JSON.stringify(emptyData()) })).habits, []],
+  ['D1: alles archiviert → ebenfalls Knopf „Gewohnheit anlegen“',
+    todayEmptyKind([withArchive(DUO, [{ from: '2026-12-08', to: null }])], '2026-12-10'), 'none'],
+  ['D1: Gewohnheiten vorhanden, heute nichts fällig → „Heute ist nichts fällig.“ (Art „nothing-due“)',
+    todayEmptyKind([MWF], '2026-12-08'), 'nothing-due'],
+  ['D1: heute etwas fällig → normale Liste',
+    todayEmptyKind([DUO], '2026-12-08'), null],
+  ['D1: neue Gewohnheit nach leerem Start beginnt heute, Streak 0, Joker 1, kein verpasster Tag',
+    (() => {
+      const data = emptyData();
+      const result = addHabit(data, { name: 'Lesen', rhythm: 'daily' }, '2027-01-15', new Date(2027, 0, 15, 9, 0, 0));
+      const habit = data.habits[0];
+      return [result.ok, habit.startDate, calculateStreak(habit, data.entries, '2027-01-15'),
+        Object.values(calculateDayStatus(habit, data.entries, '2027-01-15').days)];
+    })(),
+    [true, '2027-01-15', result(0, 1), ['open']]],
+];
+
+for (const [name, actual, expected] of freshCases) showCase(name, actual, expected);
 
 // C-T28: Die Vorschau kann keine echten Daten lesen oder speichern
 async function runPreviewSafetyTest() {

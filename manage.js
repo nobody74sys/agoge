@@ -177,3 +177,13 @@ function rhythmText(habit) {
   if (habit.rhythm === 'weekly') return `${habit.target}× pro Woche`;
   return 'täglich';
 }
+
+// Was zeigt die Heute-Liste, wenn sie leer ist? (Etappe D1)
+//   "none"        = keine aktive Gewohnheit (Neuinstallation oder alles archiviert)
+//   "nothing-due" = es gibt Gewohnheiten, aber heute ist keine fällig
+//   null          = mindestens eine Gewohnheit ist heute fällig
+function todayEmptyKind(habits, day) {
+  if (!habits.some((habit) => !isArchivedNow(habit))) return 'none';
+  if (!habits.some((habit) => isDueOn(habit, day))) return 'nothing-due';
+  return null;
+}

@@ -64,7 +64,9 @@ function copyHabit(habit) {
   return copy;
 }
 
-// Anfangszustand, z. B. nach Neuinstallation: Startliste aus habits.js, keine Historie
+// Daten mit der früheren Startliste aus habits.js, keine Historie.
+// Seit Etappe D1 startet eine Neuinstallation mit LEERER Liste (emptyData); diese
+// Funktion wird nur noch in den Tests gebraucht.
 function defaultData(defaults = DEFAULT_HABITS) {
   return { version: DATA_VERSION, userId: 'owner', habits: defaults.map(copyHabit), entries: {}, notes: {},
     avatar: cleanAvatar() };
@@ -138,7 +140,8 @@ function isDataVersion(data, version) {
 //   2. Sonst Daten Version 3 vorhanden → einmalig übernehmen (Migration).
 //   3. Sonst Daten Version 2 vorhanden → über Version 3 nach Version 4 übernehmen.
 //   4. Sonst Daten Version 1 vorhanden → über Version 2 und 3 nach Version 4.
-//   5. Sonst → Startliste ohne Historie.
+//   5. Sonst (Neuinstallation) → leere Liste ohne Gewohnheiten (seit Etappe D1).
+//      Die Startliste aus habits.js gilt nur noch für die Übernahme von Version-1-Daten.
 // Das Ergebnis von 2–5 wird als Version 4 gespeichert. Alte Schlüssel bleiben unverändert.
 // Wäre der Speicher Version 4 je unlesbar, wird sein Inhalt unter BROKEN_KEY
 // aufbewahrt, statt ihn stillschweigend zu überschreiben.
@@ -161,12 +164,12 @@ function loadData(store = localStorage) {
     if (isDataVersion(v3, 3)) data = migrateV3(v3);
     else if (isDataVersion(v2, 2)) data = migrateV3(migrateV2(v2));
     else if (hasEntries(legacy)) data = migrateV3(migrateV2(migrateV1(legacy)));
-    else data = defaultData();
+    else data = emptyData();
     store.setItem(STORAGE_KEY, JSON.stringify(data));
     return data;
   } catch (error) {
     console.error('Daten konnten nicht gelesen oder gespeichert werden:', error);
-    return data || defaultData();
+    return data || emptyData();
   }
 }
 
