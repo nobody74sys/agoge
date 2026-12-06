@@ -43,7 +43,7 @@
     </p>
   </main>
 
-  <!-- Ansicht 3: Daten – Backup exportieren und importieren (data-view.js) -->
+  <!-- Ansicht 3: Daten – Gewohnheiten verwalten, Backup exportieren und importieren (data-view.js) -->
   <main id="data-view" hidden>
     <header class="cal-header">
       <div>
@@ -52,6 +52,58 @@
       </div>
       <button type="button" id="data-close" class="cal-close">Fertig</button>
     </header>
+
+    <!-- Gewohnheiten verwalten (data-view.js füllt die Listen) -->
+    <section class="data-card">
+      <h2>Gewohnheiten</h2>
+      <ul id="active-habits" class="manage-list"></ul>
+
+      <button type="button" id="add-habit-button" class="data-button secondary">+ Neue Gewohnheit</button>
+      <form id="add-habit-form" class="add-form" hidden novalidate>
+        <label class="field-label" for="new-name">Name</label>
+        <input type="text" id="new-name" class="text-input" maxlength="40" autocomplete="off">
+
+        <fieldset class="rhythm-choice">
+          <legend class="field-label">Rhythmus</legend>
+          <label><input type="radio" name="rhythm" value="daily" checked> täglich</label>
+          <label><input type="radio" name="rhythm" value="weekdays"> bestimmte Wochentage</label>
+          <label><input type="radio" name="rhythm" value="weekly"> X-mal pro Woche</label>
+        </fieldset>
+
+        <div id="new-days" class="weekday-picker" hidden>
+          <label><input type="checkbox" value="1"><span>Mo</span></label>
+          <label><input type="checkbox" value="2"><span>Di</span></label>
+          <label><input type="checkbox" value="3"><span>Mi</span></label>
+          <label><input type="checkbox" value="4"><span>Do</span></label>
+          <label><input type="checkbox" value="5"><span>Fr</span></label>
+          <label><input type="checkbox" value="6"><span>Sa</span></label>
+          <label><input type="checkbox" value="7"><span>So</span></label>
+        </div>
+
+        <div id="new-target-row" class="target-row" hidden>
+          <label for="new-target">Wie oft pro Woche?</label>
+          <select id="new-target" class="text-input">
+            <option>1</option><option selected>2</option><option>3</option><option>4</option>
+            <option>5</option><option>6</option><option>7</option>
+          </select>
+        </div>
+
+        <p class="data-help">Start ist heute. Rhythmus und Start lassen sich später nicht ändern
+          (dafür archivieren und neu anlegen).</p>
+        <p id="add-error" class="data-status error" role="alert"></p>
+        <div class="confirm-buttons">
+          <button type="button" id="add-cancel" class="data-button secondary">Abbrechen</button>
+          <button type="submit" class="data-button">Anlegen</button>
+        </div>
+      </form>
+
+      <h3 id="archived-title" class="manage-subtitle">Archiviert</h3>
+      <p class="data-help" id="archived-help">Archivierte Gewohnheiten pausieren: Sie sind nicht fällig,
+        ihre Historie bleibt erhalten.</p>
+      <ul id="archived-habits" class="manage-list"></ul>
+
+      <p id="manage-status" class="data-status" role="status"></p>
+    </section>
 
     <section class="data-card">
       <h2>Backup</h2>
@@ -103,6 +155,8 @@
       <li><span class="cal-dot joker"></span>Joker-Tag</li>
       <li><span class="cal-dot rescued"></span>gerettet</li>
       <li><span class="cal-dot missed"></span>verpasst</li>
+      <li class="legend-off"><span class="cal-dot off"></span>nicht fällig</li>
+      <li class="legend-paused"><span class="cal-dot paused"></span>archiviert</li>
     </ul>
   </main>
 
@@ -111,6 +165,7 @@
   <script src="storage.js"></script>
   <script src="streak.js"></script>
   <script src="quotes.js"></script>
+  <script src="manage.js"></script>
   <script src="backup.js"></script>
   <script src="calendar.js"></script>
   <script src="data-view.js"></script>

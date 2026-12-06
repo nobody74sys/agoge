@@ -8,13 +8,16 @@
 // Aufbau einer Backup-Datei:
 // {
 //   "app": "agoge",               ← Kennung: Datei stammt aus Agoge
-//   "formatVersion": 1,           ← Aufbau der Datei (steigt, wenn sich das Format ändert)
+//   "formatVersion": 2,           ← Aufbau der Datei (steigt, wenn sich das Format ändert)
 //   "exportedAt": "2026-12-06T20:15:00",
-//   "data": { "version": 1, "userId": "owner", "entries": { … } }   ← genau der Speicherinhalt
-// }
+//   "data": { "version": 2, "userId": "owner", "habits": [ … ], "entries": { … } }
+// }                                 ↑ genau der Speicherinhalt
+//
+// Backups im Format 1 (aus Etappe A1, ohne Gewohnheitsliste) können weiter
+// importiert werden; sie werden dabei wie beim App-Update migriert.
 
 const BACKUP_APP_ID = 'agoge';
-const BACKUP_FORMAT_VERSION = 1;
+const BACKUP_FORMAT_VERSION = 2;
 const BACKUP_MAX_BYTES = 5 * 1024 * 1024; // 5 MB, echte Backups sind viel kleiner
 const DAY_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -42,23 +45,24 @@ function buildExportText(data, now) {
   return JSON.stringify(backup, null, 2);
 }
 
-// Kurze Übersicht über Daten: wie viele Gewohnheiten und Einträge, welcher Zeitraum.
-// Ergebnis: { habits, entries, from, to } (from/to = null, wenn keine Einträge)
+// Kurze Übersicht über Daten: wie viele Gewohnheiten (davon archiviert) und
+// Einträge, welcher Zeitraum.
+// Ergebnis: { habits, archived, entries, from, to } (from/to = null, wenn keine Einträge)
 function backupSummary(data) {
-  const habitIds = new Set();
   let entries = 0;
   let from = null;
   let to = null;
   for (const [day, dayEntries] of Object.entries(data.entries)) {
-    for (const [habitId, entry] of Object.entries(dayEntries)) {
+    for (const entry of Object.values(dayEntries)) {
       if (!entry.done) continue;
-      habitIds.add(habitId);
       entries += 1;
       if (from === null || day < from) from = day;
       if (to === null || day > to) to = day;
     }
   }
-  return { habits: habitIds.size, entries, from, to };
+  const archived = data.habits.filter((habit) =>
+    (habit.archived || []).some((period) => period.to === null)).length;
+  return { habits: data.habits.length, archived, entries, from, to };
 }
 
 function isRealDay(key) {
@@ -73,12 +77,69 @@ function importError(message) {
   return { ok: false, error: message };
 }
 
+// Prüft eine Gewohnheit aus einem Backup im Format 2.
+// Ergebnis: saubere Kopie (nur bekannte Felder) oder ein Fehlertext (String)
+function cleanHabit(habit, usedIds) {
+  if (!isPlainObject(habit) || typeof habit.id !== 'string' || habit.id === '') {
+    return 'Gewohnheit ohne gültige Kennung';
+  }
+  const label = `Gewohnheit „${habit.id}“`;
+  if (usedIds.has(habit.id)) return `${label} ist doppelt`;
+  usedIds.add(habit.id);
+  if (typeof habit.name !== 'string' || habit.name.trim() === '' || habit.name.length > 40) {
+    return `${label}: ungültiger Name`;
+  }
+  if (typeof habit.startDate !== 'string' || !isRealDay(habit.startDate)) {
+    return `${label}: ungültiges Startdatum`;
+  }
+  const clean = { id: habit.id, name: habit.name, rhythm: habit.rhythm };
+  if (habit.rhythm === 'weekdays') {
+    const days = habit.days;
+    if (!Array.isArray(days) || days.length === 0 || new Set(days).size !== days.length
+      || !days.every((d) => Number.isInteger(d) && d >= 1 && d <= 7)) {
+      return `${label}: ungültige Wochentage`;
+    }
+    clean.days = [...days];
+  } else if (habit.rhythm === 'weekly') {
+    if (!Number.isInteger(habit.target) || habit.target < 1 || habit.target > 7) {
+      return `${label}: ungültiges Wochenziel`;
+    }
+    clean.target = habit.target;
+  } else if (habit.rhythm !== 'daily') {
+    return `${label}: unbekannter Rhythmus`;
+  }
+  clean.startDate = habit.startDate;
+  if (habit.options !== undefined) {
+    if (!Array.isArray(habit.options) || !habit.options.every((o) => typeof o === 'string' && o)) {
+      return `${label}: ungültige Auswahl`;
+    }
+    clean.options = [...habit.options];
+  }
+  const archived = habit.archived === undefined ? [] : habit.archived;
+  if (!Array.isArray(archived)) return `${label}: ungültige Archivzeiträume`;
+  clean.archived = [];
+  for (const period of archived) {
+    const validTo = period && (period.to === null
+      || (typeof period.to === 'string' && isRealDay(period.to) && period.to >= period.from));
+    if (!isPlainObject(period) || typeof period.from !== 'string' || !isRealDay(period.from) || !validTo) {
+      return `${label}: ungültiger Archivzeitraum`;
+    }
+    clean.archived.push({ from: period.from, to: period.to });
+  }
+  if (clean.archived.filter((period) => period.to === null).length > 1) {
+    return `${label}: ungültiger Archivzeitraum`;
+  }
+  return clean;
+}
+
 // Prüft den Text einer Backup-Datei.
-// Ergebnis bei Erfolg: { ok: true, data, summary, exportedAt }
-//   data = saubere Kopie im Speicherformat (nur bekannte Felder, nur erledigte Einträge)
+// defaults: Startliste für Backups im Format 1 (normalerweise aus habits.js)
+// Ergebnis bei Erfolg: { ok: true, data, summary, exportedAt, migrated }
+//   data = saubere Kopie im Speicherformat 2 (nur bekannte Felder, nur erledigte Einträge)
+//   migrated = true, wenn ein Backup im Format 1 übernommen wurde
 // Ergebnis bei Fehler: { ok: false, error: "Grund für den Nutzer" }
 // Verändert nichts: weder den Speicher noch die übergebenen Daten.
-function parseImport(text) {
+function parseImport(text, defaults = DEFAULT_HABITS) {
   if (typeof text !== 'string' || text.trim() === '') {
     return importError('Die Datei ist leer.');
   }
@@ -103,9 +164,23 @@ function parseImport(text) {
     return importError('Die Datei ist neuer als diese App. Bitte zuerst die App aktualisieren.');
   }
 
+  // Format 1 → Datenteil Version 1 (ohne Gewohnheiten), Format 2 → Version 2
   const source = backup.data;
-  if (!isPlainObject(source) || source.version !== 1 || !isPlainObject(source.entries)) {
+  const dataVersion = backup.formatVersion === 1 ? 1 : 2;
+  if (!isPlainObject(source) || source.version !== dataVersion || !isPlainObject(source.entries)
+    || (dataVersion === 2 && !Array.isArray(source.habits))) {
     return importError('Die Datei ist beschädigt (Datenteil fehlt oder ist unvollständig).');
+  }
+
+  let habits;
+  if (dataVersion === 2) {
+    habits = [];
+    const usedIds = new Set();
+    for (const habit of source.habits) {
+      const clean = cleanHabit(habit, usedIds);
+      if (typeof clean === 'string') return importError(`Die Datei ist beschädigt (${clean}).`);
+      habits.push(clean);
+    }
   }
 
   // Saubere Kopie aufbauen und dabei jeden Eintrag prüfen
@@ -132,11 +207,10 @@ function parseImport(text) {
     }
   }
 
-  const data = {
-    version: 1,
-    userId: typeof source.userId === 'string' && source.userId ? source.userId : 'owner',
-    entries,
-  };
+  const userId = typeof source.userId === 'string' && source.userId ? source.userId : 'owner';
+  const data = dataVersion === 1
+    ? migrateV1({ userId, entries }, defaults)
+    : { version: 2, userId, habits, entries };
   const exportedAt = typeof backup.exportedAt === 'string' ? backup.exportedAt : null;
-  return { ok: true, data, summary: backupSummary(data), exportedAt };
+  return { ok: true, data, summary: backupSummary(data), exportedAt, migrated: dataVersion === 1 };
 }

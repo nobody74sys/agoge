@@ -1,6 +1,6 @@
 # Spec: Eigener Gewohnheiten-Tracker (Ersatz für Habitify)
 
-Stand: 06.12.2026 · Version 1 live · Etappe A in Arbeit (A1 gebaut, A2 geplant, siehe Abschnitt 10)
+Stand: 06.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10)
 Name: *Agoge* (entschieden 06.12.2026, siehe Abschnitt 9)
 
 ---
@@ -45,7 +45,7 @@ Eine eigene Web-App (PWA) ersetzt Habitify. Sie liegt mit eigenem Icon auf dem i
 - Kein Sync. *(Geändert 06.12.2026: Backup per Export/Import gibt es seit Etappe A1, siehe Abschnitt 10. Ohne regelmäßiges Backup gilt weiter: Wird die App gelöscht, sind die Daten weg.)*
 
 **Backlog (später, nicht jetzt bauen)**
-1. Gewohnheiten in der App anlegen, bearbeiten und archivieren (in Version 1 fest im Code) → **Etappe A2, geplant**
+1. Gewohnheiten in der App anlegen, bearbeiten und archivieren (in Version 1 fest im Code) → **erledigt in Etappe A2**
 2. Familie: mehrere Nutzer, gegenseitig sehen (Server, Login, z. B. Online-Datenbank)
 3. Backup: Export und Import als Datei (**erledigt in Etappe A1**), später automatischer Sync
 4. Mengen und Dauer (z. B. 20 Minuten)
@@ -60,7 +60,7 @@ Eine eigene Web-App (PWA) ersetzt Habitify. Sie liegt mit eigenem Icon auf dem i
 13. High Five: anderen Familienmitgliedern ein Daumen-hoch schicken. Braucht die Familienstufe mit Server (Punkt 2).
 
 ## 5. Daten
-**Gewohnheiten (fest im Code, Version 1)**
+**Gewohnheiten** *(bis Etappe A2 fest im Code; seit A2 im Speicher und in der App verwaltet. Diese Liste ist die Startliste für die Migration und für einen leeren Speicher.)*
 
 | Gewohnheit | Rhythmus | Unterpunkte |
 |---|---|---|
@@ -77,7 +77,7 @@ Eine eigene Web-App (PWA) ersetzt Habitify. Sie liegt mit eigenem Icon auf dem i
 
 **Was gespeichert wird:** nur die **Rohdaten**, also je Gewohnheit und Datum: erledigt ja/nein und bei Ausdauer die gewählte Option. Dazu `userId` und das Startdatum je Gewohnheit.
 
-**Speicherschlüssel:** `agoge-data-v1` (die Daten) und `agoge-before-import` (Sicherheitskopie des Stands vor dem letzten Import, siehe Abschnitt 10).
+**Speicherschlüssel:** `agoge-data-v2` (die Daten, seit A2 mit Gewohnheitsliste), `agoge-data-v1` (Stand von Version 1, seit der Migration eingefroren, nur Sicherung), `agoge-before-import` (Stand vor dem letzten Import), `agoge-data-v2-defekt` (nur falls der Speicher je unlesbar wäre). Siehe Abschnitt 10.
 
 **Was nicht gespeichert wird:** Streaks und Joker. Sie werden bei jedem Öffnen und nach jeder Änderung **aus der Historie neu berechnet**. Nur so bleiben sie richtig, wenn vergangene Tage nachträglich geändert werden. Das ist wie eine Excel-Formel statt eines fest eingetragenen Werts.
 
@@ -180,10 +180,16 @@ Das Repository ist öffentlich. Echte Backups liegen nur im Ordner `private/`, d
 | A-T13 | Erfolgreicher Import | Liste neu berechnet, `agoge-before-import` = alter Stand; schlägt Speichern fehl: nichts ersetzt | automatisch + Browser |
 | A-T14 | iPhone (PWA im Vollbild) | Teilen-Menü erscheint, „In Dateien sichern“ klappt, Datei ist beim Import wählbar | iPhone |
 
-### A2: Gewohnheiten verwalten *(geplant, Bau erst nach Freigabe)*
+### A2: Gewohnheiten verwalten *(gebaut 06.12.2026)*
 - Anlegen (Name höchstens 40 Zeichen, Rhythmus täglich / Wochentage / X-mal pro Woche, Startdatum = heute), umbenennen, Reihenfolge ändern (↑/↓), archivieren, wiederherstellen, endgültig löschen mit Rückfrage. Rhythmus und Startdatum sind danach nicht änderbar.
 - Neues Speicherformat v2 unter `agoge-data-v2` mit Gewohnheitsliste. Einmalige Migration aus `agoge-data-v1` und der bisherigen Liste in `habits.js`; der alte Schlüssel wird nie verändert. Import von v1-Backups bleibt möglich.
 - Streaks und Joker weiter nur aus der Historie.
+- **Bedienung:** Ansicht „Daten“, Bereich „Gewohnheiten“. Aktive Gewohnheiten mit ↑ ↓ · Umbenennen · Archivieren; „+ Neue Gewohnheit“ (Name, Rhythmus, bei Wochentagen Mo–So zum Antippen, bei X-mal pro Woche 1–7). Archivierte mit Wiederherstellen · Kalender (nur ansehen) · Löschen (Rückfrage mit Anzahl der Einträge).
+- **Speicherformat v2:** `{ version: 2, userId, habits: [ { id, name, rhythm, days?, target?, startDate, options?, archived: [ { from, to } ] } ], entries }`. `to` ist der letzte archivierte Tag, `null` = gerade archiviert. Archivieren wirkt ab heute; Wiederherstellen beendet die Pause gestern (am selben Tag: Zeitraum entfällt). Neue Gewohnheiten bekommen eine Kennung `h-…`, die nie wiederverwendet wird.
+- **Migration:** beim ersten Start ohne `agoge-data-v2`: Einträge aus `agoge-data-v1` plus Startliste werden als v2 gespeichert. `agoge-data-v1` wird nur gelesen. Läuft mehrfach ohne Wirkung.
+- **Rechnen:** `isDueOn` (fällig = ab Start, nicht archiviert, bei Wochentagen nur an den gewählten Tagen). Nicht fällige Tage zeigt der Kalender als „nicht fällig“ bzw. „archiviert“, sie sind nicht antippbar; ein Haken an so einem Tag zählt nicht.
+- **Backup:** Format 2 (`agoge-backup-v2-…json`) mit Gewohnheitsliste. Backups im Format 1 werden beim Import migriert.
+- **Service Worker** (`agoge-v3`): fragt bei jeder Datei beim Server nach (`no-cache`), damit nach einem Update keine alten und neuen Dateien gemischt werden.
 
 **Entscheidungen vom 06.12.2026**
 1. Archivieren = Pause: archivierte Tage sind nicht fällig. Montags-Joker werden weiter gutgeschrieben (höchstens 4). Wird am selben Tag wiederhergestellt, verschwindet der Archivzeitraum ganz. Eine laufende Rettung läuft in Kalendertagen weiter.
@@ -193,4 +199,8 @@ Das Repository ist öffentlich. Echte Backups liegen nur im Ordner `private/`, d
 5. Neue Gewohnheiten haben keine Auswahl-Optionen; Ausdauer behält „Laufen · Radfahren · Schwimmen“.
 6. Name höchstens 40 Zeichen.
 
-**Testfälle A2:** A-T4 (Migration v1, gleiche Werte, alter Schlüssel unverändert), A-T5 (neue Gewohnheit „Meditation“: Streak 0, Joker 1), A-T6 (Umbenennen), A-T7 (Archivieren/Wiederherstellen), A-T8 (alle bisherigen Tests grün), A-T15 (Migration zweimal), A-T16 (leerer Speicher), A-T17 (Wochentage Mo/Mi/Fr), A-T18 (Archiv Do–So, Streak bleibt), A-T19 (Wochenziel mit Archivtagen), A-T20 (Reihenfolge nach Neuladen), A-T21 (Löschen abbrechen/bestätigen), A-T22 (v1-Backup nach A2 importieren), A-T23 (leerer Name), A-T24 (echtes Backup aus `private/` läuft durch die Migration: gleiche Streaks, Joker und Kalendertage wie in der App vor dem Update; die Datei bleibt in `private/` und kommt nie ins Repository).
+**Testfälle A2** (alle automatisch in `tests.html`, dazu im Browser durchgeklickt; Stand 06.12.2026: 139 von 139 grün): A-T4 (Migration v1, gleiche Werte, alter Schlüssel unverändert), A-T5 (neue Gewohnheit „Meditation“: Streak 0, Joker 1), A-T6 (Umbenennen), A-T7 (Archivieren/Wiederherstellen), A-T8 (alle bisherigen Tests grün), A-T15 (Migration zweimal), A-T16 (leerer Speicher), A-T17 (Wochentage Mo/Mi/Fr), A-T18 (Archiv Do–So, Streak bleibt), A-T19 (Wochenziel mit Archivtagen), A-T20 (Reihenfolge nach Neuladen), A-T21 (Löschen abbrechen/bestätigen), A-T22 (v1-Backup nach A2 importieren), A-T23 (leerer Name), A-T24 (echtes Backup aus `private/` läuft durch die Migration: gleiche Streaks, Joker und Kalendertage wie in der App vor dem Update; die Datei bleibt in `private/` und kommt nie ins Repository).
+
+**A-T24 im Detail:** Die Sollwerte (`private/a-t24-erwartet.json`) wurden vor dem Umbau mit dem alten Code (Stand 5ea4358) aus dem echten Backup berechnet, für die Stände 06.12., 08.12. und 14.12.2026. `tests.html` vergleicht sie mit (1) der Migration des Speichers und (2) dem Import der Backup-Datei. Ohne `private/` (z. B. auf GitHub Pages) wird der Test übersprungen.
+
+**Sichtprüfung auf dem iPhone (A2):** Nach dem Update dieselben Streaks und Joker wie vorher · Gewohnheit anlegen, umbenennen, verschieben, archivieren, wiederherstellen · Ruhetage und archivierte Tage im Kalender · Backup exportieren (Format 2).

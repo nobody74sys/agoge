@@ -4,6 +4,7 @@
 // Danach wird alles aus den Rohdaten neu berechnet (Streak, Joker, Rettung).
 //
 // Nutzt aus app.js: data, shownDay (heute), render(), hintText()
+// Nutzt aus data-view.js: renderDataView() (wenn der Kalender aus der Verwaltung kommt)
 
 const todayView = document.getElementById('today-view');
 const calendarView = document.getElementById('calendar-view');
@@ -23,19 +24,25 @@ const STATUS_LABELS = {
   missed: 'verpasst',
   open: 'heute, noch offen',
   empty: 'nicht abgehakt',
+  off: 'nicht fällig',
+  paused: 'archiviert',
 };
 
 let calHabit = null;      // Gewohnheit, deren Kalender offen ist
 let calMonth = null;      // angezeigter Monat als "JJJJ-MM"
 let calPickerDay = null;  // Tag, für den gerade die Auswahl (z. B. Laufen) offen ist
+let calReturnView = null; // Ansicht, zu der "Fertig" zurückführt
+const calHelp = document.querySelector('.cal-help');
 
 // ---------- Öffnen und Schließen ----------
 
-function openCalendar(habitId) {
-  calHabit = HABITS.find((habit) => habit.id === habitId);
+// returnView: Ansicht, aus der der Kalender geöffnet wurde (Heute-Liste oder Daten)
+function openCalendar(habitId, returnView = todayView) {
+  calHabit = findHabit(data, habitId);
   calMonth = shownDay.slice(0, 7); // Monat von heute
   calPickerDay = null;
-  todayView.hidden = true;
+  calReturnView = returnView;
+  returnView.hidden = true;
   calendarView.hidden = false;
   window.scrollTo(0, 0);
   renderCalendar();
@@ -43,9 +50,15 @@ function openCalendar(habitId) {
 
 function closeCalendar() {
   calendarView.hidden = true;
-  todayView.hidden = false;
+  calReturnView.hidden = false;
   calHabit = null;
   render(); // Heute-Liste mit den neu berechneten Werten zeichnen
+  if (calReturnView === dataView) renderDataView();
+}
+
+// Archivierte Gewohnheiten zeigen ihren Kalender nur zum Ansehen
+function calendarReadOnly(habit) {
+  return isArchivedNow(habit);
 }
 
 // ---------- Monat umrechnen ----------
@@ -83,6 +96,10 @@ function renderCalendar() {
   calGrid.innerHTML = '';
   calGrid.classList.toggle('weekly', isWeekly);
   calLegend.classList.toggle('weekly', isWeekly);
+  calLegend.classList.toggle('no-rest-days', habit.rhythm !== 'weekdays'); // "nicht fällig" nur bei Wochentagen
+  calHelp.textContent = calendarReadOnly(habit)
+    ? 'Archiviert – nur zum Ansehen. Zum Bearbeiten erst wiederherstellen.'
+    : 'Tippe einen Tag an, um ihn nachträglich abzuhaken oder den Haken zu entfernen.';
 
   // Kopfzeile Mo–So (bei Wochenzielen plus Spalte "Woche")
   const headers = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
@@ -119,9 +136,11 @@ function renderCalendar() {
   renderCalendarSummary(habit, today);
 }
 
-// Eine Tageszelle. Antippbar sind nur Tage vom Starttag bis heute.
+// Eine Tageszelle. Antippbar sind nur fällige Tage vom Starttag bis heute,
+// und nur, wenn die Gewohnheit nicht archiviert ist.
 function buildDayCell(habit, day, status, today) {
-  const editable = day >= habit.startDate && day <= today;
+  const editable = day >= habit.startDate && day <= today
+    && status !== 'off' && status !== 'paused' && !calendarReadOnly(habit);
   const cell = document.createElement(editable ? 'button' : 'div');
   const dayNumber = Number(day.slice(8, 10));
 

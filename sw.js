@@ -7,10 +7,15 @@
 //     kommt die zuletzt gespeicherte Datei.
 // Deshalb muss nach einem Update nichts von Hand umgestellt werden.
 //
+// "Neueste Datei" heißt wirklich neu: Der Browser hat zusätzlich einen eigenen
+// HTTP-Zwischenspeicher (GitHub Pages erlaubt 10 Minuten). Ohne Nachfrage beim Server
+// könnten kurz nach einem Update alte und neue Dateien gemischt werden.
+// Deshalb wird jede Datei mit cache: 'no-cache' geholt (= beim Server nachfragen).
+//
 // Wichtig: Gespeichert werden nur die App-Dateien. Deine Haken liegen im
 // localStorage und werden vom Service Worker nie angefasst.
 
-const CACHE_NAME = 'agoge-v2';
+const CACHE_NAME = 'agoge-v3';
 const NETWORK_TIMEOUT_MS = 4000;
 
 const APP_FILES = [
@@ -21,6 +26,7 @@ const APP_FILES = [
   './storage.js',
   './streak.js',
   './quotes.js',
+  './manage.js',
   './backup.js',
   './calendar.js',
   './data-view.js',
@@ -35,7 +41,7 @@ const APP_FILES = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_FILES))
+      .then((cache) => cache.addAll(APP_FILES.map((url) => new Request(url, { cache: 'reload' }))))
       .then(() => self.skipWaiting())
   );
 });
@@ -55,7 +61,9 @@ self.addEventListener('activate', (event) => {
 function fetchWithTimeout(request) {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error('Zeitlimit')), NETWORK_TIMEOUT_MS);
-    fetch(request).then(
+    // Neue Anfrage nur mit der Adresse, weil sich Seitenaufrufe (mode "navigate")
+    // nicht mit geänderten Einstellungen kopieren lassen
+    fetch(new Request(request.url, { cache: 'no-cache' })).then(
       (response) => { clearTimeout(timer); resolve(response); },
       (error) => { clearTimeout(timer); reject(error); }
     );

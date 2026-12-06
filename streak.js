@@ -36,6 +36,36 @@ function weekdayOf(key) {
   return jsDay === 0 ? 7 : jsDay;
 }
 
+// ---------- Fällig, Rhythmus, Archiv ----------
+
+// Liegt dieser Tag in einem Archivzeitraum (Pause)?
+// archived: Liste von { from, to }; to = letzter archivierter Tag, null = noch archiviert.
+function isArchivedOn(habit, day) {
+  return (habit.archived || []).some(
+    (period) => period.from <= day && (period.to === null || day <= period.to)
+  );
+}
+
+// Ist die Gewohnheit an diesem Tag fällig?
+//   - erst ab dem Startdatum
+//   - nicht an archivierten Tagen (Archivieren wirkt wie eine Pause)
+//   - bei "weekdays" nur an den gewählten Wochentagen (days: 1 = Mo … 7 = So)
+// Wochenziele ("weekly") dürfen an jedem Tag abgehakt werden.
+function isDueOn(habit, day) {
+  if (day < habit.startDate) return false;
+  if (isArchivedOn(habit, day)) return false;
+  if (habit.rhythm === 'weekdays') return habit.days.includes(weekdayOf(day));
+  return true;
+}
+
+// Gibt es zwischen after (ausschließlich) und until (einschließlich) noch einen fälligen Tag?
+function hasDueDayBetween(habit, after, until) {
+  for (let day = addDays(after, 1); day <= until; day = addDays(day, 1)) {
+    if (isDueOn(habit, day)) return true;
+  }
+  return false;
+}
+
 // ---------- Streak ----------
 
 // War die Gewohnheit an diesem Tag erledigt?
@@ -57,8 +87,11 @@ const RESCUE_DAYS = 7;  // Länge des Rettungsfensters in Tagen
 //   - vergangener, nicht erledigter Tag ohne Joker (oder bei Streak 0): Bruch, Streak auf 0.
 //     War der Streak größer als 0, beginnt ein 7-Tage-Rettungsfenster (Regel 6, 11).
 //     Ein zweiter Bruch ersetzt eine laufende Rettung (Regel 10).
-//   - Rettung gelingt, wenn der letzte Fenstertag erledigt ist:
+//   - Rettung gelingt, wenn der letzte fällige Fenstertag erledigt ist:
 //     alter Streak + 1 (Bruchtag) + Tage seitdem (Regel 6, 8).
+//   - nicht fällige Tage (Ruhetage bei "Wochentage", archivierte Tage) werden
+//     übersprungen; Joker gibt es trotzdem jeden Montag (Etappe A2).
+//   Gilt für "daily" und "weekdays".
 //
 // Ergebnis: { streak, jokers, rescueUntil }
 //   rescueUntil = letzter Tag einer laufenden Rettung ("JJJJ-MM-TT") oder null.
@@ -76,8 +109,10 @@ function calculateStreak(habit, entries, today) {
 // Zustand jedes Tages für den Kalender (dieselbe Rechnung wie für die Liste).
 // Ergebnis: { days, weeks }
 //   days:  { "JJJJ-MM-TT": Zustand } für alle Tage vom Start bis heute.
-//          Zustände täglich: "done", "joker", "rescued", "missed", "open" (heute offen)
-//          Zustände Wochenziel: "done" oder "empty" (nicht abgehakt, bricht nichts allein)
+//          Zustände täglich/Wochentage: "done", "joker", "rescued", "missed",
+//            "open" (heute offen), "off" (Ruhetag, nicht fällig), "paused" (archiviert)
+//          Zustände Wochenziel: "done", "empty" (nicht abgehakt, bricht nichts allein),
+//            "paused" (archiviert)
 //   weeks: nur bei Wochenzielen: { Montag: { count, target } }
 function calculateDayStatus(habit, entries, today) {
   if (habit.rhythm === 'weekly') {
@@ -102,7 +137,16 @@ function runDailyStreak(habit, entries, today) {
       jokers = Math.min(MAX_JOKERS, jokers + 1);
     }
 
-    // 2. Tag bewerten
+    // 2. Nicht fällige Tage (Ruhetag beim Rhythmus "Wochentage" oder archiviert)
+    //    zählen nicht und brechen nichts. Ein Haken an so einem Tag wird ignoriert.
+    //    Endet hier ein Rettungsfenster, ohne dass sie gelungen ist, ist sie gescheitert.
+    if (!isDueOn(habit, day)) {
+      days[day] = isArchivedOn(habit, day) ? 'paused' : 'off';
+      if (rescue && day >= rescue.until) rescue = null;
+      continue;
+    }
+
+    // 3. Fälligen Tag bewerten
     const done = wasDone(entries, day, habit.id);
     if (done) {
       streak += 1;
@@ -126,8 +170,11 @@ function runDailyStreak(habit, entries, today) {
       days[day] = 'open'; // heute, noch nicht abgehakt
     }
 
-    // 3. Rettung gelungen? Dann zählt der Bruchtag als "gerettet".
-    if (rescue && done && day === rescue.until) {
+    // 4. Rettung gelungen? Sie gelingt am letzten fälligen Tag des Fensters, wenn er
+    //    abgehakt ist (alle fälligen Tage davor waren es auch, sonst gäbe es keine
+    //    Rettung mehr). Bei täglichen Gewohnheiten ist das der 7. Tag.
+    //    Dann zählt der Bruchtag als "gerettet".
+    if (rescue && done && day <= rescue.until && !hasDueDayBetween(habit, day, rescue.until)) {
       streak = rescue.oldStreak + 1 + streak;
       days[rescue.breakDay] = 'rescued';
       rescue = null;
@@ -151,6 +198,7 @@ function weekStartOf(day) {
 //   - laufende Woche zählt +1, sobald das Ziel erreicht ist; sonst bricht sie nichts (W3)
 //   - abgelaufene Woche verfehlt: Streak auf 0 (W2)
 //   - keine Joker, keine Rettung (W6)
+//   - Woche mit archivierten Tagen ist neutral: erreicht +1, verfehlt bricht nichts (A2)
 //
 // Ergebnis: { streak, jokers: null, rescueUntil: null, weekCount, weekTarget, days, weeks }
 //   weekCount = Haken in der laufenden Woche, weekTarget = Wochenziel
@@ -164,11 +212,19 @@ function calculateWeeklyStreak(habit, entries, today) {
 
   if (habit.startDate <= today) {
     for (let week = weekStartOf(habit.startDate); week <= currentWeek; week = addDays(week, 7)) {
-      // Haken dieser Woche zählen, nur Tage ab Start und bis heute
+      // Haken dieser Woche zählen, nur Tage ab Start und bis heute.
+      // Archivierte Tage zählen nicht; eine Woche mit Archivtagen ist "neutral".
       let count = 0;
+      let neutral = false;
       for (let i = 0; i < 7; i += 1) {
         const day = addDays(week, i);
-        if (day < habit.startDate || day > today) continue;
+        if (day < habit.startDate) continue;
+        if (isArchivedOn(habit, day)) {
+          neutral = true;
+          if (day <= today) days[day] = 'paused';
+          continue;
+        }
+        if (day > today) continue;
         const done = wasDone(entries, day, habit.id);
         if (done) count += 1;
         days[day] = done ? 'done' : 'empty';
@@ -177,8 +233,8 @@ function calculateWeeklyStreak(habit, entries, today) {
 
       if (count >= habit.target) {
         streak += 1;
-      } else if (week < currentWeek) {
-        streak = 0;
+      } else if (week < currentWeek && !neutral) {
+        streak = 0; // verfehlte Woche ohne Archivtage bricht den Streak
       }
       weekCount = count; // nach der Schleife: Stand der laufenden Woche
     }

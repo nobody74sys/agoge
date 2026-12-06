@@ -13,14 +13,8 @@ function getToday() {
   return new Date();
 }
 
-// Ist die Gewohnheit an diesem Tag fällig? Ab dem Startdatum jeden Tag.
-// (Wochenziele dürfen an beliebigen Tagen abgehakt werden.)
-function isDue(habit, day) {
-  return day >= habit.startDate; // Textvergleich klappt, weil das Format JJJJ-MM-TT ist
-}
-
 // Text der grauen Hinweiszeile.
-// Tägliche Gewohnheit: laufende Rettung hat Vorrang, sonst die Joker.
+// Tägliche Gewohnheit / Wochentage: laufende Rettung hat Vorrang, sonst die Joker.
 //   Beispiele: "Rettung läuft bis Fr 18.12." · "1 Joker"
 // Wochenziel: gewählte Option (falls heute erledigt) und Wochenstand.
 //   Beispiele: "1/3 diese Woche" · "Laufen · 1/2 diese Woche"
@@ -59,7 +53,9 @@ function render() {
   quoteElement.textContent = quoteForDay(day); // steht in quotes.js
 
   listElement.innerHTML = '';
-  const dueHabits = HABITS.filter((habit) => isDue(habit, day));
+  // Fällig: ab Start, nicht archiviert, bei "Wochentage" nur an den gewählten Tagen
+  // (isDueOn steht in streak.js). Reihenfolge wie in der Verwaltung.
+  const dueHabits = data.habits.filter((habit) => isDueOn(habit, day));
 
   if (dueHabits.length === 0) {
     const empty = document.createElement('li');
@@ -181,7 +177,7 @@ listElement.addEventListener('click', (event) => {
     openPicker = null;
   } else if (habitButton) {
     const habitId = habitButton.dataset.habitId;
-    const habit = HABITS.find((h) => h.id === habitId);
+    const habit = findHabit(data, habitId);
     const hasOptions = Boolean(habit.options && habit.options.length);
 
     if (hasOptions && !isDone(data, shownDay, habitId)) {

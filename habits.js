@@ -1,18 +1,26 @@
 // habits.js
-// Die feste Liste der Gewohnheiten (Version 1: im Code, nicht in der App änderbar).
+// Die ursprüngliche, feste Liste der Gewohnheiten aus Version 1.
 //
-// Felder:
+// Seit Etappe A2 stehen die Gewohnheiten im Speicher (data.habits) und werden in
+// der App verwaltet. Diese Liste wird nur noch gebraucht
+//   - für die einmalige Übernahme (Migration) der Daten aus Version 1 und
+//   - als Startliste, wenn der Speicher leer ist (z. B. nach Neuinstallation).
+//
+// Felder einer Gewohnheit:
 //   id        – kurzer, eindeutiger Name für den Speicher. Nie ändern, sonst
 //               passen die gespeicherten Haken nicht mehr zur Gewohnheit.
-//   name      – Anzeigename in der App
-//   rhythm    – "daily" (jeden Tag) oder "weekly" (X-mal pro Woche, beliebige Tage)
+//   name      – Anzeigename in der App (höchstens 40 Zeichen)
+//   rhythm    – "daily" (jeden Tag), "weekdays" (bestimmte Wochentage)
+//               oder "weekly" (X-mal pro Woche, beliebige Tage)
+//   days      – nur bei "weekdays": Wochentage, 1 = Montag … 7 = Sonntag
 //   target    – nur bei "weekly": wie oft pro Woche
 //   startDate – ab diesem Tag zählt die Gewohnheit (Format JJJJ-MM-TT)
 //   options   – Auswahl: Erst mit einer Wahl ist die Gewohnheit erledigt (nur Ausdauer)
+//   archived  – Archivzeiträume (Pausen) { from, to }; to = null heißt "gerade archiviert"
 
 const START = '2026-12-05';
 
-const HABITS = [
+const DEFAULT_HABITS = [
   { id: 'duolingo',    name: 'Duolingo',                       rhythm: 'daily', startDate: START },
   { id: 'deepstash',   name: 'Deepstash (Lesen)',              rhythm: 'daily', startDate: START },
   { id: 'schach',      name: 'Schach-Taktikaufgaben',          rhythm: 'daily', startDate: START },

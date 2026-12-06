@@ -4,16 +4,25 @@
 // Gespeichert werden nur Rohdaten: welche Gewohnheit an welchem Tag erledigt ist.
 // Streaks werden später daraus berechnet und NICHT gespeichert.
 //
-// Format (als JSON-Text):
+// Format ab Etappe A2 (als JSON-Text, Schlüssel "agoge-data-v2"):
 // {
-//   "version": 1,
+//   "version": 2,
 //   "userId": "owner",
+//   "habits": [ { "id": "duolingo", "name": "Duolingo", "rhythm": "daily",
+//                 "startDate": "2026-12-05", "archived": [] }, … ],   ← Reihenfolge = Anzeige
 //   "entries": {
 //     "2026-12-05": { "duolingo": { "done": true } }
 //   }
 // }
+//
+// Version 1 (Schlüssel "agoge-data-v1") hatte nur userId und entries; die
+// Gewohnheiten standen fest im Code (habits.js). Beim ersten Start mit Version 2
+// werden die Daten einmalig übernommen (Migration). Der alte Schlüssel wird dabei
+// nur gelesen und bleibt als Sicherung unverändert stehen.
 
-const STORAGE_KEY = 'agoge-data-v1';
+const STORAGE_KEY = 'agoge-data-v2';
+const LEGACY_KEY = 'agoge-data-v1';          // Version 1: nur lesen, nie schreiben
+const BROKEN_KEY = 'agoge-data-v2-defekt';   // falls der Speicher je unlesbar wäre: aufbewahren
 
 // Macht aus einem Datum den Tagesschlüssel "JJJJ-MM-TT".
 // Wichtig: nach LOKALER Uhrzeit des Geräts. (Die eingebaute Funktion toISOString()
@@ -25,32 +34,81 @@ function dateKey(date) {
   return `${y}-${m}-${d}`;
 }
 
-// Leerer Anfangszustand, z. B. nach Neuinstallation.
+// Leere Daten ohne Gewohnheiten (für Tests und als Grundgerüst)
 function emptyData() {
-  return { version: 1, userId: 'owner', entries: {} };
+  return { version: 2, userId: 'owner', habits: [], entries: {} };
 }
 
-// Liest die Daten aus dem Speicher. Ist nichts da oder ist der Inhalt kaputt,
-// startet die App mit leerer Historie statt abzustürzen.
-function loadData() {
+// Unabhängige Kopie einer Gewohnheit, immer mit Archivliste
+function copyHabit(habit) {
+  const copy = JSON.parse(JSON.stringify(habit));
+  if (!Array.isArray(copy.archived)) copy.archived = [];
+  return copy;
+}
+
+// Anfangszustand, z. B. nach Neuinstallation: Startliste aus habits.js, keine Historie
+function defaultData(defaults = DEFAULT_HABITS) {
+  return { version: 2, userId: 'owner', habits: defaults.map(copyHabit), entries: {} };
+}
+
+// Migration: Daten aus Version 1 (nur Einträge) plus die frühere feste Liste
+// ergeben Daten im Format Version 2. Verändert die alten Daten nicht.
+function migrateV1(oldData, defaults = DEFAULT_HABITS) {
+  return {
+    version: 2,
+    userId: typeof oldData.userId === 'string' && oldData.userId ? oldData.userId : 'owner',
+    habits: defaults.map(copyHabit),
+    entries: JSON.parse(JSON.stringify(oldData.entries)),
+  };
+}
+
+function parseOrNull(text) {
+  if (text === null || text === undefined) return null;
   try {
-    const text = localStorage.getItem(STORAGE_KEY);
-    if (!text) return emptyData();
-    const data = JSON.parse(text);
-    if (!data || typeof data.entries !== 'object' || data.entries === null) {
-      return emptyData();
+    return JSON.parse(text);
+  } catch (error) {
+    return null;
+  }
+}
+
+function hasEntries(data) {
+  return Boolean(data) && typeof data.entries === 'object' && data.entries !== null
+    && !Array.isArray(data.entries);
+}
+
+// Liest die Daten aus dem Speicher.
+//   1. Daten Version 2 vorhanden → nehmen.
+//   2. Sonst Daten Version 1 vorhanden → einmalig übernehmen (Migration) und als
+//      Version 2 speichern. Der alte Schlüssel bleibt unverändert.
+//   3. Sonst → Startliste ohne Historie.
+// Wäre der Speicher Version 2 je unlesbar, wird sein Inhalt unter BROKEN_KEY
+// aufbewahrt, statt ihn stillschweigend zu überschreiben.
+// store: normalerweise localStorage; die Tests geben einen Ersatzspeicher hinein.
+function loadData(store = localStorage) {
+  let data = null;
+  try {
+    const text = store.getItem(STORAGE_KEY);
+    if (text !== null) {
+      const stored = parseOrNull(text);
+      if (hasEntries(stored) && stored.version === 2 && Array.isArray(stored.habits)) {
+        return stored;
+      }
+      store.setItem(BROKEN_KEY, text);
     }
+    const legacy = parseOrNull(store.getItem(LEGACY_KEY));
+    data = hasEntries(legacy) ? migrateV1(legacy) : defaultData();
+    store.setItem(STORAGE_KEY, JSON.stringify(data));
     return data;
   } catch (error) {
-    console.error('Daten konnten nicht gelesen werden:', error);
-    return emptyData();
+    console.error('Daten konnten nicht gelesen oder gespeichert werden:', error);
+    return data || defaultData();
   }
 }
 
 // Schreibt die Daten in den Speicher.
-function saveData(data) {
+function saveData(data, store = localStorage) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    store.setItem(STORAGE_KEY, JSON.stringify(data));
   } catch (error) {
     console.error('Daten konnten nicht gespeichert werden:', error);
   }

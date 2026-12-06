@@ -1,8 +1,9 @@
 // data-view.js
-// Ansicht "Daten": Backup exportieren und importieren.
-// Die Prüf- und Baufunktionen stehen in backup.js, das Speichern in storage.js.
+// Ansicht "Daten": Gewohnheiten verwalten, Backup exportieren und importieren.
+// Die Rechen- und Prüffunktionen stehen in manage.js und backup.js,
+// das Speichern in storage.js.
 //
-// Nutzt aus app.js: data, render()
+// Nutzt aus app.js: data, render(), getToday()
 // (wird erst beim Antippen gebraucht, deshalb darf app.js später geladen werden)
 
 const dataView = document.getElementById('data-view');
@@ -22,9 +23,10 @@ function germanDate(day) {
   return `${d}.${m}.${y}`;
 }
 
-// z. B. "8 Gewohnheiten, 143 Einträge (05.12.2026–06.12.2026)"
+// z. B. "8 Gewohnheiten (1 archiviert), 143 Einträge (05.12.2026–06.12.2026)"
 function summaryText(summary) {
-  const habits = `${summary.habits} ${summary.habits === 1 ? 'Gewohnheit' : 'Gewohnheiten'}`;
+  const archived = summary.archived ? ` (${summary.archived} archiviert)` : '';
+  const habits = `${summary.habits} ${summary.habits === 1 ? 'Gewohnheit' : 'Gewohnheiten'}${archived}`;
   const entries = `${summary.entries} ${summary.entries === 1 ? 'Eintrag' : 'Einträge'}`;
   const period = summary.from
     ? ` (${germanDate(summary.from)}–${germanDate(summary.to)})`
@@ -45,6 +47,13 @@ function openDataView() {
   window.scrollTo(0, 0);
   hideImportConfirm();
   showStatus('');
+  resetManager();
+  renderDataView();
+}
+
+// Zeichnet Verwaltung und Übersicht neu (z. B. nach jeder Änderung)
+function renderDataView() {
+  renderHabitManager();
   dataCurrent.textContent = `Aktuell gespeichert: ${summaryText(backupSummary(data))}.`;
 }
 
@@ -159,7 +168,8 @@ function applyImport() {
     return;
   }
   data = loadData(); // Variable aus app.js: ab jetzt mit den importierten Daten rechnen
-  dataCurrent.textContent = `Aktuell gespeichert: ${summaryText(backupSummary(data))}.`;
+  resetManager();
+  renderDataView();
   showStatus('Import abgeschlossen. Der vorherige Stand wurde als Sicherheitskopie aufbewahrt.');
 }
 
@@ -179,3 +189,305 @@ document.getElementById('import-cancel').addEventListener('click', () => {
   showStatus('Import abgebrochen. Nichts wurde verändert.');
 });
 document.getElementById('import-apply').addEventListener('click', applyImport);
+
+// ---------- Gewohnheiten verwalten ----------
+
+const activeList = document.getElementById('active-habits');
+const archivedList = document.getElementById('archived-habits');
+const archivedTitle = document.getElementById('archived-title');
+const archivedHelp = document.getElementById('archived-help');
+const manageStatus = document.getElementById('manage-status');
+const addButton = document.getElementById('add-habit-button');
+const addForm = document.getElementById('add-habit-form');
+const addError = document.getElementById('add-error');
+const newName = document.getElementById('new-name');
+const newDays = document.getElementById('new-days');
+const newTargetRow = document.getElementById('new-target-row');
+const newTarget = document.getElementById('new-target');
+
+let renamingId = null; // Gewohnheit, die gerade umbenannt wird
+let deletingId = null; // Gewohnheit, deren Löschen gerade nachgefragt wird
+
+function todayKey() {
+  return dateKey(getToday());
+}
+
+function showManageStatus(message, isError = false) {
+  manageStatus.textContent = message;
+  manageStatus.classList.toggle('error', isError);
+}
+
+function resetManager() {
+  renamingId = null;
+  deletingId = null;
+  closeAddForm();
+  showManageStatus('');
+}
+
+// Kleiner Knopf in einer Verwaltungszeile
+function actionButton(action, habitId, text, label, extraClass = '') {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = `manage-button ${extraClass}`.trim();
+  button.dataset.action = action;
+  button.dataset.habitId = habitId;
+  button.textContent = text;
+  if (label) button.setAttribute('aria-label', label);
+  return button;
+}
+
+function metaLine(text) {
+  const meta = document.createElement('span');
+  meta.className = 'manage-meta';
+  meta.textContent = text;
+  return meta;
+}
+
+function nameBlock(habit, meta) {
+  const block = document.createElement('div');
+  block.className = 'manage-main';
+  const name = document.createElement('span');
+  name.className = 'manage-name';
+  name.textContent = habit.name;
+  block.append(name, metaLine(meta));
+  return block;
+}
+
+// Zeile im Umbenennen-Modus: Eingabefeld plus Sichern/Abbrechen
+function renameRow(habit) {
+  const item = document.createElement('li');
+  item.className = 'manage-row';
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.className = 'text-input rename-input';
+  input.maxLength = MAX_NAME_LENGTH;
+  input.value = habit.name;
+  input.setAttribute('aria-label', 'Neuer Name');
+  const actions = document.createElement('div');
+  actions.className = 'manage-actions';
+  actions.append(
+    actionButton('rename-cancel', habit.id, 'Abbrechen'),
+    actionButton('rename-save', habit.id, 'Sichern', null, 'primary'),
+  );
+  item.append(input, actions);
+  return item;
+}
+
+function activeRow(habit, index, count) {
+  if (habit.id === renamingId) return renameRow(habit);
+  const item = document.createElement('li');
+  item.className = 'manage-row';
+  const actions = document.createElement('div');
+  actions.className = 'manage-actions';
+  const up = actionButton('up', habit.id, '↑', `${habit.name} nach oben`, 'arrow');
+  const down = actionButton('down', habit.id, '↓', `${habit.name} nach unten`, 'arrow');
+  up.disabled = index === 0;
+  down.disabled = index === count - 1;
+  actions.append(
+    up,
+    down,
+    actionButton('rename', habit.id, 'Umbenennen'),
+    actionButton('archive', habit.id, 'Archivieren'),
+  );
+  item.append(nameBlock(habit, `${rhythmText(habit)} · seit ${germanDate(habit.startDate)}`), actions);
+  return item;
+}
+
+function archivedRow(habit) {
+  const item = document.createElement('li');
+  item.className = 'manage-row';
+  const open = habit.archived.find((period) => period.to === null);
+  item.appendChild(nameBlock(habit, `${rhythmText(habit)} · archiviert seit ${germanDate(open.from)}`));
+
+  const actions = document.createElement('div');
+  actions.className = 'manage-actions';
+  if (habit.id === deletingId) {
+    const entries = countEntries(data, habit.id);
+    const question = document.createElement('p');
+    question.className = 'delete-question';
+    const what = entries === 0 ? `„${habit.name}“ (ohne Einträge) wird`
+      : entries === 1 ? `„${habit.name}“ und der 1 Eintrag werden`
+        : `„${habit.name}“ und alle ${entries} Einträge werden`;
+    question.textContent = `${what} endgültig gelöscht. Das kann nicht rückgängig gemacht werden.`;
+    item.appendChild(question);
+    actions.append(
+      actionButton('delete-cancel', habit.id, 'Abbrechen'),
+      actionButton('delete-confirm', habit.id, 'Endgültig löschen', null, 'danger'),
+    );
+  } else {
+    actions.append(
+      actionButton('restore', habit.id, 'Wiederherstellen', null, 'primary'),
+      actionButton('calendar', habit.id, 'Kalender'),
+      actionButton('delete', habit.id, 'Löschen', `${habit.name} endgültig löschen`, 'danger-text'),
+    );
+  }
+  item.appendChild(actions);
+  return item;
+}
+
+function renderHabitManager() {
+  const active = data.habits.filter((habit) => !isArchivedNow(habit));
+  const archived = data.habits.filter((habit) => isArchivedNow(habit));
+
+  activeList.innerHTML = '';
+  if (active.length === 0) {
+    const empty = document.createElement('li');
+    empty.className = 'manage-empty';
+    empty.textContent = 'Keine aktiven Gewohnheiten.';
+    activeList.appendChild(empty);
+  }
+  active.forEach((habit, index) => activeList.appendChild(activeRow(habit, index, active.length)));
+
+  archivedList.innerHTML = '';
+  archived.forEach((habit) => archivedList.appendChild(archivedRow(habit)));
+  archivedTitle.hidden = archived.length === 0;
+  archivedHelp.hidden = archived.length === 0;
+  archivedList.hidden = archived.length === 0;
+
+  const input = activeList.querySelector('.rename-input');
+  if (input) input.focus();
+}
+
+// Nach jeder erfolgreichen Änderung: speichern, neu zeichnen, Meldung zeigen
+function afterChange(message) {
+  saveData(data);
+  renderDataView();
+  render(); // Heute-Liste im Hintergrund aktuell halten
+  showManageStatus(message);
+}
+
+function handleManageClick(event) {
+  const button = event.target.closest('button[data-action]');
+  if (!button) return;
+  const habitId = button.dataset.habitId;
+  const habit = findHabit(data, habitId);
+  if (!habit) return;
+  const today = todayKey();
+  let result;
+
+  switch (button.dataset.action) {
+    case 'up':
+    case 'down':
+      moveHabit(data, habitId, button.dataset.action === 'up' ? -1 : 1);
+      afterChange('');
+      // Fokus auf demselben Pfeil behalten, damit man mehrmals tippen kann
+      activeList.querySelector(`button[data-action="${button.dataset.action}"][data-habit-id="${habitId}"]`)
+        ?.focus();
+      return;
+    case 'rename':
+      renamingId = habitId;
+      deletingId = null;
+      showManageStatus('');
+      renderHabitManager();
+      return;
+    case 'rename-cancel':
+      renamingId = null;
+      renderHabitManager();
+      return;
+    case 'rename-save': {
+      const input = activeList.querySelector('.rename-input');
+      result = renameHabit(data, habitId, input.value);
+      if (!result.ok) {
+        showManageStatus(result.error, true);
+        return;
+      }
+      renamingId = null;
+      afterChange(`Umbenannt in „${result.habit.name}“. Historie und Streak bleiben.`);
+      return;
+    }
+    case 'archive':
+      archiveHabit(data, habitId, today);
+      renamingId = null;
+      afterChange(`„${habit.name}“ archiviert. Die Historie bleibt erhalten.`);
+      return;
+    case 'restore':
+      restoreHabit(data, habitId, today);
+      deletingId = null;
+      afterChange(`„${habit.name}“ wiederhergestellt.`);
+      return;
+    case 'calendar':
+      openCalendar(habitId, dataView);
+      return;
+    case 'delete':
+      deletingId = habitId;
+      renamingId = null;
+      showManageStatus('');
+      renderHabitManager();
+      return;
+    case 'delete-cancel':
+      deletingId = null;
+      renderHabitManager();
+      showManageStatus('Löschen abgebrochen. Nichts wurde verändert.');
+      return;
+    case 'delete-confirm':
+      result = deleteHabit(data, habitId);
+      deletingId = null;
+      if (!result.ok) {
+        showManageStatus(result.error, true);
+        return;
+      }
+      afterChange(`„${habit.name}“ wurde endgültig gelöscht.`);
+      return;
+    default:
+  }
+}
+
+activeList.addEventListener('click', handleManageClick);
+archivedList.addEventListener('click', handleManageClick);
+
+// Enter im Umbenennen-Feld = Sichern
+activeList.addEventListener('keydown', (event) => {
+  if (event.key !== 'Enter' || !event.target.classList.contains('rename-input')) return;
+  event.preventDefault();
+  activeList.querySelector('button[data-action="rename-save"]').click();
+});
+
+// ---------- Neue Gewohnheit ----------
+
+function chosenRhythm() {
+  return addForm.querySelector('input[name="rhythm"]:checked').value;
+}
+
+function updateRhythmFields() {
+  const rhythm = chosenRhythm();
+  newDays.hidden = rhythm !== 'weekdays';
+  newTargetRow.hidden = rhythm !== 'weekly';
+}
+
+function closeAddForm() {
+  addForm.reset();
+  addForm.hidden = true;
+  addButton.hidden = false;
+  addError.textContent = '';
+  updateRhythmFields();
+}
+
+addButton.addEventListener('click', () => {
+  renamingId = null;
+  deletingId = null;
+  renderHabitManager();
+  showManageStatus('');
+  addForm.hidden = false;
+  addButton.hidden = true;
+  newName.focus();
+});
+
+addForm.addEventListener('change', updateRhythmFields);
+document.getElementById('add-cancel').addEventListener('click', closeAddForm);
+
+addForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const days = [...newDays.querySelectorAll('input:checked')].map((box) => Number(box.value));
+  const result = addHabit(data, {
+    name: newName.value,
+    rhythm: chosenRhythm(),
+    days,
+    target: Number(newTarget.value),
+  }, todayKey(), new Date());
+  if (!result.ok) {
+    addError.textContent = result.error;
+    return;
+  }
+  closeAddForm();
+  afterChange(`„${result.habit.name}“ angelegt (${rhythmText(result.habit)}).`);
+});

@@ -376,6 +376,17 @@ button.cal-day {
   outline-offset: 2px;
 }
 
+/* Ruhetag (Rhythmus "Wochentage"): nicht fällig */
+.cal-day.off {
+  color: var(--muted);
+}
+
+/* archivierter Tag (Pause): gestrichelter Rand */
+.cal-day.paused {
+  border: 2px dashed var(--border);
+  color: var(--muted);
+}
+
 /* vor dem Start oder in der Zukunft: nicht antippbar */
 .cal-day.outside {
   color: var(--muted);
@@ -440,8 +451,12 @@ button.cal-day {
   gap: 6px;
 }
 
-/* Wochenziele kennen nur "erledigt" */
-.cal-legend.weekly li:not(:first-child) {
+/* Wochenziele kennen weder Joker, Rettung, verpasst noch Ruhetage */
+.cal-legend.weekly li:nth-child(2),
+.cal-legend.weekly li:nth-child(3),
+.cal-legend.weekly li:nth-child(4),
+.cal-legend.weekly .legend-off,
+.cal-legend.no-rest-days .legend-off {
   display: none;
 }
 
@@ -457,6 +472,8 @@ button.cal-day {
 .cal-dot.joker { border-color: var(--accent); }
 .cal-dot.rescued { border-color: var(--rescue); }
 .cal-dot.missed { background: var(--missed-bg); }
+.cal-dot.off { border-color: var(--border); }
+.cal-dot.paused { border: 2px dashed var(--muted); }
 
 [hidden] {
   display: none !important;
@@ -501,6 +518,10 @@ button.cal-day {
   background: var(--card);
   border-radius: 14px;
   padding: 16px;
+}
+
+.data-card + .data-card {
+  margin-top: 20px;
 }
 
 .data-card h2 {
@@ -576,4 +597,201 @@ button.cal-day {
 .data-status.error {
   color: var(--missed);
   font-weight: 600;
+}
+
+/* ---------- Gewohnheiten verwalten ---------- */
+
+.manage-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.manage-row {
+  padding: 10px 0;
+}
+
+.manage-row + .manage-row {
+  border-top: 1px solid var(--border);
+}
+
+.manage-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.manage-name {
+  font-size: 17px;
+}
+
+.manage-meta,
+.manage-empty {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.manage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.manage-button {
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.manage-button.arrow {
+  min-width: 40px;
+  font-size: 18px;
+}
+
+.manage-button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.manage-button.primary {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.manage-button.danger {
+  border-color: var(--missed);
+  background: var(--missed);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.manage-button.danger-text {
+  color: var(--missed);
+}
+
+.delete-question {
+  margin: 8px 0 0;
+  color: var(--missed);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.manage-subtitle {
+  margin: 22px 0 4px;
+  font-size: 17px;
+}
+
+/* Eingabefelder (Name, Wochenziel) */
+.text-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 17px; /* ab 16px zoomt das iPhone beim Antippen nicht hinein */
+}
+
+.add-form {
+  margin-top: 14px;
+}
+
+.field-label {
+  display: block;
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.rhythm-choice {
+  margin: 14px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.rhythm-choice label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  font-size: 17px;
+}
+
+.rhythm-choice input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+}
+
+/* Wochentage als runde Umschalter Mo … So */
+.weekday-picker {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.weekday-picker label {
+  flex: 1;
+  max-width: 44px;
+}
+
+.weekday-picker input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.weekday-picker span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  border: 1.5px solid var(--accent);
+  border-radius: 50%;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.weekday-picker input:checked + span {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.weekday-picker input:focus-visible + span {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.target-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  font-size: 17px;
+}
+
+.target-row .text-input {
+  width: auto;
+  min-width: 80px;
+}
+
+.add-form .data-help {
+  margin-top: 12px;
+}
+
+.add-form .data-status {
+  margin: 0 0 4px;
 }

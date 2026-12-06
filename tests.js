@@ -87,26 +87,27 @@ function mergeEntries(...lists) {
 
 // Testdaten: Duolingo wie T3 (mit Joker-Tag und laufender Rettung), Kraft wie T6,
 // Ausdauer am Mi 09.12. mit „Laufen“
+const BACKUP_HABITS = [DUO, KRAFT, AUSDAUER];
 const BACKUP_DATA = {
-  version: 1,
+  version: 2,
   userId: 'owner',
+  habits: BACKUP_HABITS.map(copyHabit),
   entries: mergeEntries(
     done(T3_DAYS),
     done(T6_KRAFT, 'kraft'),
     { '2026-12-09': { ausdauer: { done: true, option: 'Laufen' } } },
   ),
 };
-const BACKUP_HABITS = [DUO, KRAFT, AUSDAUER];
 const BACKUP_TODAY = '2026-12-13';
 const BACKUP_NOW = new Date(2026, 11, 13, 20, 15, 0); // So 13.12.2026, 20:15 Uhr
 const BACKUP_TEXT = buildExportText(BACKUP_DATA, BACKUP_NOW);
 
 // Alles, was die App aus den Daten anzeigt: Streak, Joker, Rettung, Kalendertage
-function fingerprint(entries) {
-  return BACKUP_HABITS.map((habit) => ({
+function fingerprint(data, today = BACKUP_TODAY) {
+  return data.habits.map((habit) => ({
     id: habit.id,
-    result: calculateStreak(habit, entries, BACKUP_TODAY),
-    status: calculateDayStatus(habit, entries, BACKUP_TODAY),
+    result: calculateStreak(habit, data.entries, today),
+    status: calculateDayStatus(habit, data.entries, today),
   }));
 }
 
@@ -132,11 +133,41 @@ function importIntoEmptyApp(text) {
   return { store, loaded: JSON.parse(store.items[STORAGE_KEY]) };
 }
 
-const OLD_STORE_TEXT = JSON.stringify({ version: 1, userId: 'owner', entries: done(MO_FR) });
+
+// ---------- Gewohnheiten verwalten und Migration (Etappe A2) ----------
+
+// Daten im Format Version 1, wie sie vor A2 im Speicher standen
+const V1_DATA = { version: 1, userId: 'owner', entries: BACKUP_DATA.entries };
+const V1_STORE_TEXT = JSON.stringify(V1_DATA);
+
+// App-Start mit Altdaten nachspielen: Ersatzspeicher mit Schlüssel v1, dann loadData
+function startWithV1() {
+  const store = fakeStore({ [LEGACY_KEY]: V1_STORE_TEXT });
+  const loaded = loadData(store);
+  return { store, loaded };
+}
+
+// So hat die App vor A2 gerechnet: feste Liste aus habits.js plus Einträge
+const BEFORE_A2 = { habits: DEFAULT_HABITS, entries: V1_DATA.entries };
+
+// Kleine Testdaten mit eigenen Gewohnheiten
+function dataOf(habits, entries) {
+  return { version: 2, userId: 'owner', habits: habits.map(copyHabit), entries };
+}
+
+const MED_NOW = new Date(2026, 11, 13, 9, 0, 0);
+const ids = (data) => data.habits.map((habit) => habit.id);
+const withArchive = (habit, archived) => ({ ...habit, archived });
+
+// Wochentage Mo, Mi, Fr ab Mo 07.12.
+const MWF = { id: 'sport', name: 'Sport', rhythm: 'weekdays', days: [1, 3, 5], startDate: '2026-12-07' };
+
+const OLD_STORE_TEXT = JSON.stringify({ version: 2, userId: 'owner', habits: [copyHabit(DUO)], entries: done(MO_FR) });
 
 // Kaputte oder fremde Dateien (A-T2): [Beschreibung, Dateiinhalt]
 const backupWith = (changes) => JSON.stringify({ ...JSON.parse(BACKUP_TEXT), ...changes });
-const dataWith = (entries) => backupWith({ data: { version: 1, userId: 'owner', entries } });
+const dataWith = (entries) => backupWith({ data: { ...BACKUP_DATA, entries } });
+const habitsWith = (habits) => backupWith({ data: { ...BACKUP_DATA, habits } });
 const BAD_FILES = [
   ['leere Datei', ''],
   ['nur Leerzeichen', '   \n'],
@@ -160,7 +191,27 @@ const BAD_FILES = [
   ['Eintrag ohne done', dataWith({ '2026-12-07': { duolingo: {} } })],
   ['Option ist eine Zahl', dataWith({ '2026-12-09': { ausdauer: { done: true, option: 5 } } })],
   ['leere Gewohnheits-Kennung', dataWith({ '2026-12-07': { '': { done: true } } })],
+  ['Format 2 ohne Gewohnheitsliste', backupWith({ data: { version: 2, userId: 'owner', entries: {} } })],
+  ['Format 2 mit Datenteil Version 1', backupWith({ data: { version: 1, userId: 'owner', entries: {} } })],
+  ['Gewohnheit ohne Kennung', habitsWith([{ ...DUO, id: '' }])],
+  ['Gewohnheit doppelt', habitsWith([DUO, DUO])],
+  ['Name leer', habitsWith([{ ...DUO, name: '  ' }])],
+  ['Name 41 Zeichen', habitsWith([{ ...DUO, name: 'x'.repeat(41) }])],
+  ['unbekannter Rhythmus', habitsWith([{ ...DUO, rhythm: 'monthly' }])],
+  ['Wochentage leer', habitsWith([{ ...DUO, rhythm: 'weekdays', days: [] }])],
+  ['Wochentag 8', habitsWith([{ ...DUO, rhythm: 'weekdays', days: [1, 8] }])],
+  ['Wochenziel 0', habitsWith([{ ...KRAFT, target: 0 }])],
+  ['Startdatum ungültig', habitsWith([{ ...DUO, startDate: '2026-02-30' }])],
+  ['Archivzeitraum rückwärts', habitsWith([{ ...DUO, archived: [{ from: '2026-12-10', to: '2026-12-08' }] }])],
+  ['zwei offene Archivzeiträume', habitsWith([{ ...DUO,
+    archived: [{ from: '2026-12-08', to: null }, { from: '2026-12-10', to: null }] }])],
 ];
+
+// Backup im Format 1 (aus Etappe A1): dieselben Einträge, ohne Gewohnheitsliste
+const V1_BACKUP_TEXT = JSON.stringify({
+  app: 'agoge', formatVersion: 1, exportedAt: '2026-12-06T13:33:46',
+  data: { version: 1, userId: 'owner', entries: BACKUP_DATA.entries },
+});
 
 // Jeder Testfall: Name, tatsächliches Ergebnis, erwartetes Ergebnis
 const cases = [
@@ -339,11 +390,11 @@ const cases = [
     {}],
 
   // --- Backup: Export und Import (Etappe A1) ---
-  ['A-T9: Dateiname am 06.12.2026 → agoge-backup-v1-2026-12-06.json',
-    exportFileName('2026-12-06'), 'agoge-backup-v1-2026-12-06.json'],
+  ['A-T9: Dateiname am 06.12.2026 → agoge-backup-v2-2026-12-06.json',
+    exportFileName('2026-12-06'), 'agoge-backup-v2-2026-12-06.json'],
   ['Export: Kennung, Formatversion und Zeitpunkt stehen in der Datei',
     (({ app, formatVersion, exportedAt }) => ({ app, formatVersion, exportedAt }))(JSON.parse(BACKUP_TEXT)),
-    { app: 'agoge', formatVersion: 1, exportedAt: '2026-12-13T20:15:00' }],
+    { app: 'agoge', formatVersion: 2, exportedAt: '2026-12-13T20:15:00' }],
   ['Export: Datenteil ist genau der Speicherinhalt',
     JSON.parse(BACKUP_TEXT).data, BACKUP_DATA],
   ['Export verändert die Daten nicht',
@@ -357,7 +408,7 @@ const cases = [
   ['A-T10: Ausdauer „Laufen“ bleibt nach der Rundreise erhalten',
     parseImport(BACKUP_TEXT).data.entries['2026-12-09'].ausdauer, { done: true, option: 'Laufen' }],
   ['Import: Vorschau 3 Gewohnheiten, 9 Einträge, 07.12.–13.12.',
-    parseImport(BACKUP_TEXT).summary, { habits: 3, entries: 9, from: '2026-12-07', to: '2026-12-13' }],
+    parseImport(BACKUP_TEXT).summary, { habits: 3, archived: 0, entries: 9, from: '2026-12-07', to: '2026-12-13' }],
   ['Import: Exportzeitpunkt wird für die Rückfrage gelesen',
     parseImport(BACKUP_TEXT).exportedAt, '2026-12-13T20:15:00'],
   ['Import: Einträge mit done: false werden weggelassen',
@@ -365,12 +416,12 @@ const cases = [
       '2026-12-08': { kraft: { done: false } } })).data.entries,
     { '2026-12-07': { duolingo: { done: true } } }],
   ['Import: leeres Backup ist gültig, Vorschau 0 Einträge',
-    parseImport(dataWith({})).summary, { habits: 0, entries: 0, from: null, to: null }],
+    parseImport(dataWith({})).summary, { habits: 3, archived: 0, entries: 0, from: null, to: null }],
 
   ['A-T1: Import in leere App → gleiche Streaks, Joker, Rettung und Kalendertage',
-    fingerprint(importIntoEmptyApp(BACKUP_TEXT).loaded.entries), fingerprint(BACKUP_DATA.entries)],
+    fingerprint(importIntoEmptyApp(BACKUP_TEXT).loaded), fingerprint(BACKUP_DATA)],
   ['A-T1: Kontrolle, dass der Vergleich etwas prüft (Duolingo: Streak 2, Rettung bis 18.12.)',
-    fingerprint(importIntoEmptyApp(BACKUP_TEXT).loaded.entries)[0].result, result(2, 0, '2026-12-18')],
+    fingerprint(importIntoEmptyApp(BACKUP_TEXT).loaded)[0].result, result(2, 0, '2026-12-18')],
   ['A-T1: leere App hat danach keine Sicherheitskopie (es gab nichts zu sichern)',
     importIntoEmptyApp(BACKUP_TEXT).store.getItem(BEFORE_IMPORT_KEY), null],
 
@@ -404,6 +455,245 @@ const cases = [
       return [replaceAllData(BACKUP_DATA, store), store.items[STORAGE_KEY] === OLD_STORE_TEXT];
     })(), [false, true]],
 
+  // --- Migration (Etappe A2) ---
+  ['A-T4: Migration → gleiche Streaks, Joker, Rettung und Kalendertage wie vorher',
+    fingerprint(startWithV1().loaded), fingerprint(BEFORE_A2)],
+  ['A-T4: Kontrolle, dass der Vergleich etwas prüft (Kraft „3/3“, Wochen-Streak 1)',
+    fingerprint(startWithV1().loaded).find((f) => f.id === 'kraft').result, weekly(1, 3, 3)],
+  ['A-T4: alter Schlüssel ist Zeichen für Zeichen unverändert',
+    startWithV1().store.items[LEGACY_KEY] === V1_STORE_TEXT, true],
+  ['A-T4: neuer Schlüssel enthält Version 2 mit den 8 Gewohnheiten',
+    (({ version, habits }) => [version, habits.map((h) => h.id)])(JSON.parse(startWithV1().store.items[STORAGE_KEY])),
+    [2, DEFAULT_HABITS.map((h) => h.id)]],
+  ['A-T4: Einträge (auch Ausdauer „Laufen“) unverändert übernommen',
+    startWithV1().loaded.entries, V1_DATA.entries],
+  ['A-T15: Migration zweimal → gleiches Ergebnis, Speicher unverändert',
+    (() => {
+      const { store, loaded } = startWithV1();
+      const textAfterFirst = store.items[STORAGE_KEY];
+      const second = loadData(store);
+      return [JSON.stringify(second) === JSON.stringify(loaded), store.items[STORAGE_KEY] === textAfterFirst,
+        store.items[LEGACY_KEY] === V1_STORE_TEXT];
+    })(), [true, true, true]],
+  ['A-T15: Daten v2 vorhanden → v1 wird nicht erneut übernommen',
+    (() => {
+      const store = fakeStore({ [LEGACY_KEY]: V1_STORE_TEXT, [STORAGE_KEY]: OLD_STORE_TEXT });
+      return loadData(store).entries;
+    })(), done(MO_FR)],
+  ['A-T16: leerer Speicher → 8 Standard-Gewohnheiten, keine Historie, kein v1-Schlüssel',
+    (() => {
+      const store = fakeStore();
+      const loaded = loadData(store);
+      return [ids(loaded), loaded.entries, store.getItem(LEGACY_KEY)];
+    })(), [DEFAULT_HABITS.map((h) => h.id), {}, null]],
+  ['Speicher v2 unlesbar → Inhalt aufbewahrt, Daten aus v1 übernommen',
+    (() => {
+      const store = fakeStore({ [STORAGE_KEY]: 'kaputt{', [LEGACY_KEY]: V1_STORE_TEXT });
+      const loaded = loadData(store);
+      return [store.items[BROKEN_KEY], loaded.entries === undefined ? null : Object.keys(loaded.entries).length];
+    })(), ['kaputt{', Object.keys(V1_DATA.entries).length]],
+
+  // --- Neue Gewohnheit (A-T5) ---
+  ['A-T5: „Meditation“, täglich, heute angelegt → erscheint in der Heute-Liste',
+    (() => {
+      const data = defaultData();
+      addHabit(data, { name: 'Meditation', rhythm: 'daily' }, '2026-12-13', MED_NOW);
+      return data.habits.filter((h) => isDueOn(h, '2026-12-13')).map((h) => h.name).includes('Meditation');
+    })(), true],
+  ['A-T5: … Streak 0, Joker 1, Startdatum heute',
+    (() => {
+      const data = defaultData();
+      const { habit } = addHabit(data, { name: 'Meditation', rhythm: 'daily' }, '2026-12-13', MED_NOW);
+      return [calculateStreak(habit, data.entries, '2026-12-13'), habit.startDate, habit.archived];
+    })(), [result(0, 1), '2026-12-13', []]],
+  ['Neue Gewohnheit „Yoga“ Di + Do → Wochentage [2, 4], neue Kennung',
+    (() => {
+      const data = defaultData();
+      const { habit } = addHabit(data, { name: '  Yoga ', rhythm: 'weekdays', days: [4, 2, 4] }, '2026-12-13', MED_NOW);
+      return [habit.name, habit.days, habit.id.startsWith('h-'), DEFAULT_HABITS.some((h) => h.id === habit.id)];
+    })(), ['Yoga', [2, 4], true, false]],
+  ['Neue Gewohnheit „Sauna“ 1× pro Woche → Wochenziel 1',
+    (() => {
+      const data = defaultData();
+      const { habit } = addHabit(data, { name: 'Sauna', rhythm: 'weekly', target: 1 }, '2026-12-13', MED_NOW);
+      return [habit.rhythm, habit.target, calculateStreak(habit, data.entries, '2026-12-13')];
+    })(), ['weekly', 1, weekly(0, 0, 1)]],
+  ['Zwei Gewohnheiten in derselben Millisekunde → verschiedene Kennungen',
+    (() => {
+      const data = defaultData();
+      const a = addHabit(data, { name: 'A', rhythm: 'daily' }, '2026-12-13', MED_NOW).habit;
+      const b = addHabit(data, { name: 'B', rhythm: 'daily' }, '2026-12-13', MED_NOW).habit;
+      return a.id !== b.id;
+    })(), true],
+
+  // --- Umbenennen (A-T6) ---
+  ['A-T6: Duolingo (T5) umbenennen → Streak 42, Joker 4, Historie und Kennung gleich',
+    (() => {
+      const data = dataOf([T5_HABIT], done(T5_DAYS));
+      renameHabit(data, 'duolingo', 'Duolingo Spanisch');
+      const habit = data.habits[0];
+      return [habit.name, habit.id, calculateStreak(habit, data.entries, T5_TODAY),
+        JSON.stringify(data.entries) === JSON.stringify(done(T5_DAYS))];
+    })(), ['Duolingo Spanisch', 'duolingo', result(42, 4), true]],
+
+  // --- Archivieren und Wiederherstellen (A-T7, A-T18) ---
+  ['A-T7: archiviert → nicht mehr in der Heute-Liste',
+    (() => {
+      const data = dataOf([T5_HABIT], done(T5_DAYS));
+      archiveHabit(data, 'duolingo', T5_TODAY);
+      return [isDueOn(data.habits[0], T5_TODAY), isArchivedNow(data.habits[0])];
+    })(), [false, true]],
+  ['A-T7: am selben Tag wiederhergestellt → Zeitraum weg, Streak 42, Joker 4',
+    (() => {
+      const data = dataOf([T5_HABIT], done(T5_DAYS));
+      archiveHabit(data, 'duolingo', T5_TODAY);
+      restoreHabit(data, 'duolingo', T5_TODAY);
+      return [data.habits[0].archived, calculateStreak(data.habits[0], data.entries, T5_TODAY)];
+    })(), [[], result(42, 4)]],
+  ['A-T7: Streak beim Archivieren am Do 10.12. (morgens) → Streak 38, Joker 4',
+    calculateStreak(T5_HABIT, done(range('2026-11-02', '2026-12-09')), '2026-12-10'), result(38, 4)],
+  ['A-T7: archiviert Do 10.12., wiederhergestellt So 13.12. → Streak unverändert 38, Joker 4',
+    (() => {
+      const data = dataOf([T5_HABIT], done(range('2026-11-02', '2026-12-09')));
+      archiveHabit(data, 'duolingo', '2026-12-10');
+      restoreHabit(data, 'duolingo', '2026-12-13');
+      return [data.habits[0].archived, calculateStreak(data.habits[0], data.entries, '2026-12-13')];
+    })(), [[{ from: '2026-12-10', to: '2026-12-12' }], result(38, 4)]],
+  ['A-T18: Mo–Fr erledigt, archiviert Sa 12.–Di 15., heute Mi 16. offen → Streak 5, Joker 2',
+    calculateStreak(withArchive(DUO, [{ from: '2026-12-12', to: '2026-12-15' }]), done(MO_FR), '2026-12-16'),
+    result(5, 2)],
+  ['A-T18: Haken an einem archivierten Tag zählt nicht',
+    calculateStreak(withArchive(DUO, [{ from: '2026-12-12', to: '2026-12-15' }]),
+      done([...MO_FR, '2026-12-13']), '2026-12-16'), result(5, 2)],
+  ['A-T18: Kalender zeigt Sa–Di als archiviert',
+    pick(calculateDayStatus(withArchive(DUO, [{ from: '2026-12-12', to: '2026-12-15' }]), done(MO_FR), '2026-12-16').days,
+      ['2026-12-11', '2026-12-12', '2026-12-15', '2026-12-16']),
+    { '2026-12-11': 'done', '2026-12-12': 'paused', '2026-12-15': 'paused', '2026-12-16': 'open' }],
+  ['Rettungsfenster ganz archiviert → Rettung scheitert am Fensterende',
+    calculateStreak(withArchive(DUO, [{ from: '2026-12-11', to: '2026-12-17' }]),
+      done(['2026-12-07', '2026-12-08']), '2026-12-18'), result(0, 1)],
+
+  // --- Rhythmus Wochentage (A-T17) ---
+  ['A-T17: Mo/Mi/Fr, alles erledigt, heute Di 15. → Streak 4, Joker 2',
+    calculateStreak(MWF, done(['2026-12-07', '2026-12-09', '2026-12-11', '2026-12-14'], 'sport'), '2026-12-15'),
+    result(4, 2)],
+  ['A-T17: Ruhetage brechen nichts und zeigen „nicht fällig“',
+    pick(calculateDayStatus(MWF, done(['2026-12-07', '2026-12-09'], 'sport'), '2026-12-10').days,
+      ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10']),
+    { '2026-12-07': 'done', '2026-12-08': 'off', '2026-12-09': 'done', '2026-12-10': 'off' }],
+  ['A-T17: Haken an einem Ruhetag zählt nicht',
+    calculateStreak(MWF, done(['2026-12-07', '2026-12-08', '2026-12-09'], 'sport'), '2026-12-09'), result(2, 1)],
+  ['A-T17: Mi verpasst (Joker), Fr verpasst (Bruch), Mo + Mi erledigt → Rettung läuft bis 18.12.',
+    calculateStreak(MWF, done(['2026-12-07', '2026-12-14', '2026-12-16'], 'sport'), '2026-12-16'),
+    result(2, 1, '2026-12-18')],
+  ['A-T17: … Fr 18. erledigt → Rettung gelingt, 2 + 1 + 3 = 6',
+    calculateStreak(MWF, done(['2026-12-07', '2026-12-14', '2026-12-16', '2026-12-18'], 'sport'), '2026-12-18'),
+    result(6, 1)],
+  ['A-T17: … Fr 11. zeigt gerettet',
+    calculateDayStatus(MWF, done(['2026-12-07', '2026-12-14', '2026-12-16', '2026-12-18'], 'sport'), '2026-12-18')
+      .days['2026-12-11'], 'rescued'],
+  ['A-T17: ab Do 17. archiviert → Mi 16. ist letzter fälliger Fenstertag, Rettung gelingt: 5',
+    calculateStreak(withArchive(MWF, [{ from: '2026-12-17', to: null }]),
+      done(['2026-12-07', '2026-12-14', '2026-12-16'], 'sport'), '2026-12-17'), result(5, 1)],
+
+  // --- Wochenziel mit Archivtagen (A-T19) ---
+  ['A-T19: Kraft, Woche 2 nur 1× aber mit Archivtagen → neutral, Wochen-Streak 2',
+    calculateStreak(withArchive(KRAFT, [{ from: '2026-12-16', to: '2026-12-20' }]),
+      done([...range('2026-12-07', '2026-12-09'), '2026-12-14', ...range('2026-12-21', '2026-12-23')], 'kraft'),
+      '2026-12-27'), weekly(2, 3, 3)],
+  ['A-T19: Kontrolle ohne Archiv → Wochen-Streak 1',
+    calculateStreak(KRAFT,
+      done([...range('2026-12-07', '2026-12-09'), '2026-12-14', ...range('2026-12-21', '2026-12-23')], 'kraft'),
+      '2026-12-27'), weekly(1, 3, 3)],
+  ['A-T19: Kalender zeigt Archivtage, Woche 2 „1/3“',
+    (() => {
+      const status = calculateDayStatus(withArchive(KRAFT, [{ from: '2026-12-16', to: '2026-12-20' }]),
+        done(['2026-12-14'], 'kraft'), '2026-12-27');
+      return [status.days['2026-12-15'], status.days['2026-12-16'], status.weeks['2026-12-14']];
+    })(), ['empty', 'paused', { count: 1, target: 3 }]],
+
+  // --- Reihenfolge (A-T20) ---
+  ['A-T20: Deepstash nach oben, speichern, neu laden → Reihenfolge bleibt',
+    (() => {
+      const store = fakeStore();
+      const data = loadData(store);
+      moveHabit(data, 'deepstash', -1);
+      saveData(data, store);
+      return ids(loadData(store)).slice(0, 3);
+    })(), ['deepstash', 'duolingo', 'schach']],
+  ['A-T20: Erste Gewohnheit nach oben → nichts passiert',
+    (() => {
+      const data = defaultData();
+      const moved = moveHabit(data, 'duolingo', -1).moved;
+      return [moved, ids(data)];
+    })(), [false, DEFAULT_HABITS.map((h) => h.id)]],
+  ['A-T20: Archivierte werden beim Verschieben übersprungen',
+    (() => {
+      const data = defaultData();
+      archiveHabit(data, 'morgensport', '2026-12-13');
+      moveHabit(data, 'vitamine', -1);
+      return data.habits.filter((h) => !isArchivedNow(h)).map((h) => h.id).slice(0, 5);
+    })(), ['duolingo', 'deepstash', 'vitamine', 'schach', 'zahnseide']],
+
+  // --- Endgültig löschen (A-T21) ---
+  ['A-T21: Löschen → Gewohnheit und alle ihre Einträge weg, andere bleiben',
+    (() => {
+      const med = { id: 'med', name: 'Meditation', rhythm: 'daily', startDate: '2026-12-07',
+        archived: [{ from: '2026-12-10', to: null }] };
+      const data = dataOf([DUO, med], mergeEntries(done(['2026-12-07', '2026-12-08']), done(['2026-12-08', '2026-12-09'], 'med')));
+      const before = countEntries(data, 'med');
+      deleteHabit(data, 'med');
+      return [before, ids(data), data.entries];
+    })(), [2, ['duolingo'], done(['2026-12-07', '2026-12-08'])]],
+  ['A-T21: Aktive Gewohnheit lässt sich nicht löschen, nichts verändert',
+    (() => {
+      const data = dataOf([DUO], done(MO_FR));
+      return [deleteHabit(data, 'duolingo').ok, ids(data), Object.keys(data.entries).length];
+    })(), [false, ['duolingo'], 5]],
+
+  // --- Backup aus A1 nach A2 importieren (A-T22) ---
+  ['A-T22: Backup im Format 1 → angenommen und migriert',
+    (({ ok, migrated, data }) => [ok, migrated, data.version, ids(data)])(parseImport(V1_BACKUP_TEXT)),
+    [true, true, 2, DEFAULT_HABITS.map((h) => h.id)]],
+  ['A-T22: … gleiche Streaks, Joker und Kalendertage wie vor A2',
+    fingerprint(parseImport(V1_BACKUP_TEXT).data), fingerprint(BEFORE_A2)],
+  ['A-T22: … Vorschau 8 Gewohnheiten, 9 Einträge',
+    parseImport(V1_BACKUP_TEXT).summary, { habits: 8, archived: 0, entries: 9, from: '2026-12-07', to: '2026-12-13' }],
+  ['Backup mit archivierter Gewohnheit und Wochentagen → Rundreise identisch',
+    (() => {
+      const data = dataOf([withArchive(DUO, [{ from: '2026-12-08', to: '2026-12-09' }, { from: '2026-12-12', to: null }]), MWF],
+        done(MO_FR));
+      return JSON.stringify(parseImport(buildExportText(data, BACKUP_NOW)).data) === JSON.stringify(data);
+    })(), true],
+  ['Vorschau zählt archivierte Gewohnheiten',
+    parseImport(buildExportText(dataOf([withArchive(DUO, [{ from: '2026-12-12', to: null }]), MWF], {}), BACKUP_NOW))
+      .summary.archived, 1],
+
+  // --- Namen prüfen (A-T23) ---
+  ['A-T23: leerer Name, nur Leerzeichen, 41 Zeichen → abgelehnt',
+    ['', '   ', 'x'.repeat(41)].map((name) => checkName(name).ok), [false, false, false]],
+  ['A-T23: 40 Zeichen erlaubt, Leerzeichen außen werden entfernt',
+    [checkName('x'.repeat(40)).ok, checkName('  Yoga  ').name], [true, 'Yoga']],
+  ['A-T23: Anlegen mit leerem Namen → Fehler, nichts angelegt',
+    (() => {
+      const data = defaultData();
+      const answer = addHabit(data, { name: ' ', rhythm: 'daily' }, '2026-12-13', MED_NOW);
+      return [answer.ok, Boolean(answer.error), data.habits.length];
+    })(), [false, true, 8]],
+  ['A-T23: Umbenennen in leeren Namen → Fehler, Name bleibt',
+    (() => {
+      const data = defaultData();
+      return [renameHabit(data, 'duolingo', '').ok, data.habits[0].name];
+    })(), [false, 'Duolingo']],
+  ['Wochentage ohne Tag oder Wochenziel 8 → abgelehnt',
+    (() => {
+      const data = defaultData();
+      return [addHabit(data, { name: 'A', rhythm: 'weekdays', days: [] }, '2026-12-13', MED_NOW).ok,
+        addHabit(data, { name: 'B', rhythm: 'weekly', target: 8 }, '2026-12-13', MED_NOW).ok, data.habits.length];
+    })(), [false, false, 8]],
+  ['Rhythmus als Text: täglich · Mo, Mi, Fr · 3× pro Woche',
+    [rhythmText(DUO), rhythmText(MWF), rhythmText(KRAFT)], ['täglich', 'Mo, Mi, Fr', '3× pro Woche']],
+
   // --- Datumshilfen ---
   ['addDays über den Jahreswechsel: 31.12. + 1 → 01.01.',
     addDays('2026-12-31', 1), '2027-01-01'],
@@ -423,11 +713,14 @@ const cases = [
 
 // ---------- Anzeige ----------
 const list = document.getElementById('results');
+const summary = document.getElementById('summary');
 let passed = 0;
+let total = 0;
 
-for (const [name, actual, expected] of cases) {
+function showCase(name, actual, expected) {
   // Vergleich als Text, damit auch ganze Ergebnisse { streak, jokers, rescueUntil } klappen
   const ok = JSON.stringify(actual) === JSON.stringify(expected);
+  total += 1;
   if (ok) passed += 1;
 
   const item = document.createElement('li');
@@ -435,8 +728,46 @@ for (const [name, actual, expected] of cases) {
   item.textContent = (ok ? '✓ ' : '✗ ') + name +
     (ok ? '' : `  (erhalten: ${JSON.stringify(actual)}, erwartet: ${JSON.stringify(expected)})`);
   list.appendChild(item);
+  summary.textContent = `${passed} von ${total} Tests bestanden`;
+  summary.className = passed === total ? 'pass' : 'fail';
 }
 
-const summary = document.getElementById('summary');
-summary.textContent = `${passed} von ${cases.length} Tests bestanden`;
-summary.className = passed === cases.length ? 'pass' : 'fail';
+function showNote(text) {
+  const item = document.createElement('li');
+  item.textContent = text;
+  list.appendChild(item);
+}
+
+for (const [name, actual, expected] of cases) showCase(name, actual, expected);
+
+// ---------- A-T24: echtes Backup aus private/ (nur lokal auf dem Mac) ----------
+// Die Sollwerte in private/a-t24-erwartet.json wurden VOR dem Umbau (Code-Stand 5ea4358)
+// aus dem echten Backup berechnet. Beide Dateien liegen nur in private/ und kommen
+// nie ins Repository. Fehlen sie (z. B. auf GitHub Pages), wird der Test übersprungen.
+async function runRealBackupTest() {
+  const response = await fetch('private/a-t24-erwartet.json', { cache: 'no-store' }).catch(() => null);
+  if (!response || !response.ok) {
+    showNote('– A-T24 übersprungen: kein echtes Backup in private/ (gibt es nur lokal auf dem Mac)');
+    return;
+  }
+  const reference = await response.json();
+  const backupText = await (await fetch(`private/${reference.source}`, { cache: 'no-store' })).text();
+
+  // Weg 1: wie beim App-Update – Altdaten v1 im Speicher werden migriert
+  const v1Text = JSON.stringify(JSON.parse(backupText).data);
+  const store = fakeStore({ [LEGACY_KEY]: v1Text });
+  const migrated = loadData(store);
+  // Weg 2: die Backup-Datei wird importiert
+  const imported = parseImport(backupText).data;
+
+  for (const [day, expected] of Object.entries(reference.expected)) {
+    showCase(`A-T24: echtes Backup, App-Update, Stand ${day} → gleiche Streaks, Joker, Kalendertage`,
+      fingerprint(migrated, day), expected);
+    showCase(`A-T24: echtes Backup, Import der Datei, Stand ${day} → gleiche Werte`,
+      fingerprint(imported, day), expected);
+  }
+  showCase('A-T24: alter Schlüssel nach der Migration unverändert',
+    store.items[LEGACY_KEY] === v1Text, true);
+}
+
+runRealBackupTest();
