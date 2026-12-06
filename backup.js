@@ -21,9 +21,13 @@ const BACKUP_FORMAT_VERSION = 2;
 const BACKUP_MAX_BYTES = 5 * 1024 * 1024; // 5 MB, echte Backups sind viel kleiner
 const DAY_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
-// Dateiname, z. B. "agoge-backup-v1-2026-12-06.json"
-function exportFileName(day) {
-  return `agoge-backup-v${BACKUP_FORMAT_VERSION}-${day}.json`;
+// Dateiname mit Datum und Uhrzeit (Gerätezeit), z. B. "agoge-backup-v2-2026-12-06-1430.json".
+// Die Uhrzeit sorgt dafür, dass sich zwei Backups vom selben Tag nicht überschreiben.
+// Für den Import spielt der Name keine Rolle: Geprüft wird nur der Inhalt. Deshalb
+// bleiben auch ältere Backups ohne Uhrzeit (z. B. "agoge-backup-v1-2026-12-06.json") importierbar.
+function exportFileName(now) {
+  const time = String(now.getHours()).padStart(2, '0') + String(now.getMinutes()).padStart(2, '0');
+  return `agoge-backup-v${BACKUP_FORMAT_VERSION}-${dateKey(now)}-${time}.json`;
 }
 
 // Zeitpunkt nach Gerätezeit, z. B. "2026-12-06T20:15:00"

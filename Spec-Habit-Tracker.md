@@ -163,7 +163,7 @@ Das Repository ist öffentlich. Echte Backups liegen nur im Ordner `private/`, d
 
 ### A1: Export und Import *(gebaut 06.12.2026, Speicherformat unverändert)*
 - **Zugang:** Link „Daten“ unter der Heute-Liste, öffnet die Ansicht „Daten“.
-- **Export:** Datei `agoge-backup-v1-JJJJ-MM-TT.json`. Inhalt: `app: "agoge"`, `formatVersion: 1`, `exportedAt` (Gerätezeit), `data` = genau der Speicherinhalt. Auf dem iPhone öffnet sich das Teilen-Menü (Web Share API, z. B. „In Dateien sichern“). Kann das Gerät keine Dateien teilen, wird die Datei heruntergeladen. Abbrechen des Teilen-Menüs ist kein Fehler.
+- **Export:** Datei `agoge-backup-v1-JJJJ-MM-TT.json` *(seit 06.12.2026 mit Uhrzeit, siehe A2: `agoge-backup-v2-JJJJ-MM-TT-HHMM.json`)*. Inhalt: `app: "agoge"`, `formatVersion: 1`, `exportedAt` (Gerätezeit), `data` = genau der Speicherinhalt. Auf dem iPhone öffnet sich das Teilen-Menü (Web Share API, z. B. „In Dateien sichern“). Kann das Gerät keine Dateien teilen, wird die Datei heruntergeladen. Abbrechen des Teilen-Menüs ist kein Fehler.
 - **Import:** Dateiauswahl ohne Typ-Vorgabe (iOS graut `.json` sonst manchmal aus). Die Datei wird vollständig geprüft (lesbares JSON, Kennung `agoge`, bekannte Formatversion, echte Daten im Format JJJJ-MM-TT, `done` ja/nein, Auswahl als Text, höchstens 5 MB). Dann Rückfrage mit Vorschau: Exportzeitpunkt, Anzahl Gewohnheiten und Einträge, Zeitraum, „Ersetzt alle aktuellen Daten“. Zum Vergleich zeigt die Ansicht auch den aktuellen Stand.
 - **Sicherheit:** Bei Fehler oder „Abbrechen“ bleibt alles unverändert. Vor dem Ersetzen wird der bisherige Speicherinhalt Zeichen für Zeichen unter `agoge-before-import` abgelegt. Klappt das nicht, wird nichts ersetzt.
 - **Code:** `backup.js` (reine Funktionen: Dateiname, Export, Prüfen, Übersicht), `data-view.js` (Ansicht), `replaceAllData` in `storage.js`. Service-Worker-Cache `agoge-v2`.
@@ -173,7 +173,7 @@ Das Repository ist öffentlich. Echte Backups liegen nur im Ordner `private/`, d
 | A-T1 | Export (Duolingo wie T3, Kraft wie T6, Ausdauer „Laufen“), Import in leere App | Gleiche Streaks, Joker, Rettung und Kalendertage | automatisch + Browser |
 | A-T2 | 22 kaputte oder fremde Dateien (leer, kein JSON, fremde App, falsche Version, falsches Datum …) | Fehlermeldung, nichts verändert | automatisch + Browser |
 | A-T3 | Import über vorhandene Daten, Rückfrage abbrechen | Nichts verändert | Browser |
-| A-T9 | Dateiname am 06.12.2026 | `agoge-backup-v1-2026-12-06.json` | automatisch |
+| A-T9 | Dateiname am 06.12.2026 um 14:30 *(geändert 06.12.2026)* | `agoge-backup-v2-2026-12-06-1430.json`; zwei Backups am selben Tag heißen verschieden | automatisch |
 | A-T10 | Ausdauer „Laufen“ exportieren und importieren | `{ done: true, option: "Laufen" }` bleibt | automatisch |
 | A-T11 | Datei mit `formatVersion: 99` | „Die Datei ist neuer als diese App …“ | automatisch |
 | A-T12 | Teilen-Menü öffnen und abbrechen | Keine Fehlermeldung, nichts verändert | iPhone |
@@ -188,7 +188,8 @@ Das Repository ist öffentlich. Echte Backups liegen nur im Ordner `private/`, d
 - **Speicherformat v2:** `{ version: 2, userId, habits: [ { id, name, rhythm, days?, target?, startDate, options?, archived: [ { from, to } ] } ], entries }`. `to` ist der letzte archivierte Tag, `null` = gerade archiviert. Archivieren wirkt ab heute; Wiederherstellen beendet die Pause gestern (am selben Tag: Zeitraum entfällt). Neue Gewohnheiten bekommen eine Kennung `h-…`, die nie wiederverwendet wird.
 - **Migration:** beim ersten Start ohne `agoge-data-v2`: Einträge aus `agoge-data-v1` plus Startliste werden als v2 gespeichert. `agoge-data-v1` wird nur gelesen. Läuft mehrfach ohne Wirkung.
 - **Rechnen:** `isDueOn` (fällig = ab Start, nicht archiviert, bei Wochentagen nur an den gewählten Tagen). Nicht fällige Tage zeigt der Kalender als „nicht fällig“ bzw. „archiviert“, sie sind nicht antippbar; ein Haken an so einem Tag zählt nicht.
-- **Backup:** Format 2 (`agoge-backup-v2-…json`) mit Gewohnheitsliste. Backups im Format 1 werden beim Import migriert.
+- **Backup:** Format 2 mit Gewohnheitsliste. Backups im Format 1 werden beim Import migriert.
+- **Dateiname mit Uhrzeit** *(ergänzt 06.12.2026)*: `agoge-backup-v2-JJJJ-MM-TT-HHMM.json` (Gerätezeit), damit sich zwei Backups am selben Tag nicht überschreiben. Der Import prüft nur den Inhalt, nie den Namen; ältere Backups ohne Uhrzeit bleiben importierbar. Das Schutzmuster `agoge-backup-*.json` in `.gitignore` deckt beide Namensformen ab.
 - **Service Worker** (`agoge-v3`): fragt bei jeder Datei beim Server nach (`no-cache`), damit nach einem Update keine alten und neuen Dateien gemischt werden.
 
 **Entscheidungen vom 06.12.2026**

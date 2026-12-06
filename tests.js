@@ -390,8 +390,14 @@ const cases = [
     {}],
 
   // --- Backup: Export und Import (Etappe A1) ---
-  ['A-T9: Dateiname am 06.12.2026 → agoge-backup-v2-2026-12-06.json',
-    exportFileName('2026-12-06'), 'agoge-backup-v2-2026-12-06.json'],
+  ['A-T9: Dateiname am 06.12.2026 um 14:30 → agoge-backup-v2-2026-12-06-1430.json',
+    exportFileName(new Date(2026, 11, 6, 14, 30, 59)), 'agoge-backup-v2-2026-12-06-1430.json'],
+  ['A-T9: einstellige Stunde und Minute mit führender Null → …-0905.json',
+    exportFileName(new Date(2026, 11, 6, 9, 5, 0)), 'agoge-backup-v2-2026-12-06-0905.json'],
+  ['A-T9: zwei Backups am selben Tag → verschiedene Namen',
+    exportFileName(new Date(2026, 11, 6, 8, 0)) !== exportFileName(new Date(2026, 11, 6, 20, 15)), true],
+  ['A-T9: Name passt weiter zum Schutzmuster agoge-backup-*.json in .gitignore',
+    /^agoge-backup-.*\.json$/.test(exportFileName(new Date(2026, 11, 6, 14, 30))), true],
   ['Export: Kennung, Formatversion und Zeitpunkt stehen in der Datei',
     (({ app, formatVersion, exportedAt }) => ({ app, formatVersion, exportedAt }))(JSON.parse(BACKUP_TEXT)),
     { app: 'agoge', formatVersion: 2, exportedAt: '2026-12-13T20:15:00' }],

@@ -101,7 +101,7 @@ async function shareFile(text, name) {
 async function exportBackup() {
   hideImportConfirm();
   const now = new Date();
-  const name = exportFileName(dateKey(now));
+  const name = exportFileName(now);
   const text = buildExportText(data, now);
 
   const result = await shareFile(text, name);
