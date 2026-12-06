@@ -68,14 +68,16 @@ Eine eigene Web-App (PWA) ersetzt Habitify. Sie liegt mit eigenem Icon auf dem i
 | Deepstash (Lesen) | täglich | – |
 | Schach-Taktikaufgaben | täglich | – |
 | Morgensport-Routine | täglich | – (Übungs-Checkliste im Backlog) |
-| Vitamine & Tabletten (morgens) | täglich | – |
-| Zahnseide (morgens) | täglich | – |
+| Morgenroutine | täglich | – |
+| Körperpflege | täglich | – |
 | Krafttraining | 3× pro Woche, beliebige Tage | – (Auswahl im Backlog) |
 | Ausdauer | 2× pro Woche, beliebige Tage | Auswahl: Laufen · Radfahren · Schwimmen |
 
 **Speicherung:** im Browserspeicher des iPhones (localStorage), also nur auf diesem einen Gerät.
 
 **Was gespeichert wird:** nur die **Rohdaten**, also je Gewohnheit und Datum: erledigt ja/nein und bei Ausdauer die gewählte Option. Dazu `userId` und das Startdatum je Gewohnheit.
+
+**Namen in der Startliste** sind seit 06.12.2026 neutral formuliert, weil das Repository öffentlich ist. Gespeichert und gerechnet wird nur mit den Kennungen (`id`); die Namen auf dem Gerät stehen im Speicher und werden durch eine Änderung der Startliste nicht berührt.
 
 **Speicherschlüssel:** `agoge-data-v2` (die Daten, seit A2 mit Gewohnheitsliste), `agoge-data-v1` (Stand von Version 1, seit der Migration eingefroren, nur Sicherung), `agoge-before-import` (Stand vor dem letzten Import), `agoge-data-v2-defekt` (nur falls der Speicher je unlesbar wäre). Siehe Abschnitt 10.
 

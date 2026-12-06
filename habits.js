@@ -17,6 +17,10 @@
 //   startDate – ab diesem Tag zählt die Gewohnheit (Format JJJJ-MM-TT)
 //   options   – Auswahl: Erst mit einer Wahl ist die Gewohnheit erledigt (nur Ausdauer)
 //   archived  – Archivzeiträume (Pausen) { from, to }; to = null heißt "gerade archiviert"
+//
+// Namen sind bewusst neutral, weil das Repository öffentlich ist. Die echten Namen
+// stehen nur im Speicher auf dem Gerät und lassen sich in der App ändern (Umbenennen).
+// Ein Name hier wirkt nur bei leerem Speicher oder bei der einmaligen Migration.
 
 const START = '2026-12-05';
 
@@ -25,8 +29,8 @@ const DEFAULT_HABITS = [
   { id: 'deepstash',   name: 'Deepstash (Lesen)',              rhythm: 'daily', startDate: START },
   { id: 'schach',      name: 'Schach-Taktikaufgaben',          rhythm: 'daily', startDate: START },
   { id: 'morgensport', name: 'Morgensport-Routine',            rhythm: 'daily', startDate: START },
-  { id: 'vitamine',    name: 'Vitamine & Tabletten (morgens)', rhythm: 'daily', startDate: START },
-  { id: 'zahnseide',   name: 'Zahnseide (morgens)',            rhythm: 'daily', startDate: START },
+  { id: 'vitamine',    name: 'Morgenroutine',                  rhythm: 'daily', startDate: START },
+  { id: 'zahnseide',   name: 'Körperpflege',                   rhythm: 'daily', startDate: START },
   { id: 'kraft',       name: 'Krafttraining',                  rhythm: 'weekly', target: 3, startDate: START },
   { id: 'ausdauer',    name: 'Ausdauer',                       rhythm: 'weekly', target: 2, startDate: START,
     options: ['Laufen', 'Radfahren', 'Schwimmen'] },

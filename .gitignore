@@ -10,3 +10,8 @@
 # Private Daten (z. B. echte Backups vom iPhone). Das Repository ist öffentlich!
 private/
 agoge-backup-*.json
+# auch umbenannte Backups (z. B. "Backup.json", "mein-backup.json")
+*backup*.json
+*Backup*.json
+# Sollwerte aus echten Daten für Test A-T24, auch außerhalb von private/
+a-t24-*.json
