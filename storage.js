@@ -4,9 +4,9 @@
 // Gespeichert werden nur Rohdaten: welche Gewohnheit an welchem Tag erledigt ist.
 // Streaks werden später daraus berechnet und NICHT gespeichert.
 //
-// Format ab Etappe B (als JSON-Text, Schlüssel "agoge-data-v3"):
+// Format ab Etappe C (als JSON-Text, Schlüssel "agoge-data-v4"):
 // {
-//   "version": 3,
+//   "version": 4,
 //   "userId": "owner",
 //   "habits": [ { "id": "duolingo", "name": "Duolingo", "rhythm": "daily",
 //                 "startDate": "2026-12-05", "archived": [] }, … ],   ← Reihenfolge = Anzeige
@@ -15,24 +15,31 @@
 //   },
 //   "notes": {                                                         ← seit Etappe B
 //     "2026-12-05": { "duolingo": "nur 10 Minuten" }
-//   }
+//   },
+//   "avatar": { "figure": 1, "cloak": "rot", "outfit": null,            ← seit Etappe C
+//               "shieldSign": "lambda", "helmet": "standard" }
 // }
+//
+// "avatar" ist die einzige Avatar-Angabe, die gespeichert wird: die eigene Wahl.
+// Rang, Kampfserie und Abzeichen werden immer aus der Historie berechnet (rank.js).
 //
 // Notizen stehen absichtlich getrennt von den Haken: Wird ein Haken entfernt,
 // löscht toggleDone den ganzen Eintrag – die Notiz bleibt davon unberührt. Und die
 // Streak-Berechnung liest nur "entries", eine Notiz kann den Streak also nie ändern.
 //
-// Version 2 (Schlüssel "agoge-data-v2", Etappe A2) war genauso, nur ohne "notes".
+// Version 3 (Schlüssel "agoge-data-v3", Etappe B) war genauso, nur ohne "avatar".
+// Version 2 (Schlüssel "agoge-data-v2", Etappe A2) zusätzlich ohne "notes".
 // Version 1 (Schlüssel "agoge-data-v1") hatte nur userId und entries; die
-// Gewohnheiten standen fest im Code (habits.js). Beim ersten Start mit Version 2
-// werden die Daten einmalig übernommen (Migration). Alte Schlüssel werden dabei
+// Gewohnheiten standen fest im Code (habits.js). Beim ersten Start mit einer neuen
+// Version werden die Daten einmalig übernommen (Migration). Alte Schlüssel werden dabei
 // nur gelesen und bleiben als Sicherung unverändert stehen.
 
-const STORAGE_KEY = 'agoge-data-v3';
+const STORAGE_KEY = 'agoge-data-v4';
+const V3_KEY = 'agoge-data-v3';              // Version 3: nur lesen, nie schreiben
 const V2_KEY = 'agoge-data-v2';              // Version 2: nur lesen, nie schreiben
 const LEGACY_KEY = 'agoge-data-v1';          // Version 1: nur lesen, nie schreiben
-const BROKEN_KEY = 'agoge-data-v3-defekt';   // falls der Speicher je unlesbar wäre: aufbewahren
-const DATA_VERSION = 3;
+const BROKEN_KEY = 'agoge-data-v4-defekt';   // falls der Speicher je unlesbar wäre: aufbewahren
+const DATA_VERSION = 4;
 const MAX_NOTE_LENGTH = 200;                 // Zeichen pro Notiz
 
 // Macht aus einem Datum den Tagesschlüssel "JJJJ-MM-TT".
@@ -47,7 +54,7 @@ function dateKey(date) {
 
 // Leere Daten ohne Gewohnheiten (für Tests und als Grundgerüst)
 function emptyData() {
-  return { version: DATA_VERSION, userId: 'owner', habits: [], entries: {}, notes: {} };
+  return { version: DATA_VERSION, userId: 'owner', habits: [], entries: {}, notes: {}, avatar: cleanAvatar() };
 }
 
 // Unabhängige Kopie einer Gewohnheit, immer mit Archivliste
@@ -59,7 +66,8 @@ function copyHabit(habit) {
 
 // Anfangszustand, z. B. nach Neuinstallation: Startliste aus habits.js, keine Historie
 function defaultData(defaults = DEFAULT_HABITS) {
-  return { version: DATA_VERSION, userId: 'owner', habits: defaults.map(copyHabit), entries: {}, notes: {} };
+  return { version: DATA_VERSION, userId: 'owner', habits: defaults.map(copyHabit), entries: {}, notes: {},
+    avatar: cleanAvatar() };
 }
 
 // Migration: Daten aus Version 1 (nur Einträge) plus die frühere feste Liste
@@ -77,11 +85,24 @@ function migrateV1(oldData, defaults = DEFAULT_HABITS) {
 // dazu kommt ein leerer Notizbereich. Verändert die alten Daten nicht.
 function migrateV2(oldData) {
   return {
-    version: DATA_VERSION,
+    version: 3,
     userId: typeof oldData.userId === 'string' && oldData.userId ? oldData.userId : 'owner',
     habits: oldData.habits.map(copyHabit),
     entries: JSON.parse(JSON.stringify(oldData.entries)),
     notes: {},
+  };
+}
+
+// Migration: Daten aus Version 3 ergeben Version 4 – alles bleibt gleich,
+// dazu kommt die Standard-Avatar-Wahl. Verändert die alten Daten nicht.
+function migrateV3(oldData) {
+  return {
+    version: DATA_VERSION,
+    userId: typeof oldData.userId === 'string' && oldData.userId ? oldData.userId : 'owner',
+    habits: oldData.habits.map(copyHabit),
+    entries: JSON.parse(JSON.stringify(oldData.entries)),
+    notes: JSON.parse(JSON.stringify(oldData.notes)),
+    avatar: cleanAvatar(),
   };
 }
 
@@ -107,16 +128,19 @@ function isDataVersion(data, version) {
   if (!hasEntries(data) || data.version !== version) return false;
   if (version >= 2 && !Array.isArray(data.habits)) return false;
   if (version >= 3 && !isObjectMap(data.notes)) return false;
+  // Die Avatar-Wahl wird hier absichtlich nicht verlangt: Fehlt sie oder ist sie
+  // kaputt, gilt der Standard (loadData). Daran dürfen nie die Gewohnheitsdaten hängen.
   return true;
 }
 
 // Liest die Daten aus dem Speicher.
-//   1. Daten Version 3 vorhanden → nehmen.
-//   2. Sonst Daten Version 2 vorhanden → einmalig übernehmen (Migration).
-//   3. Sonst Daten Version 1 vorhanden → über Version 2 nach Version 3 übernehmen.
-//   4. Sonst → Startliste ohne Historie.
-// Das Ergebnis von 2–4 wird als Version 3 gespeichert. Alte Schlüssel bleiben unverändert.
-// Wäre der Speicher Version 3 je unlesbar, wird sein Inhalt unter BROKEN_KEY
+//   1. Daten Version 4 vorhanden → nehmen (die Avatar-Wahl wird dabei bereinigt).
+//   2. Sonst Daten Version 3 vorhanden → einmalig übernehmen (Migration).
+//   3. Sonst Daten Version 2 vorhanden → über Version 3 nach Version 4 übernehmen.
+//   4. Sonst Daten Version 1 vorhanden → über Version 2 und 3 nach Version 4.
+//   5. Sonst → Startliste ohne Historie.
+// Das Ergebnis von 2–5 wird als Version 4 gespeichert. Alte Schlüssel bleiben unverändert.
+// Wäre der Speicher Version 4 je unlesbar, wird sein Inhalt unter BROKEN_KEY
 // aufbewahrt, statt ihn stillschweigend zu überschreiben.
 // store: normalerweise localStorage; die Tests geben einen Ersatzspeicher hinein.
 function loadData(store = localStorage) {
@@ -125,13 +149,18 @@ function loadData(store = localStorage) {
     const text = store.getItem(STORAGE_KEY);
     if (text !== null) {
       const stored = parseOrNull(text);
-      if (isDataVersion(stored, DATA_VERSION)) return stored;
+      if (isDataVersion(stored, DATA_VERSION)) {
+        stored.avatar = cleanAvatar(stored.avatar);
+        return stored;
+      }
       store.setItem(BROKEN_KEY, text);
     }
+    const v3 = parseOrNull(store.getItem(V3_KEY));
     const v2 = parseOrNull(store.getItem(V2_KEY));
     const legacy = parseOrNull(store.getItem(LEGACY_KEY));
-    if (isDataVersion(v2, 2)) data = migrateV2(v2);
-    else if (hasEntries(legacy)) data = migrateV2(migrateV1(legacy));
+    if (isDataVersion(v3, 3)) data = migrateV3(v3);
+    else if (isDataVersion(v2, 2)) data = migrateV3(migrateV2(v2));
+    else if (hasEntries(legacy)) data = migrateV3(migrateV2(migrateV1(legacy)));
     else data = defaultData();
     store.setItem(STORAGE_KEY, JSON.stringify(data));
     return data;
@@ -234,4 +263,42 @@ function setNote(data, day, habitId, rawText) {
   if (!data.notes[day]) data.notes[day] = {};
   data.notes[day][habitId] = text;
   return { ok: true, note: text };
+}
+
+// ---------- Avatar-Wahl (Etappe C) ----------
+
+// Neue Avatar-Wahl übernehmen. Unbekannte Werte werden durch den Standard ersetzt
+// (cleanAvatar in rank.js). Ergebnis: die gespeicherte Wahl
+function setAvatar(data, choice) {
+  data.avatar = cleanAvatar({ ...cleanAvatar(data.avatar), ...choice });
+  return data.avatar;
+}
+
+// ---------- Anzeige-Zustand (Etappe C) ----------
+// Merkt sich nur, was die Oberfläche schon gezeigt hat: an welchem Tag der Hinweis
+// "Kampftag erfüllt" kam und welcher Rang zuletzt gemeldet wurde. Das sind keine
+// Gewohnheitsdaten: eigener Schlüssel, nicht im Backup. Geht er verloren, kommt
+// höchstens ein Hinweis einmal zu viel.
+const UI_KEY = 'agoge-ui';
+
+function loadUiState(store = localStorage) {
+  let stored = null;
+  try {
+    stored = parseOrNull(store.getItem(UI_KEY));
+  } catch (error) {
+    stored = null;
+  }
+  const source = isObjectMap(stored) ? stored : {};
+  return {
+    celebratedDay: typeof source.celebratedDay === 'string' ? source.celebratedDay : null,
+    seenRank: typeof source.seenRank === 'string' ? source.seenRank : null,
+  };
+}
+
+function saveUiState(state, store = localStorage) {
+  try {
+    store.setItem(UI_KEY, JSON.stringify(state));
+  } catch (error) {
+    console.error('Anzeige-Zustand konnte nicht gespeichert werden:', error);
+  }
 }

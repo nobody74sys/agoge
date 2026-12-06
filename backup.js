@@ -8,21 +8,25 @@
 // Aufbau einer Backup-Datei:
 // {
 //   "app": "agoge",               ← Kennung: Datei stammt aus Agoge
-//   "formatVersion": 3,           ← Aufbau der Datei (steigt, wenn sich das Format ändert)
+//   "formatVersion": 4,           ← Aufbau der Datei (steigt, wenn sich das Format ändert)
 //   "exportedAt": "2026-12-06T20:15:00",
-//   "data": { "version": 3, "userId": "owner", "habits": [ … ], "entries": { … }, "notes": { … } }
+//   "data": { "version": 4, "userId": "owner", "habits": [ … ], "entries": { … }, "notes": { … },
+//             "avatar": { … } }
 // }                                 ↑ genau der Speicherinhalt
 //
 // Ältere Backups bleiben importierbar und werden dabei wie beim App-Update migriert:
 //   Format 1 (Etappe A1): ohne Gewohnheitsliste und ohne Notizen
 //   Format 2 (Etappe A2): mit Gewohnheitsliste, ohne Notizen
+//   Format 3 (Etappe B):  mit Notizen, ohne Avatar-Wahl
+// Fehlt die Avatar-Wahl oder enthält sie Unbekanntes, gilt der Standard. Eine
+// Skin-Angabe darf nie verhindern, dass echte Daten zurückkommen.
 
 const BACKUP_APP_ID = 'agoge';
-const BACKUP_FORMAT_VERSION = 3;
+const BACKUP_FORMAT_VERSION = 4;
 const BACKUP_MAX_BYTES = 5 * 1024 * 1024; // 5 MB, echte Backups sind viel kleiner
 const DAY_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
-// Dateiname mit Datum und Uhrzeit (Gerätezeit), z. B. "agoge-backup-v3-2026-12-06-1430.json".
+// Dateiname mit Datum und Uhrzeit (Gerätezeit), z. B. "agoge-backup-v4-2026-12-06-1430.json".
 // Die Uhrzeit sorgt dafür, dass sich zwei Backups vom selben Tag nicht überschreiben.
 // Für den Import spielt der Name keine Rolle: Geprüft wird nur der Inhalt. Deshalb
 // bleiben auch ältere Backups ohne Uhrzeit (z. B. "agoge-backup-v1-2026-12-06.json") importierbar.
@@ -172,7 +176,7 @@ function parseImport(text, defaults = DEFAULT_HABITS) {
   }
 
   // Formatversion der Datei = Version des Datenteils:
-  // 1 (ohne Gewohnheiten), 2 (mit Gewohnheiten), 3 (zusätzlich Notizen)
+  // 1 (ohne Gewohnheiten), 2 (mit Gewohnheiten), 3 (zusätzlich Notizen), 4 (zusätzlich Avatar-Wahl)
   const source = backup.data;
   const dataVersion = backup.formatVersion;
   if (!isPlainObject(source) || source.version !== dataVersion || !isPlainObject(source.entries)
@@ -239,9 +243,10 @@ function parseImport(text, defaults = DEFAULT_HABITS) {
 
   const userId = typeof source.userId === 'string' && source.userId ? source.userId : 'owner';
   let data;
-  if (dataVersion === 1) data = migrateV2(migrateV1({ userId, entries }, defaults));
-  else if (dataVersion === 2) data = migrateV2({ userId, habits, entries });
-  else data = { version: DATA_VERSION, userId, habits, entries, notes };
+  if (dataVersion === 1) data = migrateV3(migrateV2(migrateV1({ userId, entries }, defaults)));
+  else if (dataVersion === 2) data = migrateV3(migrateV2({ userId, habits, entries }));
+  else if (dataVersion === 3) data = migrateV3({ userId, habits, entries, notes });
+  else data = { version: DATA_VERSION, userId, habits, entries, notes, avatar: cleanAvatar(source.avatar) };
   const exportedAt = typeof backup.exportedAt === 'string' ? backup.exportedAt : null;
   return { ok: true, data, summary: backupSummary(data), exportedAt,
     migrated: dataVersion < BACKUP_FORMAT_VERSION };

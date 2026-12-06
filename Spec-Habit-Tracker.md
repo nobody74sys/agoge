@@ -1,6 +1,6 @@
 # Spec: Eigener Gewohnheiten-Tracker (Ersatz für Habitify)
 
-Stand: 06.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10) · Etappe B gebaut (Notizen, 12-Monats-Übersicht, siehe Abschnitt 11) · Etappe C in Arbeit (Avatar und Ränge, siehe Abschnitt 12; C1 Rechenlogik gebaut)
+Stand: 06.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10) · Etappe B gebaut (Notizen, 12-Monats-Übersicht, siehe Abschnitt 11) · Etappe C in Arbeit (Avatar und Ränge, siehe Abschnitt 12; C1 Rechenlogik und C2 Speicher v4 gebaut)
 Name: *Agoge* (entschieden 06.12.2026, siehe Abschnitt 9)
 
 ---
@@ -79,7 +79,7 @@ Eine eigene Web-App (PWA) ersetzt Habitify. Sie liegt mit eigenem Icon auf dem i
 
 **Namen in der Startliste** sind seit 06.12.2026 neutral formuliert, weil das Repository öffentlich ist. Gespeichert und gerechnet wird nur mit den Kennungen (`id`); die Namen auf dem Gerät stehen im Speicher und werden durch eine Änderung der Startliste nicht berührt.
 
-**Speicherschlüssel:** `agoge-data-v3` (die Daten, seit Etappe B mit Notizen), `agoge-data-v2` (Stand nach A2, seit der Migration zu v3 eingefroren, nur Sicherung), `agoge-data-v1` (Stand von Version 1, eingefroren, nur Sicherung), `agoge-before-import` (Stand vor dem letzten Import), `agoge-data-v3-defekt` (nur falls der Speicher je unlesbar wäre; vor Etappe B hieß er `agoge-data-v2-defekt`). Siehe Abschnitte 10 und 11.
+**Speicherschlüssel:** `agoge-data-v4` (die Daten, seit Etappe C mit Avatar-Wahl), `agoge-data-v3` (Stand nach Etappe B, seit der Migration zu v4 eingefroren, nur Sicherung), `agoge-data-v2` (Stand nach A2, seit der Migration zu v3 eingefroren, nur Sicherung), `agoge-data-v1` (Stand von Version 1, eingefroren, nur Sicherung), `agoge-before-import` (Stand vor dem letzten Import), `agoge-data-v4-defekt` (nur falls der Speicher je unlesbar wäre; vorher `agoge-data-v3-defekt` bzw. `agoge-data-v2-defekt`), `agoge-ui` (seit Etappe C: nur Anzeige-Zustand, kein Backup). Siehe Abschnitte 10 bis 12.
 
 **Was nicht gespeichert wird:** Streaks und Joker. Sie werden bei jedem Öffnen und nach jeder Änderung **aus der Historie neu berechnet**. Nur so bleiben sie richtig, wenn vergangene Tage nachträglich geändert werden. Das ist wie eine Excel-Formel statt eines fest eingetragenen Werts.
 
@@ -300,10 +300,19 @@ Wichtigste Regel wie in Etappe A und B: **Die echten Daten auf dem iPhone dürfe
 12. Schwellen unverändert.
 
 ### C1: Rechenlogik *(gebaut 06.12.2026)*
-- `rank.js`: `calculateBattleDays`, `rankIndexFor`, `rankProgress`, `ranksWithStatus`, `unlockHint`, `calculateBadges`, `calculateProgress`, `cleanAvatar`, `resolveAvatar`. Reine Funktionen, noch nicht in der App eingebunden (deshalb kein neuer Service-Worker-Stand).
+- `rank.js`: `calculateBattleDays`, `rankIndexFor`, `rankProgress`, `ranksWithStatus`, `unlockHint`, `calculateBadges`, `calculateProgress`, `cleanAvatar`, `resolveAvatar`. Reine Funktionen, in C1 noch nicht in der App eingebunden.
+
+### C2: Speicherformat v4 und Backup-Format 4 *(gebaut 06.12.2026)*
+- **Speicherformat v4** unter `agoge-data-v4`: `{ version: 4, userId, habits, entries, notes, avatar }` mit `avatar = { figure, cloak, outfit, shieldSign, helmet }` (Standard: Figur 1, Rot, `outfit: null` = immer höchster Rang, Λ, Standardhelm).
+- **Migration:** beim ersten Start ohne `agoge-data-v4` wird `agoge-data-v3` übernommen (alles gleich, Standard-Skin). Gibt es nur v2 oder v1, geht es über die Zwischenstufen weiter. Alte Schlüssel werden nur gelesen. Läuft mehrfach ohne Wirkung.
+- **Fehlertoleranz beim Skin:** Fehlt die Avatar-Wahl im Speicher oder ist sie kaputt, gilt der Standard; die Daten werden deshalb nie als defekt behandelt.
+- **Backup Format 4** (Datei `agoge-backup-v4-JJJJ-MM-TT-HHMM.json`) mit Avatar-Wahl. Formate 1–3 bleiben importierbar (Standard-Skin, Notizen aus Format 3 ohne Verlust). Unbekannte Skin-Werte werden durch den Standard ersetzt, statt die Datei abzulehnen. Format 5 oder höher: „neuer als diese App“.
+- **Anzeige-Zustand** `agoge-ui`: `{ celebratedDay, seenRank }` für den Vollbild-Hinweis und die Rang-Meldung (ab C4). Eigener Schlüssel, nicht im Backup, vom Import unberührt.
+- `rank.js` wird jetzt von der App geladen (der Speicher nutzt `cleanAvatar`). Service Worker `agoge-v8`.
+- **Geprüft im Browser:** Speicher v3 mit Testdaten → v4 identisch plus Standard-Skin, `agoge-data-v3` unverändert, Streak unverändert, keine Fehlermeldungen, Exportname `agoge-backup-v4-…`.
 
 ### Testfälle Etappe C
-Stichtage ab Mo 07.12.2026. A, B, C = tägliche Gewohnheiten mit Start 07.12. Stand C1: 221 von 221 grün (mit A-T24/B-T17 aus `private/`).
+Stichtage ab Mo 07.12.2026. A, B, C = tägliche Gewohnheiten mit Start 07.12. Stand C2: 245 von 245 grün (mit A-T24/B-T17/C-T23 aus `private/`). In älteren Tests wurden nur Erwartungen angepasst, die die Formatversion nennen (Version 4, Dateiname v4, „zu neu“ ab Format 5).
 
 | # | Situation | Erwartet | Prüfung |
 |---|---|---|---|
@@ -312,7 +321,7 @@ Stichtage ab Mo 07.12.2026. A, B, C = tägliche Gewohnheiten mit Start 07.12. St
 | C-T3 | A seit 02.11., B seit 22.11., bis 02.12. erledigt (Bestwert 31); Korrektur: B am 22.11. entfernt | Bestwert 20, Aspidophoros; Hoplit-Wahl zeigt Aspidophoros, Wahl bleibt gespeichert | automatisch ✓ |
 | C-T4 | T4a (Rettung gelungen) / T4b (gescheitert) / T3 (läuft noch) | Abzeichen / keins / keins | automatisch ✓ |
 | C-T5 | Leerer Speicher; keine Gewohnheiten | Pais, Figur 1, Rot; Serie 0 | automatisch ✓ |
-| C-T6 | Avatar-Wahl nach Export und Import; Backup v1–v3 | gleich; Standard | ab C2 |
+| C-T6 | Avatar-Wahl nach Export und Import; Backup v1–v3 | gleich; Standard (Format 3: Notizen ohne Verlust) | automatisch ✓ |
 | C-T7 | Bestwert 20 | Pais–Aspidophoros frei, ab Hoplit „ab 30 Kampftagen“ | automatisch ✓, Browser ab C5 |
 | C-T8 | A verpasst Mi 09. und Mi 16. (Joker-Tage) und Do 17. (kein Joker mehr), B und C alles erledigt, Stand Fr 18. morgens | Serie 0, Bestwert 10; B, C Streak 11; 16. Kampftag, 17. Bruch, 18. offen | automatisch ✓ |
 | C-T9 | A verpasst nur Do 17. (Joker) | Serie 11 | automatisch ✓ |
@@ -328,9 +337,9 @@ Stichtage ab Mo 07.12.2026. A, B, C = tägliche Gewohnheiten mit Start 07.12. St
 | C-T19 | 30 Tage in Folge / 29 + Joker-Tag | Eisenbarren / keiner | automatisch ✓ |
 | C-T20 | 4 Wochen Kraft 3/3 + Ausdauer 2/2 / Woche 4 Ausdauer 1/2 / Archivwoche dazwischen | Gymnasion / keins / Gymnasion | automatisch ✓ |
 | C-T21 | Bestwert 299 / 300 | kein Abzeichen, Standardhelm / „Die 300“, Sonderhelm | automatisch ✓ |
-| C-T22 | Erster Start mit Speicher v3 | v4, gleiche Daten, Standard-Avatar, v3 unverändert | ab C2 |
-| C-T23 | Echtes Backup aus `private/` nach v4 | gleiche Werte wie A-T24/B-T17 | ab C2 |
-| C-T24 | Unbekannte Avatar-Werte / Backup Format 5 | Standard / „neuer als diese App“ | `cleanAvatar` ✓, Rest ab C2 |
+| C-T22 | Erster Start mit Speicher v3 | v4, gleiche Daten, Standard-Avatar, v3 unverändert, zweiter Start ändert nichts | automatisch ✓ + Browser |
+| C-T23 | Echtes Backup aus `private/` nach v4 | gleiche Werte wie A-T24/B-T17 | automatisch ✓ (nur lokal) |
+| C-T24 | Unbekannte, fehlende oder teilweise gültige Avatar-Werte / Backup Format 5 | Standard (gültige Teile bleiben) / „neuer als diese App“ | automatisch ✓ |
 | C-T25 | Letzte Gewohnheit abhaken; zurücknehmen und neu setzen; neu laden; nächster Tag | Vollbild einmal; nicht erneut; nicht erneut; wieder möglich | ab C4 |
 | C-T26 | Tag ohne fällige Gewohnheit | kein „Noch … offen“, kein Vollbild | ab C4 |
 | C-T27 | Neuer Rang / nach Import | Meldung einmal / keine Meldung | ab C4 |

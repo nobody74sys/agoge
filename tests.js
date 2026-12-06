@@ -89,7 +89,7 @@ function mergeEntries(...lists) {
 // Ausdauer am Mi 09.12. mit „Laufen“
 const BACKUP_HABITS = [DUO, KRAFT, AUSDAUER];
 const BACKUP_DATA = {
-  version: 3,
+  version: 4,
   userId: 'owner',
   habits: BACKUP_HABITS.map(copyHabit),
   entries: mergeEntries(
@@ -98,6 +98,7 @@ const BACKUP_DATA = {
     { '2026-12-09': { ausdauer: { done: true, option: 'Laufen' } } },
   ),
   notes: {},
+  avatar: { ...DEFAULT_AVATAR },
 };
 const BACKUP_TODAY = '2026-12-13';
 const BACKUP_NOW = new Date(2026, 11, 13, 20, 15, 0); // So 13.12.2026, 20:15 Uhr
@@ -153,7 +154,7 @@ const BEFORE_A2 = { habits: DEFAULT_HABITS, entries: V1_DATA.entries };
 
 // Kleine Testdaten mit eigenen Gewohnheiten
 function dataOf(habits, entries, notes = {}) {
-  return { version: 3, userId: 'owner', habits: habits.map(copyHabit), entries, notes };
+  return { version: 4, userId: 'owner', habits: habits.map(copyHabit), entries, notes, avatar: { ...DEFAULT_AVATAR } };
 }
 
 const MED_NOW = new Date(2026, 11, 13, 9, 0, 0);
@@ -163,7 +164,11 @@ const withArchive = (habit, archived) => ({ ...habit, archived });
 // Wochentage Mo, Mi, Fr ab Mo 07.12.
 const MWF = { id: 'sport', name: 'Sport', rhythm: 'weekdays', days: [1, 3, 5], startDate: '2026-12-07' };
 
-const OLD_STORE_TEXT = JSON.stringify({ version: 3, userId: 'owner', habits: [copyHabit(DUO)], entries: done(MO_FR), notes: {} });
+const OLD_STORE_TEXT = JSON.stringify({ version: 4, userId: 'owner', habits: [copyHabit(DUO)], entries: done(MO_FR), notes: {},
+  avatar: { ...DEFAULT_AVATAR } });
+// Speicherinhalt im Format 3 (Stand nach Etappe B), mit Notiz
+const V3_STORE_TEXT = JSON.stringify({ version: 3, userId: 'owner', habits: [copyHabit(DUO)], entries: done(MO_FR),
+  notes: { '2026-12-08': { duolingo: 'gut gelaufen' } } });
 // Speicherinhalt im Format 2 (Stand nach Etappe A2)
 const V2_STORE_TEXT = JSON.stringify({ version: 2, userId: 'owner', habits: [copyHabit(DUO)], entries: done(MO_FR) });
 
@@ -194,10 +199,11 @@ const BAD_FILES = [
   ['Eintrag ohne done', dataWith({ '2026-12-07': { duolingo: {} } })],
   ['Option ist eine Zahl', dataWith({ '2026-12-09': { ausdauer: { done: true, option: 5 } } })],
   ['leere Gewohnheits-Kennung', dataWith({ '2026-12-07': { '': { done: true } } })],
-  ['Format 3 ohne Gewohnheitsliste', backupWith({ data: { version: 3, userId: 'owner', entries: {}, notes: {} } })],
-  ['Format 3 mit Datenteil Version 1', backupWith({ data: { version: 1, userId: 'owner', entries: {} } })],
-  ['Format 3 ohne Notizen', backupWith({ data: { ...BACKUP_DATA, notes: undefined } })],
-  ['Format 3 mit Notizen als Liste', backupWith({ data: { ...BACKUP_DATA, notes: [] } })],
+  ['Format 4 ohne Gewohnheitsliste', backupWith({ data: { version: 4, userId: 'owner', entries: {}, notes: {} } })],
+  ['Format 4 mit Datenteil Version 3', backupWith({ data: { ...BACKUP_DATA, version: 3 } })],
+  ['Format 4 mit Datenteil Version 1', backupWith({ data: { version: 1, userId: 'owner', entries: {} } })],
+  ['Format 4 ohne Notizen', backupWith({ data: { ...BACKUP_DATA, notes: undefined } })],
+  ['Format 4 mit Notizen als Liste', backupWith({ data: { ...BACKUP_DATA, notes: [] } })],
   ['Gewohnheit ohne Kennung', habitsWith([{ ...DUO, id: '' }])],
   ['Gewohnheit doppelt', habitsWith([DUO, DUO])],
   ['Name leer', habitsWith([{ ...DUO, name: '  ' }])],
@@ -466,17 +472,17 @@ const cases = [
     {}],
 
   // --- Backup: Export und Import (Etappe A1) ---
-  ['A-T9: Dateiname am 06.12.2026 um 14:30 → agoge-backup-v3-2026-12-06-1430.json (seit Etappe B: v3)',
-    exportFileName(new Date(2026, 11, 6, 14, 30, 59)), 'agoge-backup-v3-2026-12-06-1430.json'],
+  ['A-T9: Dateiname am 06.12.2026 um 14:30 → agoge-backup-v4-2026-12-06-1430.json (seit Etappe C: v4)',
+    exportFileName(new Date(2026, 11, 6, 14, 30, 59)), 'agoge-backup-v4-2026-12-06-1430.json'],
   ['A-T9: einstellige Stunde und Minute mit führender Null → …-0905.json',
-    exportFileName(new Date(2026, 11, 6, 9, 5, 0)), 'agoge-backup-v3-2026-12-06-0905.json'],
+    exportFileName(new Date(2026, 11, 6, 9, 5, 0)), 'agoge-backup-v4-2026-12-06-0905.json'],
   ['A-T9: zwei Backups am selben Tag → verschiedene Namen',
     exportFileName(new Date(2026, 11, 6, 8, 0)) !== exportFileName(new Date(2026, 11, 6, 20, 15)), true],
   ['A-T9: Name passt weiter zum Schutzmuster agoge-backup-*.json in .gitignore',
     /^agoge-backup-.*\.json$/.test(exportFileName(new Date(2026, 11, 6, 14, 30))), true],
   ['Export: Kennung, Formatversion und Zeitpunkt stehen in der Datei',
     (({ app, formatVersion, exportedAt }) => ({ app, formatVersion, exportedAt }))(JSON.parse(BACKUP_TEXT)),
-    { app: 'agoge', formatVersion: 3, exportedAt: '2026-12-13T20:15:00' }],
+    { app: 'agoge', formatVersion: 4, exportedAt: '2026-12-13T20:15:00' }],
   ['Export: Datenteil ist genau der Speicherinhalt',
     JSON.parse(BACKUP_TEXT).data, BACKUP_DATA],
   ['Export verändert die Daten nicht',
@@ -544,9 +550,9 @@ const cases = [
     fingerprint(startWithV1().loaded).find((f) => f.id === 'kraft').result, weekly(1, 3, 3)],
   ['A-T4: alter Schlüssel ist Zeichen für Zeichen unverändert',
     startWithV1().store.items[LEGACY_KEY] === V1_STORE_TEXT, true],
-  ['A-T4: neuer Schlüssel enthält Version 3 mit den 8 Gewohnheiten (seit Etappe B: Version 3)',
+  ['A-T4: neuer Schlüssel enthält Version 4 mit den 8 Gewohnheiten (seit Etappe C: Version 4)',
     (({ version, habits }) => [version, habits.map((h) => h.id)])(JSON.parse(startWithV1().store.items[STORAGE_KEY])),
-    [3, DEFAULT_HABITS.map((h) => h.id)]],
+    [4, DEFAULT_HABITS.map((h) => h.id)]],
   ['A-T4: Einträge (auch Ausdauer „Laufen“) unverändert übernommen',
     startWithV1().loaded.entries, V1_DATA.entries],
   ['A-T15: Migration zweimal → gleiches Ergebnis, Speicher unverändert',
@@ -557,7 +563,7 @@ const cases = [
       return [JSON.stringify(second) === JSON.stringify(loaded), store.items[STORAGE_KEY] === textAfterFirst,
         store.items[LEGACY_KEY] === V1_STORE_TEXT];
     })(), [true, true, true]],
-  ['A-T15: Daten v3 vorhanden → v1 wird nicht erneut übernommen',
+  ['A-T15: Daten v4 vorhanden → v1 wird nicht erneut übernommen',
     (() => {
       const store = fakeStore({ [LEGACY_KEY]: V1_STORE_TEXT, [STORAGE_KEY]: OLD_STORE_TEXT });
       return loadData(store).entries;
@@ -568,7 +574,7 @@ const cases = [
       const loaded = loadData(store);
       return [ids(loaded), loaded.entries, store.getItem(LEGACY_KEY)];
     })(), [DEFAULT_HABITS.map((h) => h.id), {}, null]],
-  ['Speicher v3 unlesbar → Inhalt aufbewahrt, Daten aus v1 übernommen',
+  ['Speicher v4 unlesbar → Inhalt aufbewahrt, Daten aus v1 übernommen',
     (() => {
       const store = fakeStore({ [STORAGE_KEY]: 'kaputt{', [LEGACY_KEY]: V1_STORE_TEXT });
       const loaded = loadData(store);
@@ -736,7 +742,7 @@ const cases = [
   // --- Backup aus A1 nach A2 importieren (A-T22) ---
   ['A-T22: Backup im Format 1 → angenommen und migriert',
     (({ ok, migrated, data }) => [ok, migrated, data.version, ids(data)])(parseImport(V1_BACKUP_TEXT)),
-    [true, true, 3, DEFAULT_HABITS.map((h) => h.id)]],
+    [true, true, 4, DEFAULT_HABITS.map((h) => h.id)]],
   ['A-T22: … gleiche Streaks, Joker und Kalendertage wie vor A2',
     fingerprint(parseImport(V1_BACKUP_TEXT).data), fingerprint(BEFORE_A2)],
   ['A-T22: … Vorschau 8 Gewohnheiten, 9 Einträge',
@@ -796,16 +802,16 @@ const cases = [
   ['B-T2: Vorschau zeigt 3 Notizen',
     parseImport(NOTES_TEXT).summary.notes, 3],
 
-  ['B-T3: Backup im Format 2 (Etappe A) → angenommen, als Version 3 übernommen',
-    (({ ok, migrated, data }) => [ok, migrated, data.version])(parseImport(V2_BACKUP_TEXT)), [true, true, 3]],
+  ['B-T3: Backup im Format 2 (Etappe A) → angenommen, als Version 4 übernommen (seit Etappe C)',
+    (({ ok, migrated, data }) => [ok, migrated, data.version])(parseImport(V2_BACKUP_TEXT)), [true, true, 4]],
   ['B-T3: … Gewohnheiten und Einträge ohne Verlust, keine Notizen',
     parseImport(V2_BACKUP_TEXT).data, BACKUP_DATA],
   ['B-T3: … gleiche Streaks, Joker und Kalendertage',
     fingerprint(parseImport(V2_BACKUP_TEXT).data), fingerprint(BACKUP_DATA)],
 
-  ['B-T6: App-Start mit Speicher v2 → Version 3, gleiche Daten, leere Notizen',
+  ['B-T6: App-Start mit Speicher v2 → Version 4 (seit Etappe C), gleiche Daten, leere Notizen',
     loadData(fakeStore({ [V2_KEY]: V2_STORE_TEXT })),
-    { version: 3, userId: 'owner', habits: [copyHabit(DUO)], entries: done(MO_FR), notes: {} }],
+    { version: 4, userId: 'owner', habits: [copyHabit(DUO)], entries: done(MO_FR), notes: {}, avatar: DEFAULT_AVATAR }],
   ['B-T6: … alter Schlüssel v2 Zeichen für Zeichen unverändert, zweiter Start ändert nichts',
     (() => {
       const store = fakeStore({ [V2_KEY]: V2_STORE_TEXT, [LEGACY_KEY]: V1_STORE_TEXT });
@@ -817,8 +823,8 @@ const cases = [
     })(), [true, true, true, done(MO_FR)]],
   ['B-T6: v2 hat Vorrang vor v1 (v1 wird nicht noch einmal übernommen)',
     loadData(fakeStore({ [V2_KEY]: V2_STORE_TEXT, [LEGACY_KEY]: V1_STORE_TEXT })).habits.map((h) => h.id), ['duolingo']],
-  ['B-T6: nur v1 vorhanden → direkt Version 3 mit leeren Notizen',
-    (({ version, notes }) => [version, notes])(startWithV1().loaded), [3, {}]],
+  ['B-T6: nur v1 vorhanden → direkt Version 4 mit leeren Notizen',
+    (({ version, notes }) => [version, notes])(startWithV1().loaded), [4, {}]],
 
   ['B-T7: Notiz an erledigtem Tag, dann Haken entfernen → Notiz bleibt',
     (() => {
@@ -881,10 +887,10 @@ const cases = [
       return newHabitId(data, MED_NOW) !== `h-${MED_NOW.getTime().toString(36)}`;
     })(), true],
 
-  ['B-T14: Backup im Format 1 → keine Notizen, Version 3',
-    (({ version, notes }) => [version, notes])(parseImport(V1_BACKUP_TEXT).data), [3, {}]],
-  ['B-T15: Backup mit Formatversion 4 → „neuer als diese App“',
-    parseImport(backupWith({ formatVersion: 4 })).error.includes('neuer als diese App'), true],
+  ['B-T14: Backup im Format 1 → keine Notizen, Version 4',
+    (({ version, notes }) => [version, notes])(parseImport(V1_BACKUP_TEXT).data), [4, {}]],
+  ['B-T15/C-T24: Backup mit Formatversion 5 → „neuer als diese App“ (seit Etappe C: 5 statt 4)',
+    parseImport(backupWith({ formatVersion: 5 })).error.includes('neuer als diese App'), true],
 
   // --- 12-Monats-Übersicht (Etappe B) ---
   ['B-T4: T2-Daten (Mi 09.12. verpasst) → in der Übersicht Joker-Tag',
@@ -1142,6 +1148,101 @@ const rankCases = [
 
 for (const [name, actual, expected] of rankCases) showCase(name, actual, expected);
 
+// ---------- Etappe C2: Speicher v4, Backup-Format 4, Anzeige-Zustand ----------
+const MY_AVATAR = { figure: 2, cloak: 'purpur', outfit: 'doryphoros', shieldSign: 'keule', helmet: 'standard' };
+const AVATAR_DATA = { ...BACKUP_DATA, avatar: MY_AVATAR };
+const AVATAR_TEXT = buildExportText(AVATAR_DATA, BACKUP_NOW);
+const V3_BACKUP_TEXT = JSON.stringify({
+  app: 'agoge', formatVersion: 3, exportedAt: '2026-12-06T16:00:00',
+  data: { version: 3, userId: 'owner', habits: BACKUP_DATA.habits, entries: BACKUP_DATA.entries, notes: NOTES },
+});
+const avatarBackup = (avatar) => backupWith({ data: { ...BACKUP_DATA, avatar } });
+const V3_STORE = JSON.parse(V3_STORE_TEXT);
+
+const storageCases = [
+  ['C-T6: gewählter Skin ist nach Export und Import wieder da',
+    importIntoEmptyApp(AVATAR_TEXT).loaded.avatar, MY_AVATAR],
+  ['C-T6: … Streaks, Joker und Kalendertage unverändert',
+    fingerprint(importIntoEmptyApp(AVATAR_TEXT).loaded), fingerprint(BACKUP_DATA)],
+  ['C-T6: Backup Format 3 (mit Notizen) → Standard-Skin, Notizen ohne Verlust',
+    (({ ok, migrated, data }) => [ok, migrated, data.version, data.avatar, data.notes])(parseImport(V3_BACKUP_TEXT)),
+    [true, true, 4, DEFAULT_AVATAR, NOTES]],
+  ['C-T6: Backup Format 3 → gleiche Streaks, Joker und Kalendertage',
+    fingerprint(parseImport(V3_BACKUP_TEXT).data), fingerprint(BACKUP_DATA)],
+  ['C-T6: Backup Format 2 und 1 → Standard-Skin',
+    [parseImport(V2_BACKUP_TEXT).data.avatar, parseImport(V1_BACKUP_TEXT).data.avatar], [DEFAULT_AVATAR, DEFAULT_AVATAR]],
+
+  ['C-T22: App-Start mit Speicher v3 → Version 4, gleiche Daten und Notizen, Standard-Skin',
+    loadData(fakeStore({ [V3_KEY]: V3_STORE_TEXT })),
+    { ...V3_STORE, version: 4, avatar: DEFAULT_AVATAR }],
+  ['C-T22: … gleiche Streaks, Joker und Kalendertage',
+    fingerprint(loadData(fakeStore({ [V3_KEY]: V3_STORE_TEXT }))), fingerprint(V3_STORE)],
+  ['C-T22: … v3 Zeichen für Zeichen unverändert, v4 geschrieben, zweiter Start ändert nichts',
+    (() => {
+      const store = fakeStore({ [V3_KEY]: V3_STORE_TEXT, [V2_KEY]: V2_STORE_TEXT, [LEGACY_KEY]: V1_STORE_TEXT });
+      const first = loadData(store);
+      const textAfterFirst = store.items[STORAGE_KEY];
+      const second = loadData(store);
+      return [store.items[V3_KEY] === V3_STORE_TEXT, store.items[V2_KEY] === V2_STORE_TEXT,
+        store.items[LEGACY_KEY] === V1_STORE_TEXT, JSON.parse(textAfterFirst).version,
+        store.items[STORAGE_KEY] === textAfterFirst, JSON.stringify(first) === JSON.stringify(second)];
+    })(), [true, true, true, 4, true, true]],
+  ['C-T22: v3 hat Vorrang vor v2 und v1 (Notiz aus v3 ist da)',
+    loadData(fakeStore({ [V3_KEY]: V3_STORE_TEXT, [V2_KEY]: V2_STORE_TEXT, [LEGACY_KEY]: V1_STORE_TEXT })).notes,
+    V3_STORE.notes],
+  ['C-T22: v4 vorhanden → v3 wird nicht erneut übernommen, Skin bleibt',
+    loadData(fakeStore({ [STORAGE_KEY]: JSON.stringify(AVATAR_DATA), [V3_KEY]: V3_STORE_TEXT })).avatar, MY_AVATAR],
+  ['C-T22: kein Speicher v3 und v2, nur v1 → Version 4 mit Standard-Skin',
+    (({ version, avatar }) => [version, avatar])(startWithV1().loaded), [4, DEFAULT_AVATAR]],
+
+  ['C-T24: Backup Format 4 mit unbekannten Skin-Werten → angenommen, Standard-Skin, Daten unverändert',
+    (({ ok, data }) => [ok, data.avatar, fingerprint(data)])(parseImport(avatarBackup({ figure: 7, cloak: 'grün', outfit: 'koenig' }))),
+    [true, DEFAULT_AVATAR, fingerprint(BACKUP_DATA)]],
+  ['C-T24: Backup Format 4 ohne Skin bzw. Skin als Liste → Standard-Skin',
+    [parseImport(avatarBackup(undefined)).data.avatar, parseImport(avatarBackup([1, 2])).data.avatar],
+    [DEFAULT_AVATAR, DEFAULT_AVATAR]],
+  ['C-T24: nur ein Teil gültig (Figur 3) → Figur 3, Rest Standard',
+    parseImport(avatarBackup({ figure: 3, cloak: 'blau' })).data.avatar, { ...DEFAULT_AVATAR, figure: 3 }],
+  ['C2: Speicher v4 mit kaputtem oder fehlendem Skin → Daten bleiben, Standard-Skin, nichts als defekt abgelegt',
+    (() => {
+      const broken = fakeStore({ [STORAGE_KEY]: JSON.stringify({ ...AVATAR_DATA, avatar: { figure: 9 } }) });
+      const missing = fakeStore({ [STORAGE_KEY]: JSON.stringify({ ...AVATAR_DATA, avatar: undefined }) });
+      const a = loadData(broken);
+      const b = loadData(missing);
+      return [a.avatar, b.avatar, a.entries === undefined ? null : Object.keys(a.entries).length,
+        broken.getItem(BROKEN_KEY), missing.getItem(BROKEN_KEY)];
+    })(), [DEFAULT_AVATAR, DEFAULT_AVATAR, Object.keys(BACKUP_DATA.entries).length, null, null]],
+  ['C2: Skin ändern behält die übrigen Werte, Unbekanntes wird Standard',
+    (() => {
+      const data = dataOf([DUO], {});
+      setAvatar(data, { figure: 3 });
+      setAvatar(data, { cloak: 'ocker' });
+      const afterGood = { ...data.avatar };
+      setAvatar(data, { shieldSign: 'drache' });
+      return [afterGood, data.avatar.shieldSign];
+    })(), [{ ...DEFAULT_AVATAR, figure: 3, cloak: 'ocker' }, 'lambda']],
+  ['C2: neue und leere Daten haben den Standard-Skin',
+    [emptyData().avatar, defaultData().avatar, emptyData().version], [DEFAULT_AVATAR, DEFAULT_AVATAR, 4]],
+
+  ['C2: Anzeige-Zustand leer → nichts gezeigt; speichern und wieder laden',
+    (() => {
+      const store = fakeStore();
+      const empty = loadUiState(store);
+      saveUiState({ celebratedDay: '2026-12-13', seenRank: 'hoplit' }, store);
+      return [empty, loadUiState(store)];
+    })(), [{ celebratedDay: null, seenRank: null }, { celebratedDay: '2026-12-13', seenRank: 'hoplit' }]],
+  ['C2: Anzeige-Zustand unlesbar → nichts gezeigt',
+    loadUiState(fakeStore({ [UI_KEY]: 'kaputt{' })), { celebratedDay: null, seenRank: null }],
+  ['C2: Anzeige-Zustand steht nicht im Backup, Import lässt ihn unverändert',
+    (() => {
+      const store = fakeStore({ [UI_KEY]: '{"celebratedDay":"2026-12-13","seenRank":"pais"}' });
+      replaceAllData(parseImport(AVATAR_TEXT).data, store);
+      return [AVATAR_TEXT.includes('celebratedDay'), store.items[UI_KEY]];
+    })(), [false, '{"celebratedDay":"2026-12-13","seenRank":"pais"}']],
+];
+
+for (const [name, actual, expected] of storageCases) showCase(name, actual, expected);
+
 // ---------- A-T24: echtes Backup aus private/ (nur lokal auf dem Mac) ----------
 // Die Sollwerte in private/a-t24-erwartet.json wurden VOR dem Umbau (Code-Stand 5ea4358)
 // aus dem echten Backup berechnet. Beide Dateien liegen nur in private/ und kommen
@@ -1166,6 +1267,11 @@ async function runRealBackupTest() {
   const v2Text = JSON.stringify(migrateV1(JSON.parse(v1Text)));
   const storeV2 = fakeStore({ [V2_KEY]: v2Text });
   const fromV2 = loadData(storeV2);
+  // Weg 4 (Etappe C): so steht es nach Etappe B auf dem iPhone – Speicher Version 3 –
+  // und wird beim Update auf Version 4 übernommen
+  const v3Text = JSON.stringify(migrateV2(JSON.parse(v2Text)));
+  const storeV3 = fakeStore({ [V3_KEY]: v3Text });
+  const fromV3 = loadData(storeV3);
 
   for (const [day, expected] of Object.entries(reference.expected)) {
     showCase(`A-T24: echtes Backup, App-Update, Stand ${day} → gleiche Streaks, Joker, Kalendertage`,
@@ -1174,9 +1280,13 @@ async function runRealBackupTest() {
       fingerprint(imported, day), expected);
     showCase(`B-T17: echtes Backup, Update Speicher v2 → v3, Stand ${day} → gleiche Werte`,
       fingerprint(fromV2, day), expected);
+    showCase(`C-T23: echtes Backup, Update Speicher v3 → v4, Stand ${day} → gleiche Werte`,
+      fingerprint(fromV3, day), expected);
   }
-  showCase('B-T17: Speicher v2 nach dem Update unverändert, v3 ohne Notizen',
-    [storeV2.items[V2_KEY] === v2Text, fromV2.version, fromV2.notes], [true, 3, {}]);
+  showCase('B-T17: Speicher v2 nach dem Update unverändert, ohne Notizen (seit Etappe C: Version 4)',
+    [storeV2.items[V2_KEY] === v2Text, fromV2.version, fromV2.notes], [true, 4, {}]);
+  showCase('C-T23: Speicher v3 nach dem Update unverändert, v4 mit Standard-Skin',
+    [storeV3.items[V3_KEY] === v3Text, fromV3.version, fromV3.avatar], [true, 4, DEFAULT_AVATAR]);
   showCase('A-T24: alter Schlüssel nach der Migration unverändert',
     store.items[LEGACY_KEY] === v1Text, true);
 }
