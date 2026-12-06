@@ -41,8 +41,8 @@
         <!-- "Noch 2 offen für den Kampftag" (Etappe C4) -->
         <p id="battle-hint" class="battle-hint" hidden></p>
       </div>
-      <!-- Eigener Avatar, klein (avatar.js) -->
-      <div id="avatar-mini" class="avatar-mini"></div>
+      <!-- Eigener Avatar, klein (avatar.js); Antippen öffnet das Profil (profile.js) -->
+      <button type="button" id="avatar-mini" class="avatar-mini"></button>
     </header>
 
     <!-- Hier fügt app.js die Gewohnheiten ein -->
@@ -196,6 +196,78 @@
   </main>
 
   <!-- Reihenfolge wichtig: erst die Daten, dann Speicher und Berechnung, zuletzt die Steuerung -->
+  <!-- Ansicht: Profil mit Rang, Kampfserie und Skin-Auswahl (profile.js, Etappe C5) -->
+  <main id="profile-view" hidden>
+    <header class="cal-header">
+      <div>
+        <p class="label">Profil</p>
+        <h1 id="profile-rank"></h1>
+      </div>
+      <button type="button" id="profile-close" class="cal-close">Fertig</button>
+    </header>
+
+    <section class="data-card profile-stage">
+      <div id="profile-avatar" class="profile-avatar"></div>
+      <div class="profile-facts">
+        <p id="profile-translation" class="profile-translation"></p>
+        <p class="profile-numbers">
+          <span><strong id="profile-current"></strong> Kampfserie</span>
+          <span><strong id="profile-best"></strong> Bestwert</span>
+        </p>
+      </div>
+    </section>
+
+    <section class="data-card">
+      <h2>Rangleiste</h2>
+      <ol id="profile-ladder" class="profile-ladder" aria-label="Rangleiste"></ol>
+      <div class="profile-bar" aria-hidden="true"><div id="profile-bar-fill" class="profile-bar-fill"></div></div>
+      <p id="profile-next" class="data-help"></p>
+      <button type="button" id="open-ranks" class="data-button secondary">Alle Ränge und Abzeichen</button>
+    </section>
+
+    <section class="data-card">
+      <h2>Aussehen</h2>
+      <p class="data-help">Gespeichert wird nur deine Auswahl. Rang und Abzeichen berechnet die App immer aus deinen Haken.</p>
+      <h3 class="manage-subtitle">Grundfigur</h3>
+      <div id="skin-figure" class="skin-options"></div>
+      <h3 class="manage-subtitle">Umhangfarbe</h3>
+      <div id="skin-cloak" class="skin-options"></div>
+      <h3 class="manage-subtitle">Ausstattung</h3>
+      <div id="skin-outfit" class="skin-options"></div>
+      <h3 class="manage-subtitle">Schildzeichen</h3>
+      <div id="skin-shieldSign" class="skin-options"></div>
+      <h3 class="manage-subtitle">Helm</h3>
+      <div id="skin-helmet" class="skin-options"></div>
+    </section>
+  </main>
+
+  <!-- Ansicht: alle Ränge und Abzeichen mit Erklärungen (profile.js, Etappe C5) -->
+  <main id="ranks-view" hidden>
+    <header class="cal-header">
+      <div>
+        <p class="label">Agoge</p>
+        <h1>Ränge</h1>
+      </div>
+      <button type="button" id="ranks-close" class="cal-close">Fertig</button>
+    </header>
+
+    <section class="data-card">
+      <h2>Was ist ein Kampftag?</h2>
+      <p id="ranks-intro" class="data-help"></p>
+    </section>
+
+    <section class="data-card">
+      <h2>Ränge</h2>
+      <p class="data-help">Antippen für die Erklärung.</p>
+      <ul id="ranks-list" class="info-list"></ul>
+    </section>
+
+    <section class="data-card">
+      <h2>Abzeichen</h2>
+      <ul id="badges-list" class="info-list"></ul>
+    </section>
+  </main>
+
   <!-- Vollbild „Kampftag erfüllt“ (Etappe C4): einmal pro Tag, etwa 2 Sekunden -->
   <div id="battle-overlay" class="battle-overlay" hidden role="status" aria-live="polite">
     <div class="battle-card">
@@ -220,6 +292,7 @@
   <script src="calendar.js"></script>
   <script src="year.js"></script>
   <script src="data-view.js"></script>
+  <script src="profile.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

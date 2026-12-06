@@ -57,6 +57,7 @@ let pendingToast = null;   // Rang-Meldung, die wartet, bis das Vollbild weg ist
 function renderBattleHeader(progress, day) {
   const avatar = resolveAvatar(data.avatar, progress.battle.best, progress.badges);
   avatarMini.innerHTML = buildAvatarSvg(avatar, { size: 48 });
+  avatarMini.setAttribute('aria-label', `Profil öffnen, Rang ${progress.progress.rank.name}`);
   const hint = openHintText(progress.battle);
   hintElement.textContent = hint;
   hintElement.hidden = hint === '';

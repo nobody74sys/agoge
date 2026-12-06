@@ -1389,6 +1389,48 @@ const startCases = [
 
 for (const [name, actual, expected] of startCases) showCase(name, actual, expected);
 
+// ---------- Etappe C5: Profil und Ränge ----------
+const flags = (list, field) => list.map((option) => option[field]);
+
+const profileCases = [
+  ['C-T7: Ausstattung bei Bestwert 20 → Automatisch und Pais bis Aspidophoros wählbar, ab Hoplit gesperrt',
+    flags(skinOptions(DEFAULT_AVATAR, 20).outfit, 'enabled'), [true, true, true, true, true, false, false, false, false, false]],
+  ['C-T7: gesperrte Ausstattung Hoplit zeigt „ab 30 Kampftagen“',
+    skinOptions(DEFAULT_AVATAR, 20).outfit.find((o) => o.value === 'hoplit').lockedHint, 'ab 30 Kampftagen'],
+  ['C-T3: gewählter Hoplit bei Bestwert 20 → im Profil ist Aspidophoros aktiv',
+    skinOptions({ outfit: 'hoplit' }, 20).outfit.filter((o) => o.active).map((o) => o.value), ['aspidophoros']],
+  ['C5: Standard „Automatisch“ ist aktiv, kein Rang einzeln markiert',
+    skinOptions(DEFAULT_AVATAR, 200).outfit.filter((o) => o.active).map((o) => o.value), [null]],
+  ['C5: Schildzeichen erst ab Aspidophoros wählbar (13 / 14)',
+    [flags(skinOptions(DEFAULT_AVATAR, 13).shieldSign, 'enabled'), flags(skinOptions(DEFAULT_AVATAR, 14).shieldSign, 'enabled'),
+      skinOptions(DEFAULT_AVATAR, 13).shieldSign[0].lockedHint],
+    [[false, false, false], [true, true, true], 'ab Aspidophoros']],
+  ['C5: Sonderhelm nur mit „Die 300“; ohne bleibt „Standard“ aktiv',
+    [flags(skinOptions({ helmet: 'dreihundert' }, 299, { dreihundert: false }).helmet, 'enabled'),
+      flags(skinOptions({ helmet: 'dreihundert' }, 299, { dreihundert: false }).helmet, 'active'),
+      flags(skinOptions({ helmet: 'dreihundert' }, 300, { dreihundert: true }).helmet, 'active')],
+    [[true, false], [true, false], [false, true]]],
+  ['C5: Grundfigur und Umhangfarbe immer wählbar, aktive Wahl markiert',
+    (() => { const o = skinOptions({ figure: 3, cloak: 'ocker' }, 0);
+      return [flags(o.figure, 'enabled'), flags(o.figure, 'active'), flags(o.cloak, 'active')]; })(),
+    [[true, true, true], [false, false, true], [false, false, true]]],
+  ['C5: zurück auf „Automatisch“ speichert null',
+    (() => { const data = dataOf([DUO], {}); setAvatar(data, { outfit: 'hoplit' }); setAvatar(data, { outfit: null });
+      return data.avatar.outfit; })(), null],
+  ['C5: Fortschrittsbalken: Serie 2 von 60 → 1/30; höchster Rang → voll',
+    [progressShare(rankProgress(35, 2), 2), progressShare(rankProgress(400, 10), 10)], [2 / 60, 1]],
+  ['C5: zu jedem Rang griechischer Name, Übersetzung, Erklärung, Hinweis und neues Element',
+    RANKS.every((rank) => ['greek', 'translation', 'text', 'note'].every((field) => RANK_INFO[rank.id][field])
+      && RANK_REWARDS[rank.id]), true],
+  ['C5: zu jedem Abzeichen Bedingung und Herkunft des Namens; Kampftag erklärt',
+    [BADGES.every((badge) => BADGE_INFO[badge.id].requirement && BADGE_INFO[badge.id].origin),
+      BATTLE_DAY_EXPLANATION.includes('Kampftag')], [true, true]],
+  ['C5: Abzeichen-Icons: fünf verschiedene',
+    new Set(BADGES.map((badge) => buildBadgeIcon(badge.id))).size, 5],
+];
+
+for (const [name, actual, expected] of profileCases) showCase(name, actual, expected);
+
 // C-T28: Die Vorschau kann keine echten Daten lesen oder speichern
 async function runPreviewSafetyTest() {
   const get = async (path) => (await fetch(path, { cache: 'no-store' })).text();

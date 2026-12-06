@@ -1,6 +1,6 @@
 # Spec: Eigener Gewohnheiten-Tracker (Ersatz für Habitify)
 
-Stand: 06.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10) · Etappe B gebaut (Notizen, 12-Monats-Übersicht, siehe Abschnitt 11) · Etappe C in Arbeit (Avatar und Ränge, siehe Abschnitt 12; C1–C4 gebaut: Rechenlogik, Speicher v4, Avatar-Zeichnung, Startseite)
+Stand: 06.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10) · Etappe B gebaut (Notizen, 12-Monats-Übersicht, siehe Abschnitt 11) · Etappe C in Arbeit (Avatar und Ränge, siehe Abschnitt 12; C1–C5 gebaut: Rechenlogik, Speicher v4, Avatar-Zeichnung, Startseite, Profil und Ränge; offen: C6 Sichtprüfung auf dem iPhone)
 Name: *Agoge* (entschieden 06.12.2026, siehe Abschnitt 9)
 
 ---
@@ -322,15 +322,22 @@ Wichtigste Regel wie in Etappe A und B: **Die echten Daten auf dem iPhone dürfe
 - Service Worker `agoge-v9` (neu im Zwischenspeicher: `avatar.js`, `vorschau.html`, `vorschau.js`).
 
 ### C4: Startseite *(gebaut 06.12.2026)*
-- **Avatar** klein (48 Punkte) rechts neben dem Datum, gezeichnet mit der gespeicherten Wahl und dem berechneten Rang. Antippen öffnet ab C5 das Profil.
+- **Avatar** klein (48 Punkte) rechts neben dem Datum, gezeichnet mit der gespeicherten Wahl und dem berechneten Rang. Antippen öffnet das Profil (seit C5).
 - **Hinweis** unter dem Datum: „Noch 2 offen für den Kampftag“, solange heute fällige tägliche/Wochentags-Gewohnheiten offen sind. Wochenziele zählen nicht. Ist alles erledigt oder nichts fällig, verschwindet er.
 - **Vollbild „Kampftag erfüllt“:** erscheint, wenn ein Antippen in der Heute-Liste den heutigen Tag zum Kampftag macht. Helm-Icon (korinthischer Helm, Busch in der Umhangfarbe, Sonderhelm falls gewählt und freigeschaltet), Schriftzug, darunter der Spruch des Tages (fest je Datum, wie der englische Spruch). Verschwindet nach 2 Sekunden oder beim Antippen. Pro Tag höchstens einmal: Der Tag wird in `agoge-ui` gemerkt, gilt also auch nach Neuladen. Bei „Bewegung reduzieren“ ohne Einblenden.
 - **Rang-Meldung:** dezente Leiste unten, z. B. „Neuer Rang: Hoplit · Korinthischer Helm und Umhang“, 4 Sekunden oder bis zum Antippen. Kommt gleichzeitig das Vollbild, folgt die Meldung danach. Gemeldet wird nur ein Aufstieg gegenüber dem zuletzt gemerkten Rang. Beim ersten Start mit Etappe C, nach einem Import und bei einem Abstieg (Korrektur) wird der Rang nur still gemerkt *(Annahme)*. Ein Aufstieg durch nachträgliches Abhaken im Kalender wird gemeldet.
 - **Code:** `openHintText`, `shouldCelebrate`, `rankAnnouncement` (rank.js, reine Funktionen), `buildHelmetIcon` (avatar.js), Sprüche und neue Elemente je Rang in `rank-texts.js`, Anzeige in `app.js`. Service Worker `agoge-v10`.
 - **Geprüft im Browser** (375 Punkte breit, hell und dunkel, mit `?heute=`): Hinweis „Noch 1 offen“ erscheint und verschwindet · Vollbild nach dem letzten Haken, nach etwa 2 Sekunden weg · zurücknehmen und neu setzen: kein zweites Mal · nach Neuladen: kein zweites Mal · am nächsten Tag wieder · Rang-Meldung erscheint und verschwindet · kein seitliches Scrollen.
 
+### C5: Profil und Ansicht „Ränge“ *(gebaut 06.12.2026)*
+- **Profil** (Antippen des Avatars): großer Avatar mit erreichten Abzeichen, Rangname mit deutscher Übersetzung, Kampfserie und Bestwert · **Rangleiste** mit 9 Punkten (erreichte gefüllt, eigener Rang hervorgehoben) und Balken „Noch X Kampftage bis …“ (rechnet mit der laufenden Serie) · Knopf „Alle Ränge und Abzeichen“ · **Aussehen:** Grundfigur (mit kleinem Bild), Umhangfarbe, Ausstattung („Automatisch“ = immer höchster Rang, oder jeder erreichte Rang), Schildzeichen (ab Aspidophoros), Helm (Sonderhelm ab „Die 300“). Nicht wählbare Knöpfe sind ausgegraut und nennen die Bedingung. Jede Wahl wird sofort gespeichert.
+- **Ansicht „Ränge“:** oben die Erklärung, was ein Kampftag ist · alle 9 Ränge mit kleinem Avatar, Übersetzung und Status („Dein Rang“, „erreicht“ oder „ab 30 Kampftagen“, nicht erreichte ausgegraut) · alle 5 Abzeichen mit Icon, Bedingung und Status. Antippen klappt die Erklärung auf: griechischer Name, Übersetzung, ab welchem Bestwert, Bedeutung in Sparta (2–3 Sätze), neues Element und ein Hinweis zur Quellenlage bzw. Vereinfachung; bei Abzeichen Bedingung und Herkunft des Namens.
+- **Historische Texte** (in `rank-texts.js`) vorsichtig formuliert. Gekennzeichnet als Vereinfachung bzw. unsichere Quellenlage: Agoge-Altersstufen (späte Quellen), Doryphoros und Aspidophoros (in Sparta keine festen Ränge), Λ auf Schilden (erst ab spätem 5. Jh. v. Chr. belegt), Heeresaufbau (Thukydides und Xenophon widersprechen sich), Mora (nicht zu allen Zeiten sicher), Rangzeichen wie Busch, Panzer und Gold (freie Gestaltung), Spruch der spartanischen Mutter und Lykurg (Anekdote bzw. halb legendär).
+- **Code:** `profile.js` (Ansichten), `skinOptions` und `progressShare` (rank.js, reine Funktionen), `buildBadgeIcon` (avatar.js). Service Worker `agoge-v11`.
+- **Geprüft im Browser** (375 Punkte breit, hell und dunkel): Avatar öffnet das Profil · Auswahl von Figur, Farbe und Ausstattung wird gespeichert und erscheint auf der Startseite · gesperrte Optionen ausgegraut („ab 365 Kampftagen“, „ab „Die 300““) · Ränge und Abzeichen aufklappbar und lesbar · „Fertig“ führt zurück · kein seitliches Scrollen · keine Fehlermeldungen.
+
 ### Testfälle Etappe C
-Stichtage ab Mo 07.12.2026. A, B, C = tägliche Gewohnheiten mit Start 07.12. Stand C4: 284 von 284 grün (mit A-T24/B-T17/C-T23 aus `private/`). In älteren Tests wurden nur Erwartungen angepasst, die die Formatversion nennen (Version 4, Dateiname v4, „zu neu“ ab Format 5).
+Stichtage ab Mo 07.12.2026. A, B, C = tägliche Gewohnheiten mit Start 07.12. Stand C5: 296 von 296 grün (mit A-T24/B-T17/C-T23 aus `private/`). In älteren Tests wurden nur Erwartungen angepasst, die die Formatversion nennen (Version 4, Dateiname v4, „zu neu“ ab Format 5).
 
 | # | Situation | Erwartet | Prüfung |
 |---|---|---|---|
@@ -340,13 +347,13 @@ Stichtage ab Mo 07.12.2026. A, B, C = tägliche Gewohnheiten mit Start 07.12. St
 | C-T4 | T4a (Rettung gelungen) / T4b (gescheitert) / T3 (läuft noch) | Abzeichen / keins / keins | automatisch ✓ |
 | C-T5 | Leerer Speicher; keine Gewohnheiten | Pais, Figur 1, Rot; Serie 0 | automatisch ✓ |
 | C-T6 | Avatar-Wahl nach Export und Import; Backup v1–v3 | gleich; Standard (Format 3: Notizen ohne Verlust) | automatisch ✓ |
-| C-T7 | Bestwert 20 | Pais–Aspidophoros frei, ab Hoplit „ab 30 Kampftagen“ | automatisch ✓, Browser ab C5 |
+| C-T7 | Bestwert 20 | Pais–Aspidophoros frei, ab Hoplit „ab 30 Kampftagen“ (Ränge und Ausstattung) | automatisch ✓ + Browser |
 | C-T8 | A verpasst Mi 09. und Mi 16. (Joker-Tage) und Do 17. (kein Joker mehr), B und C alles erledigt, Stand Fr 18. morgens | Serie 0, Bestwert 10; B, C Streak 11; 16. Kampftag, 17. Bruch, 18. offen | automatisch ✓ |
 | C-T9 | A verpasst nur Do 17. (Joker) | Serie 11 | automatisch ✓ |
 | C-T10 | A 10.–14. archiviert; nur Mo/Mi/Fr-Gewohnheit; alle an einem Tag archiviert | Serie läuft weiter (10); Ruhetage neutral (4); Tag neutral (3) | automatisch ✓ |
 | C-T11 | Heute B offen / heute alles erledigt | Serie 6, Tag offen, 1 offen / Serie 7 | automatisch ✓ |
 | C-T12 | Alle bisherigen Tests | grün | automatisch ✓ |
-| C-T13 | iPhone hell und dunkel | lesbar, kein seitliches Scrollen | ab C5 |
+| C-T13 | iPhone hell und dunkel | lesbar, kein seitliches Scrollen | im Browser (375 Punkte) ✓; **auf dem iPhone noch offen** (C6) |
 | C-T14 | A wie T3, B und C erledigt: Do 17. / Fr 18. (Rettung gelingt) | 11. Bruch, Serie 6 / 11. Kampftag, Serie 12 | automatisch ✓ |
 | C-T15 | A wie T4b (Rettung scheitert), Stand So 20. | 11. bleibt Bruch, Serie 9 | automatisch ✓ |
 | C-T16 | Kraft verfehlt das Wochenziel, tägliche erledigt | Serie unberührt | automatisch ✓ |

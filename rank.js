@@ -312,3 +312,40 @@ function rankAnnouncement(seenRank, rankId) {
   const announce = seenIndex !== -1 && index > seenIndex ? RANKS[index] : null;
   return { announce, seenRank: rankId };
 }
+
+// ---------- Profil: Skin-Auswahl (Etappe C5) ----------
+// Welche Knöpfe gibt es, welche sind wählbar (enabled) und welcher ist gerade aktiv?
+//   - Ausstattung: "automatisch" (immer höchster Rang) oder jeder erreichte Rang
+//   - Schildzeichen: erst mit Schild (ab Aspidophoros) wählbar
+//   - Sonderhelm: erst mit „Die 300“
+// "aktiv" zeigt, was tatsächlich zu sehen ist (nach dem Rückfall aus resolveAvatar).
+// lockedHint = Text für nicht wählbare Knöpfe, sonst null.
+// Ergebnis: { figure, cloak, outfit, shieldSign, helmet } – je eine Liste
+//   [ { value, enabled, active, lockedHint } ]
+function skinOptions(choice, best, badges = {}) {
+  const clean = cleanAvatar(choice);
+  const shown = resolveAvatar(clean, best, badges);
+  const maxIndex = rankIndexFor(best);
+  const shieldIndex = RANKS.findIndex((rank) => rank.id === 'aspidophoros');
+  const option = (value, enabled, active, lockedHint = null) =>
+    ({ value, enabled, active, lockedHint: enabled ? null : lockedHint });
+  return {
+    figure: FIGURES.map((v) => option(v, true, clean.figure === v)),
+    cloak: CLOAKS.map((v) => option(v, true, clean.cloak === v)),
+    outfit: [
+      option(null, true, clean.outfit === null),
+      ...RANKS.map((rank, i) => option(rank.id, i <= maxIndex,
+        clean.outfit !== null && shown.outfit === rank.id, unlockHint(rank))),
+    ],
+    shieldSign: SHIELD_SIGNS.map((v) => option(v, maxIndex >= shieldIndex, clean.shieldSign === v,
+      `ab ${RANKS[shieldIndex].name}`)),
+    helmet: HELMETS.map((v) => option(v, v === 'standard' || Boolean(badges.dreihundert),
+      shown.helmet === v, 'ab „Die 300“')),
+  };
+}
+
+// Fortschritt zum nächsten Rang als Anteil 0 … 1 (für den Balken im Profil)
+function progressShare(progress, current) {
+  if (!progress.next) return 1;
+  return Math.max(0, Math.min(1, current / progress.next.min));
+}

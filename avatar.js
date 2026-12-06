@@ -279,3 +279,10 @@ function buildHelmetIcon(avatar, { size = 96 } = {}) {
     + `height="${Math.round((size * 62) / 52)}" aria-hidden="true">`
     + `<g stroke="${c.line}" stroke-width="1.2" stroke-linejoin="round">${inner}</g></svg>`;
 }
+
+// Einzelnes Abzeichen als kleines Icon (für die Ansicht „Ränge“)
+function buildBadgeIcon(badgeId, { size = 28 } = {}) {
+  const inner = layerAbzeichen(AVATAR_COLORS, { [badgeId]: true });
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="49 159 22 22" width="${size}" height="${size}" aria-hidden="true">`
+    + `<g stroke="${AVATAR_COLORS.line}" stroke-width="1.2" stroke-linejoin="round">${inner}</g></svg>`;
+}
