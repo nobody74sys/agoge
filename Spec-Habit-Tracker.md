@@ -1,6 +1,6 @@
 # Spec: Eigener Gewohnheiten-Tracker (Ersatz für Habitify)
 
-Stand: 06.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10) · Etappe B gebaut (Notizen, 12-Monats-Übersicht, siehe Abschnitt 11) · Etappe C in Arbeit (Avatar und Ränge, siehe Abschnitt 12; C1–C5 gebaut: Rechenlogik, Speicher v4, Avatar-Zeichnung, Startseite, Profil und Ränge; offen: C6 Sichtprüfung auf dem iPhone)
+Stand: 06.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10) · Etappe B gebaut (Notizen, 12-Monats-Übersicht, siehe Abschnitt 11) · Etappe C gebaut (Avatar, Ränge und Abzeichen, siehe Abschnitt 12)
 Name: *Agoge* (entschieden 06.12.2026, siehe Abschnitt 9)
 
 ---
@@ -56,7 +56,7 @@ Eine eigene Web-App (PWA) ersetzt Habitify. Sie liegt mit eigenem Icon auf dem i
 9. Jahres- und Monatsübersicht: Raster der letzten 12 Monate je Gewohnheit (ein Kästchen pro Tag, erledigt/Joker/verpasst) → **je Gewohnheit erledigt in Etappe B**; offen: zusammengefasst über alle Gewohnheiten. Hängt mit Punkt 5 (Gesamtkalender in %) zusammen.
 10. Übungs-Checkliste beim Morgensport (Übungen optional, beeinflussen den Erledigt-Status nicht; Übungen noch festzulegen)
 11. Auswahl beim Krafttraining (Vorschlag: Ganzkörper · Oberkörper · Beine · Kettlebell)
-12. Avatar mit Skins, die durch Streaks freigeschaltet werden (z. B. bei 7, 30, 100 Tagen), ohne Kauf. Geht auch ohne Server. → **in Arbeit als Etappe C** (Abschnitt 12)
+12. Avatar mit Skins, die durch Streaks freigeschaltet werden (z. B. bei 7, 30, 100 Tagen), ohne Kauf. Geht auch ohne Server. → **erledigt in Etappe C** (Abschnitt 12)
 13. High Five: anderen Familienmitgliedern ein Daumen-hoch schicken. Braucht die Familienstufe mit Server (Punkt 2).
 
 ## 5. Daten
@@ -260,7 +260,7 @@ Automatisch in `tests.html` (Stand 06.12.2026: 181 von 181 grün, mit A-T24/B-T1
 
 **Sichtprüfung auf dem iPhone (Etappe B):** Nach dem Update dieselben Streaks und Joker wie vorher · Notiz anlegen, ändern, löschen · Punkt im Kalender · 12-Monats-Übersicht hell und dunkel, ohne seitliches Scrollen · Kästchen antippen · Backup exportieren (Format 3) und die Notizanzahl in der Vorschau prüfen.
 
-## 12. Etappe C: Avatar mit Rängen und Abzeichen *(in Arbeit, Plan freigegeben 06.12.2026)*
+## 12. Etappe C: Avatar mit Rängen und Abzeichen *(gebaut 06.12.2026)*
 Wichtigste Regel wie in Etappe A und B: **Die echten Daten auf dem iPhone dürfen nicht verloren gehen.**
 
 **Bauschritte:** C1 Rechenlogik (`rank.js`) · C2 Speicher v4 und Backup-Format 4 · C3 Avatar-Zeichnung (`avatar.js`) und Vorschau · C4 Startseite (Avatar, „Noch … offen“, Rang-Meldung, Vollbild „Kampftag erfüllt“) · C5 Profil und Ansicht „Ränge“ (Texte in `rank-texts.js`) · C6 Abschluss und Sichtprüfung.
@@ -336,6 +336,9 @@ Wichtigste Regel wie in Etappe A und B: **Die echten Daten auf dem iPhone dürfe
 - **Code:** `profile.js` (Ansichten), `skinOptions` und `progressShare` (rank.js, reine Funktionen), `buildBadgeIcon` (avatar.js). Service Worker `agoge-v11`.
 - **Geprüft im Browser** (375 Punkte breit, hell und dunkel): Avatar öffnet das Profil · Auswahl von Figur, Farbe und Ausstattung wird gespeichert und erscheint auf der Startseite · gesperrte Optionen ausgegraut („ab 365 Kampftagen“, „ab „Die 300““) · Ränge und Abzeichen aufklappbar und lesbar · „Fertig“ führt zurück · kein seitliches Scrollen · keine Fehlermeldungen.
 
+### C6: Sichtprüfung auf dem iPhone *(06.12.2026)*
+- Nach dem Update auf dem iPhone durch den Projektinhaber geprüft, hell und dunkel: Startseite mit Avatar und Hinweis, Vollbild „Kampftag erfüllt“, Profil mit Auswahl, Ansicht „Ränge“. Alles lesbar, kein seitliches Scrollen. Ergebnis: alle Prüfungen bestanden.
+
 ### Testfälle Etappe C
 Stichtage ab Mo 07.12.2026. A, B, C = tägliche Gewohnheiten mit Start 07.12. Stand C5: 296 von 296 grün (mit A-T24/B-T17/C-T23 aus `private/`). In älteren Tests wurden nur Erwartungen angepasst, die die Formatversion nennen (Version 4, Dateiname v4, „zu neu“ ab Format 5).
 
@@ -353,7 +356,7 @@ Stichtage ab Mo 07.12.2026. A, B, C = tägliche Gewohnheiten mit Start 07.12. St
 | C-T10 | A 10.–14. archiviert; nur Mo/Mi/Fr-Gewohnheit; alle an einem Tag archiviert | Serie läuft weiter (10); Ruhetage neutral (4); Tag neutral (3) | automatisch ✓ |
 | C-T11 | Heute B offen / heute alles erledigt | Serie 6, Tag offen, 1 offen / Serie 7 | automatisch ✓ |
 | C-T12 | Alle bisherigen Tests | grün | automatisch ✓ |
-| C-T13 | iPhone hell und dunkel | lesbar, kein seitliches Scrollen | im Browser (375 Punkte) ✓; **auf dem iPhone noch offen** (C6) |
+| C-T13 | iPhone hell und dunkel | lesbar, kein seitliches Scrollen | Browser (375 Punkte) ✓ + iPhone ✓ |
 | C-T14 | A wie T3, B und C erledigt: Do 17. / Fr 18. (Rettung gelingt) | 11. Bruch, Serie 6 / 11. Kampftag, Serie 12 | automatisch ✓ |
 | C-T15 | A wie T4b (Rettung scheitert), Stand So 20. | 11. bleibt Bruch, Serie 9 | automatisch ✓ |
 | C-T16 | Kraft verfehlt das Wochenziel, tägliche erledigt | Serie unberührt | automatisch ✓ |
