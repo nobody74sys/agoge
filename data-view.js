@@ -169,6 +169,7 @@ function applyImport() {
     return;
   }
   data = loadData(); // Variable aus app.js: ab jetzt mit den importierten Daten rechnen
+  markRankSeen(); // nach einem Import keine Rang-Meldung (app.js)
   resetManager();
   renderDataView();
   showStatus('Import abgeschlossen. Der vorherige Stand wurde als Sicherheitskopie aufbewahrt.');

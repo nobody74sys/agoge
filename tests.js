@@ -1311,6 +1311,84 @@ const avatarCases = [
 
 for (const [name, actual, expected] of avatarCases) showCase(name, actual, expected);
 
+// ---------- Etappe C4: Startseite ----------
+// Einen Antipper in der Heute-Liste nachspielen: Stand vorher, Haken umschalten, Stand nachher
+function tapToday(data, habitId, today, celebratedDay) {
+  const before = calculateBattleDays(data.habits, data.entries, today);
+  toggleDone(data, today, habitId);
+  const after = calculateBattleDays(data.habits, data.entries, today);
+  return shouldCelebrate(before, after, today, celebratedDay);
+}
+const twoHabits = () => dataOf([HA, HB], doneMap({ a: range('2026-12-07', '2026-12-09'), b: range('2026-12-07', '2026-12-08') }));
+
+const startCases = [
+  ['C-T25: letzte Gewohnheit abhaken → Vollbild',
+    tapToday(twoHabits(), 'b', '2026-12-09', null), true],
+  ['C-T25: vorletzte Gewohnheit abhaken (noch eine offen) → kein Vollbild',
+    (() => { const data = twoHabits(); toggleDone(data, '2026-12-09', 'a');
+      return tapToday(data, 'a', '2026-12-09', null); })(), false],
+  ['C-T25: zurücknehmen und neu setzen am selben Tag → kein zweites Mal',
+    (() => {
+      const data = twoHabits();
+      const first = tapToday(data, 'b', '2026-12-09', null);
+      const shown = first ? '2026-12-09' : null;
+      const untick = tapToday(data, 'b', '2026-12-09', shown);
+      const retick = tapToday(data, 'b', '2026-12-09', shown);
+      return [first, untick, retick];
+    })(), [true, false, false]],
+  ['C-T25: nach Neuladen (gemerkter Tag aus agoge-ui) → kein zweites Mal',
+    (() => {
+      const store = fakeStore();
+      saveUiState({ celebratedDay: '2026-12-09', seenRank: null }, store);
+      const data = twoHabits();
+      toggleDone(data, '2026-12-09', 'a'); // a zurücknehmen …
+      return tapToday(data, 'a', '2026-12-09', loadUiState(store).celebratedDay); // … und neu setzen
+    })(), false],
+  ['C-T25: am nächsten Tag wieder möglich',
+    (() => {
+      const data = dataOf([HA, HB], doneMap({ a: range('2026-12-07', '2026-12-10'), b: range('2026-12-07', '2026-12-09') }));
+      return tapToday(data, 'b', '2026-12-10', '2026-12-09');
+    })(), true],
+  ['C-T25: Wochenziel abhaken macht keinen Kampftag → kein Vollbild',
+    (() => { const data = dataOf([DUO, KRAFT], done(range('2026-12-07', '2026-12-09')));
+      return tapToday(data, 'kraft', '2026-12-09', null); })(), false],
+  ['C-T26: Tag ohne fällige Gewohnheit → kein Hinweis, kein Vollbild',
+    (() => {
+      const data = dataOf([MWF], done(['2026-12-07'], 'sport'));
+      const battle = calculateBattleDays(data.habits, data.entries, '2026-12-08');
+      return [openHintText(battle), tapToday(data, 'sport', '2026-12-08', null)];
+    })(), ['', false]],
+  ['C-T27: erster Start mit Etappe C → Rang still merken, keine Meldung',
+    rankAnnouncement(null, 'hoplit'), { announce: null, seenRank: 'hoplit' }],
+  ['C-T27: neuer Rang → einmal melden',
+    (() => { const first = rankAnnouncement('aspidophoros', 'hoplit');
+      const again = rankAnnouncement(first.seenRank, 'hoplit');
+      return [first.announce && first.announce.id, again.announce]; })(), ['hoplit', null]],
+  ['C-T27: niedrigerer Rang (Korrektur oder Import) → keine Meldung, still merken',
+    rankAnnouncement('hoplit', 'aspidophoros'), { announce: null, seenRank: 'aspidophoros' }],
+  ['C-T27: Rang-Meldung nennt das neue Element',
+    RANKS.every((rank) => typeof RANK_REWARDS[rank.id] === 'string' && RANK_REWARDS[rank.id] !== ''), true],
+  ['C-T30: zwei offen → „Noch 2 offen für den Kampftag“',
+    openHintText(calculateBattleDays(ABC, doneMap({ a: range('2026-12-07', '2026-12-09'), b: range('2026-12-07', '2026-12-08'),
+      c: range('2026-12-07', '2026-12-08') }), '2026-12-09')), 'Noch 2 offen für den Kampftag'],
+  ['C-T30: alles erledigt → kein Hinweis',
+    openHintText(calculateBattleDays([DUO], done(range('2026-12-07', '2026-12-09')), '2026-12-09')), ''],
+  ['C-T30: nur Wochenziele offen → kein Hinweis',
+    openHintText(calculateBattleDays([DUO, KRAFT], done(range('2026-12-07', '2026-12-09')), '2026-12-09')), ''],
+  ['C4: Spruch im Vollbild bleibt am selben Tag gleich, Folgetag anders, 12 Sprüche',
+    [battleSayingForDay('2026-12-09') === battleSayingForDay('2026-12-09'),
+      battleSayingForDay('2026-12-09') !== battleSayingForDay('2026-12-10'),
+      new Set(range('2026-12-01', '2026-12-12').map(battleSayingForDay)).size],
+    [true, true, 12]],
+  ['C4: Helm-Icon mit Busch in der Umhangfarbe; Sonderhelm nur mit „Die 300“',
+    [buildHelmetIcon(avatarAt(0, { cloak: 'ocker' })).includes(CLOAK_COLORS.ocker),
+      buildHelmetIcon(avatarAt(300, { helmet: 'dreihundert' }, { dreihundert: true })).includes(AVATAR_COLORS.darkBronze),
+      buildHelmetIcon(avatarAt(0, { helmet: 'dreihundert' })).includes(AVATAR_COLORS.darkBronze)],
+    [true, true, false]],
+];
+
+for (const [name, actual, expected] of startCases) showCase(name, actual, expected);
+
 // C-T28: Die Vorschau kann keine echten Daten lesen oder speichern
 async function runPreviewSafetyTest() {
   const get = async (path) => (await fetch(path, { cache: 'no-store' })).text();

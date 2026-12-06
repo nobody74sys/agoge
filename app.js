@@ -40,6 +40,92 @@ const quoteElement = document.getElementById('quote-text');
 let data = loadData();
 let shownDay = null;    // welcher Tag gerade angezeigt wird
 let openPicker = null;  // id der Gewohnheit, deren Auswahl gerade aufgeklappt ist
+let ui = loadUiState(); // was schon gezeigt wurde (Vollbild heute, zuletzt gemeldeter Rang)
+
+// ---------- Avatar, Hinweis, Vollbild und Rang-Meldung (Etappe C4) ----------
+const hintElement = document.getElementById('battle-hint');
+const avatarMini = document.getElementById('avatar-mini');
+const overlay = document.getElementById('battle-overlay');
+const rankToast = document.getElementById('rank-toast');
+const OVERLAY_MS = 2000;   // so lange bleibt "Kampftag erfüllt" stehen
+const TOAST_MS = 4000;     // so lange bleibt die Rang-Meldung stehen
+const FADE_MS = 250;       // Ein-/Ausblenden (bei "Bewegung reduzieren" sofort)
+let overlayTimer = null;
+let pendingToast = null;   // Rang-Meldung, die wartet, bis das Vollbild weg ist
+
+// Avatar oben rechts und Hinweis unter dem Datum
+function renderBattleHeader(progress, day) {
+  const avatar = resolveAvatar(data.avatar, progress.battle.best, progress.badges);
+  avatarMini.innerHTML = buildAvatarSvg(avatar, { size: 48 });
+  const hint = openHintText(progress.battle);
+  hintElement.textContent = hint;
+  hintElement.hidden = hint === '';
+}
+
+// Neuer Rang? Dann einmal melden; sonst nur still merken (siehe rankAnnouncement).
+function checkRankUp(progress) {
+  const { announce, seenRank } = rankAnnouncement(ui.seenRank, progress.progress.rank.id);
+  if (seenRank !== ui.seenRank) {
+    ui.seenRank = seenRank;
+    saveUiState(ui);
+  }
+  if (announce) showToast(`Neuer Rang: ${announce.name} · ${RANK_REWARDS[announce.id]}`);
+}
+
+// Nach einem Import: aktuellen Rang still merken, damit keine Meldung kommt
+function markRankSeen() {
+  const today = dateKey(getToday());
+  ui.seenRank = calculateProgress(data.habits, data.entries, today).progress.rank.id;
+  saveUiState(ui);
+}
+
+function fadeIn(element) {
+  element.hidden = false;
+  requestAnimationFrame(() => requestAnimationFrame(() => element.classList.add('visible')));
+}
+
+function fadeOut(element, then) {
+  element.classList.remove('visible');
+  setTimeout(() => {
+    element.hidden = true;
+    if (then) then();
+  }, FADE_MS);
+}
+
+function showToast(text) {
+  if (!overlay.hidden) {
+    pendingToast = text; // erst nach dem Vollbild
+    return;
+  }
+  rankToast.textContent = text;
+  fadeIn(rankToast);
+  clearTimeout(rankToast.timer);
+  rankToast.timer = setTimeout(() => fadeOut(rankToast), TOAST_MS);
+}
+
+function showOverlay(day, progress) {
+  const avatar = resolveAvatar(data.avatar, progress.battle.best, progress.badges);
+  document.getElementById('battle-helmet').innerHTML = buildHelmetIcon(avatar, { size: 96 });
+  document.getElementById('battle-saying').textContent = battleSayingForDay(day);
+  fadeIn(overlay);
+  clearTimeout(overlayTimer);
+  overlayTimer = setTimeout(hideOverlay, OVERLAY_MS);
+}
+
+function hideOverlay() {
+  clearTimeout(overlayTimer);
+  if (overlay.hidden) return;
+  fadeOut(overlay, () => {
+    if (pendingToast) {
+      const text = pendingToast;
+      pendingToast = null;
+      showToast(text);
+    }
+  });
+}
+
+overlay.addEventListener('click', hideOverlay);
+rankToast.addEventListener('click', () => fadeOut(rankToast));
 
 // Zeichnet die Liste für heute (komplett neu).
 function render() {
@@ -51,6 +137,11 @@ function render() {
     weekday: 'long', day: 'numeric', month: 'long',
   });
   quoteElement.textContent = quoteForDay(day); // steht in quotes.js
+
+  // Avatar, Hinweis "Noch … offen" und Rang-Meldung (Etappe C4, rank.js)
+  const progress = calculateProgress(data.habits, data.entries, day);
+  renderBattleHeader(progress, day);
+  checkRankUp(progress);
 
   listElement.innerHTML = '';
   // Fällig: ab Start, nicht archiviert, bei "Wochentage" nur an den gewählten Tagen
@@ -168,7 +259,12 @@ listElement.addEventListener('click', (event) => {
     openPicker = null;
     openCalendar(calendarButton.dataset.habitId); // steht in calendar.js
     return;
-  } else if (optionButton) {
+  }
+
+  // Stand vor dem Antippen, um zu erkennen, ob heute dadurch zum Kampftag wird
+  const before = calculateBattleDays(data.habits, data.entries, shownDay);
+
+  if (optionButton) {
     // Option gewählt: abhaken mit Option, Auswahl zuklappen
     setDoneWithOption(data, shownDay, optionButton.dataset.habitId, optionButton.dataset.option);
     saveData(data);
@@ -191,6 +287,15 @@ listElement.addEventListener('click', (event) => {
     }
   } else {
     return;
+  }
+
+  // Vollbild "Kampftag erfüllt": nur wenn dieses Antippen den Tag vollendet hat,
+  // und höchstens einmal pro Tag (auch nach Neuladen, siehe agoge-ui)
+  const after = calculateBattleDays(data.habits, data.entries, shownDay);
+  if (shouldCelebrate(before, after, shownDay, ui.celebratedDay)) {
+    ui.celebratedDay = shownDay;
+    saveUiState(ui);
+    showOverlay(shownDay, calculateProgress(data.habits, data.entries, shownDay));
   }
   render();
 });

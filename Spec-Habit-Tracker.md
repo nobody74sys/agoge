@@ -1,6 +1,6 @@
 # Spec: Eigener Gewohnheiten-Tracker (Ersatz für Habitify)
 
-Stand: 06.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10) · Etappe B gebaut (Notizen, 12-Monats-Übersicht, siehe Abschnitt 11) · Etappe C in Arbeit (Avatar und Ränge, siehe Abschnitt 12; C1 Rechenlogik, C2 Speicher v4 und C3 Avatar-Zeichnung gebaut)
+Stand: 06.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10) · Etappe B gebaut (Notizen, 12-Monats-Übersicht, siehe Abschnitt 11) · Etappe C in Arbeit (Avatar und Ränge, siehe Abschnitt 12; C1–C4 gebaut: Rechenlogik, Speicher v4, Avatar-Zeichnung, Startseite)
 Name: *Agoge* (entschieden 06.12.2026, siehe Abschnitt 9)
 
 ---
@@ -293,7 +293,7 @@ Wichtigste Regel wie in Etappe A und B: **Die echten Daten auf dem iPhone dürfe
 5. Gerettete Tage und Joker-Tage zählen nicht für den Olivenkranz.
 6. Gymnasion: Eine Woche mit Archivtagen ist neutral.
 7. Der Vollbild-Hinweis „Kampftag erfüllt“ kommt nur beim Abhaken in der Heute-Liste.
-8. Sprüche dafür: etwa 10 eigene, deutsche Sprüche; sie werden vor dem Bau (C4) freigegeben.
+8. Sprüche dafür: 12 eigene, deutsche Sprüche, freigegeben am 06.12.2026 (stehen in `rank-texts.js`).
 9. Speicher: neuer Schlüssel `agoge-data-v4`, `agoge-data-v3` wird nur noch gelesen.
 10. Testfall C-T8 angepasst, weil Joker automatisch greifen (Regel 3 und 4): Im Wortlaut wäre Tag 11 ein Joker-Tag, also derselbe Fall wie C-T9.
 11. Vorschau nur über die Adresse `?vorschau=avatar`, ohne Knopf in der App.
@@ -321,8 +321,16 @@ Wichtigste Regel wie in Etappe A und B: **Die echten Daten auf dem iPhone dürfe
 - **Geprüft im Browser** (375 Punkte breit, hell und dunkel): alle Ränge, Figuren, Farben, Schildzeichen, Sonderhelm und Abzeichen; kein seitliches Scrollen; Speicher nach dem Durchklicken Zeichen für Zeichen gleich. Die Keule wurde nach der Sichtprüfung deutlicher gezeichnet (knotiger Kopf).
 - Service Worker `agoge-v9` (neu im Zwischenspeicher: `avatar.js`, `vorschau.html`, `vorschau.js`).
 
+### C4: Startseite *(gebaut 06.12.2026)*
+- **Avatar** klein (48 Punkte) rechts neben dem Datum, gezeichnet mit der gespeicherten Wahl und dem berechneten Rang. Antippen öffnet ab C5 das Profil.
+- **Hinweis** unter dem Datum: „Noch 2 offen für den Kampftag“, solange heute fällige tägliche/Wochentags-Gewohnheiten offen sind. Wochenziele zählen nicht. Ist alles erledigt oder nichts fällig, verschwindet er.
+- **Vollbild „Kampftag erfüllt“:** erscheint, wenn ein Antippen in der Heute-Liste den heutigen Tag zum Kampftag macht. Helm-Icon (korinthischer Helm, Busch in der Umhangfarbe, Sonderhelm falls gewählt und freigeschaltet), Schriftzug, darunter der Spruch des Tages (fest je Datum, wie der englische Spruch). Verschwindet nach 2 Sekunden oder beim Antippen. Pro Tag höchstens einmal: Der Tag wird in `agoge-ui` gemerkt, gilt also auch nach Neuladen. Bei „Bewegung reduzieren“ ohne Einblenden.
+- **Rang-Meldung:** dezente Leiste unten, z. B. „Neuer Rang: Hoplit · Korinthischer Helm und Umhang“, 4 Sekunden oder bis zum Antippen. Kommt gleichzeitig das Vollbild, folgt die Meldung danach. Gemeldet wird nur ein Aufstieg gegenüber dem zuletzt gemerkten Rang. Beim ersten Start mit Etappe C, nach einem Import und bei einem Abstieg (Korrektur) wird der Rang nur still gemerkt *(Annahme)*. Ein Aufstieg durch nachträgliches Abhaken im Kalender wird gemeldet.
+- **Code:** `openHintText`, `shouldCelebrate`, `rankAnnouncement` (rank.js, reine Funktionen), `buildHelmetIcon` (avatar.js), Sprüche und neue Elemente je Rang in `rank-texts.js`, Anzeige in `app.js`. Service Worker `agoge-v10`.
+- **Geprüft im Browser** (375 Punkte breit, hell und dunkel, mit `?heute=`): Hinweis „Noch 1 offen“ erscheint und verschwindet · Vollbild nach dem letzten Haken, nach etwa 2 Sekunden weg · zurücknehmen und neu setzen: kein zweites Mal · nach Neuladen: kein zweites Mal · am nächsten Tag wieder · Rang-Meldung erscheint und verschwindet · kein seitliches Scrollen.
+
 ### Testfälle Etappe C
-Stichtage ab Mo 07.12.2026. A, B, C = tägliche Gewohnheiten mit Start 07.12. Stand C3: 268 von 268 grün (mit A-T24/B-T17/C-T23 aus `private/`). In älteren Tests wurden nur Erwartungen angepasst, die die Formatversion nennen (Version 4, Dateiname v4, „zu neu“ ab Format 5).
+Stichtage ab Mo 07.12.2026. A, B, C = tägliche Gewohnheiten mit Start 07.12. Stand C4: 284 von 284 grün (mit A-T24/B-T17/C-T23 aus `private/`). In älteren Tests wurden nur Erwartungen angepasst, die die Formatversion nennen (Version 4, Dateiname v4, „zu neu“ ab Format 5).
 
 | # | Situation | Erwartet | Prüfung |
 |---|---|---|---|
@@ -350,9 +358,9 @@ Stichtage ab Mo 07.12.2026. A, B, C = tägliche Gewohnheiten mit Start 07.12. St
 | C-T22 | Erster Start mit Speicher v3 | v4, gleiche Daten, Standard-Avatar, v3 unverändert, zweiter Start ändert nichts | automatisch ✓ + Browser |
 | C-T23 | Echtes Backup aus `private/` nach v4 | gleiche Werte wie A-T24/B-T17 | automatisch ✓ (nur lokal) |
 | C-T24 | Unbekannte, fehlende oder teilweise gültige Avatar-Werte / Backup Format 5 | Standard (gültige Teile bleiben) / „neuer als diese App“ | automatisch ✓ |
-| C-T25 | Letzte Gewohnheit abhaken; zurücknehmen und neu setzen; neu laden; nächster Tag | Vollbild einmal; nicht erneut; nicht erneut; wieder möglich | ab C4 |
-| C-T26 | Tag ohne fällige Gewohnheit | kein „Noch … offen“, kein Vollbild | ab C4 |
-| C-T27 | Neuer Rang / nach Import | Meldung einmal / keine Meldung | ab C4 |
+| C-T25 | Letzte Gewohnheit abhaken; zurücknehmen und neu setzen; neu laden; nächster Tag; vorletzte bzw. Wochenziel abhaken | Vollbild einmal; nicht erneut; nicht erneut; wieder möglich; kein Vollbild | automatisch ✓ + Browser |
+| C-T26 | Tag ohne fällige Gewohnheit | kein „Noch … offen“, kein Vollbild | automatisch ✓ |
+| C-T27 | Neuer Rang / erster Start / nach Import oder Korrektur | Meldung einmal / keine Meldung / keine Meldung | automatisch ✓ + Browser |
 | C-T28 | Vorschau durchschalten | Speicherinhalt unverändert; Vorschau lädt `storage.js` nicht | automatisch ✓ + Browser |
 | C-T29 | Avatar je Rang, Schwelle − 1, Rückfall (C-T3), Figuren, Farben, Schildzeichen, Sonderhelm, Gold, Abzeichen, Größe | richtige Ebenen vorhanden bzw. fehlend | automatisch ✓ + Browser |
-| C-T30 | „Noch 2 offen“ / alles erledigt / nur Wochenziele offen | Text / weg / weg | ab C4 |
+| C-T30 | „Noch 2 offen“ / alles erledigt / nur Wochenziele offen | Text / weg / weg | automatisch ✓ + Browser |

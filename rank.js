@@ -283,3 +283,32 @@ function resolveAvatar(choice, best, badges = {}) {
     helmet: clean.helmet === 'dreihundert' && badges.dreihundert ? 'dreihundert' : 'standard',
   };
 }
+
+// ---------- Startseite (Etappe C4) ----------
+
+// Hinweis unter dem Datum, solange heute noch fällige Gewohnheiten offen sind.
+// Wochenziele zählen nicht (sie sind für Kampftage nie "fällig").
+// battle = Ergebnis von calculateBattleDays
+function openHintText(battle) {
+  if (battle.dueToday === 0 || battle.openToday === 0) return '';
+  return `Noch ${battle.openToday} offen für den Kampftag`;
+}
+
+// Soll nach einem Antippen das Vollbild „Kampftag erfüllt“ erscheinen?
+// Ja, wenn heute durch dieses Antippen zum Kampftag wurde und es heute noch nicht
+// gezeigt wurde (celebratedDay aus dem Anzeige-Zustand, überlebt auch Neuladen).
+function shouldCelebrate(before, after, today, celebratedDay) {
+  return after.days[today] === 'battle' && before.days[today] !== 'battle' && celebratedDay !== today;
+}
+
+// Neuer Rang erreicht? seenRank = zuletzt gemeldeter Rang (Anzeige-Zustand).
+//   - noch nie etwas gemeldet (erster Start mit Etappe C): still merken, nichts melden
+//   - höherer Rang als gemeldet: melden
+//   - gleicher oder niedrigerer Rang (z. B. nach Korrektur oder Import): still merken
+// Ergebnis: { announce: Rang oder null, seenRank: neue Rang-Kennung }
+function rankAnnouncement(seenRank, rankId) {
+  const index = RANKS.findIndex((rank) => rank.id === rankId);
+  const seenIndex = RANKS.findIndex((rank) => rank.id === seenRank);
+  const announce = seenIndex !== -1 && index > seenIndex ? RANKS[index] : null;
+  return { announce, seenRank: rankId };
+}

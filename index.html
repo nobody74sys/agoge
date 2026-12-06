@@ -34,9 +34,15 @@
       <blockquote id="quote-text" lang="en"></blockquote>
     </figure>
 
-    <header>
-      <p class="label">Heute</p>
-      <h1 id="today-date"></h1>
+    <header class="today-header">
+      <div class="today-heading">
+        <p class="label">Heute</p>
+        <h1 id="today-date"></h1>
+        <!-- "Noch 2 offen für den Kampftag" (Etappe C4) -->
+        <p id="battle-hint" class="battle-hint" hidden></p>
+      </div>
+      <!-- Eigener Avatar, klein (avatar.js) -->
+      <div id="avatar-mini" class="avatar-mini"></div>
     </header>
 
     <!-- Hier fügt app.js die Gewohnheiten ein -->
@@ -190,12 +196,25 @@
   </main>
 
   <!-- Reihenfolge wichtig: erst die Daten, dann Speicher und Berechnung, zuletzt die Steuerung -->
+  <!-- Vollbild „Kampftag erfüllt“ (Etappe C4): einmal pro Tag, etwa 2 Sekunden -->
+  <div id="battle-overlay" class="battle-overlay" hidden role="status" aria-live="polite">
+    <div class="battle-card">
+      <div id="battle-helmet" class="battle-helmet"></div>
+      <p class="battle-title">Kampftag erfüllt</p>
+      <p id="battle-saying" class="battle-saying"></p>
+    </div>
+  </div>
+
+  <!-- Dezente Meldung bei einem neuen Rang (Etappe C4) -->
+  <div id="rank-toast" class="rank-toast" hidden role="status" aria-live="polite"></div>
+
   <script src="habits.js"></script>
   <script src="storage.js"></script>
   <script src="streak.js"></script>
   <script src="rank.js"></script>
   <script src="avatar.js"></script>
   <script src="quotes.js"></script>
+  <script src="rank-texts.js"></script>
   <script src="manage.js"></script>
   <script src="backup.js"></script>
   <script src="calendar.js"></script>

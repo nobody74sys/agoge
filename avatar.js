@@ -269,3 +269,13 @@ function buildAvatarSvg(avatar, { size = 120, showBadges = false, badges = {} } 
     + `width="${size}" height="${Math.round((size * height) / 120)}" role="img" aria-label="Avatar: ${rankName}">`
     + `<g stroke="${AVATAR_COLORS.line}" stroke-width="1.2" stroke-linejoin="round">${body}</g></svg>`;
 }
+
+// Helm-Icon für das Vollbild „Kampftag erfüllt“: korinthischer Helm mit Busch in der
+// Umhangfarbe (Sonderhelm, wenn er gewählt und freigeschaltet ist). Ausschnitt um den Kopf.
+function buildHelmetIcon(avatar, { size = 96 } = {}) {
+  const c = AVATAR_COLORS;
+  const inner = layerBusch(c, avatar, false) + layerHelm(c, avatar, false);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="34 -2 52 62" width="${size}" `
+    + `height="${Math.round((size * 62) / 52)}" aria-hidden="true">`
+    + `<g stroke="${c.line}" stroke-width="1.2" stroke-linejoin="round">${inner}</g></svg>`;
+}
