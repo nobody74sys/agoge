@@ -56,6 +56,27 @@ function saveData(data) {
   }
 }
 
+// Speicherort der Sicherheitskopie, die vor jedem Import angelegt wird
+const BEFORE_IMPORT_KEY = 'agoge-before-import';
+
+// Ersetzt alle Daten durch ein importiertes Backup.
+// Vorher wird der bisherige Speicherinhalt unverändert (als Text) unter
+// BEFORE_IMPORT_KEY abgelegt. Klappt das nicht, wird nichts ersetzt.
+// store: normalerweise localStorage; die Tests geben einen Ersatzspeicher hinein.
+// Ergebnis: true = ersetzt, false = nichts verändert
+function replaceAllData(newData, store = localStorage) {
+  const newText = JSON.stringify(newData);
+  try {
+    const currentText = store.getItem(STORAGE_KEY);
+    if (currentText !== null) store.setItem(BEFORE_IMPORT_KEY, currentText);
+    store.setItem(STORAGE_KEY, newText);
+    return true;
+  } catch (error) {
+    console.error('Import konnte nicht gespeichert werden:', error);
+    return false;
+  }
+}
+
 // Ist diese Gewohnheit an diesem Tag erledigt?
 function isDone(data, day, habitId) {
   const dayEntries = data.entries[day];

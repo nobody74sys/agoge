@@ -72,6 +72,96 @@ function pick(days, keys) {
 
 const T5_TODAY = '2026-12-13';
 
+// ---------- Backup (Etappe A1) ----------
+
+// Mehrere Eintragslisten zu einer zusammenführen (gleicher Tag → beide Gewohnheiten)
+function mergeEntries(...lists) {
+  const merged = {};
+  for (const list of lists) {
+    for (const [day, dayEntries] of Object.entries(list)) {
+      merged[day] = { ...merged[day], ...dayEntries };
+    }
+  }
+  return merged;
+}
+
+// Testdaten: Duolingo wie T3 (mit Joker-Tag und laufender Rettung), Kraft wie T6,
+// Ausdauer am Mi 09.12. mit „Laufen“
+const BACKUP_DATA = {
+  version: 1,
+  userId: 'owner',
+  entries: mergeEntries(
+    done(T3_DAYS),
+    done(T6_KRAFT, 'kraft'),
+    { '2026-12-09': { ausdauer: { done: true, option: 'Laufen' } } },
+  ),
+};
+const BACKUP_HABITS = [DUO, KRAFT, AUSDAUER];
+const BACKUP_TODAY = '2026-12-13';
+const BACKUP_NOW = new Date(2026, 11, 13, 20, 15, 0); // So 13.12.2026, 20:15 Uhr
+const BACKUP_TEXT = buildExportText(BACKUP_DATA, BACKUP_NOW);
+
+// Alles, was die App aus den Daten anzeigt: Streak, Joker, Rettung, Kalendertage
+function fingerprint(entries) {
+  return BACKUP_HABITS.map((habit) => ({
+    id: habit.id,
+    result: calculateStreak(habit, entries, BACKUP_TODAY),
+    status: calculateDayStatus(habit, entries, BACKUP_TODAY),
+  }));
+}
+
+// Ersatz für localStorage, damit die Tests die echten Daten im Browser nicht anfassen.
+// failOn: bei diesem Schlüssel schlägt das Speichern fehl (z. B. Speicher voll)
+function fakeStore(initial = {}, failOn = null) {
+  const items = { ...initial };
+  return {
+    items,
+    getItem: (key) => (key in items ? items[key] : null),
+    setItem: (key, value) => {
+      if (key === failOn) throw new Error('Speicher voll');
+      items[key] = String(value);
+    },
+  };
+}
+
+// Import in eine leere App nachspielen: prüfen, speichern, wieder laden
+function importIntoEmptyApp(text) {
+  const store = fakeStore();
+  const parsed = parseImport(text);
+  replaceAllData(parsed.data, store);
+  return { store, loaded: JSON.parse(store.items[STORAGE_KEY]) };
+}
+
+const OLD_STORE_TEXT = JSON.stringify({ version: 1, userId: 'owner', entries: done(MO_FR) });
+
+// Kaputte oder fremde Dateien (A-T2): [Beschreibung, Dateiinhalt]
+const backupWith = (changes) => JSON.stringify({ ...JSON.parse(BACKUP_TEXT), ...changes });
+const dataWith = (entries) => backupWith({ data: { version: 1, userId: 'owner', entries } });
+const BAD_FILES = [
+  ['leere Datei', ''],
+  ['nur Leerzeichen', '   \n'],
+  ['kein JSON (Text)', 'Hallo, ich bin ein Einkaufszettel'],
+  ['abgeschnittenes JSON', BACKUP_TEXT.slice(0, 200)],
+  ['JSON-Liste statt Backup', '[1, 2, 3]'],
+  ['fremde App', backupWith({ app: 'habitify' })],
+  ['ohne App-Kennung', JSON.stringify({ formatVersion: 1, data: BACKUP_DATA })],
+  ['ohne Formatversion', backupWith({ formatVersion: undefined })],
+  ['Formatversion als Text', backupWith({ formatVersion: '1' })],
+  ['Formatversion 0', backupWith({ formatVersion: 0 })],
+  ['Formatversion 99 (zu neu)', backupWith({ formatVersion: 99 })],
+  ['ohne Datenteil', backupWith({ data: undefined })],
+  ['Datenteil mit falscher Version', backupWith({ data: { ...BACKUP_DATA, version: 7 } })],
+  ['Einträge als Liste', backupWith({ data: { ...BACKUP_DATA, entries: [] } })],
+  ['ungültiges Datum 2026-13-45', dataWith({ '2026-13-45': { duolingo: { done: true } } })],
+  ['Datum 30.02.', dataWith({ '2026-02-30': { duolingo: { done: true } } })],
+  ['Datum in falschem Format', dataWith({ '07.12.2026': { duolingo: { done: true } } })],
+  ['Tag ist kein Objekt', dataWith({ '2026-12-07': true })],
+  ['done ist Text', dataWith({ '2026-12-07': { duolingo: { done: 'ja' } } })],
+  ['Eintrag ohne done', dataWith({ '2026-12-07': { duolingo: {} } })],
+  ['Option ist eine Zahl', dataWith({ '2026-12-09': { ausdauer: { done: true, option: 5 } } })],
+  ['leere Gewohnheits-Kennung', dataWith({ '2026-12-07': { '': { done: true } } })],
+];
+
 // Jeder Testfall: Name, tatsächliches Ergebnis, erwartetes Ergebnis
 const cases = [
   // --- Spec-Testfälle T1–T5 ---
@@ -247,6 +337,72 @@ const cases = [
   ['Nochmal antippen → Haken und Option weg',
     toggleDone(setDoneWithOption(emptyData(), '2026-12-09', 'ausdauer', 'Laufen'), '2026-12-09', 'ausdauer').entries,
     {}],
+
+  // --- Backup: Export und Import (Etappe A1) ---
+  ['A-T9: Dateiname am 06.12.2026 → agoge-backup-v1-2026-12-06.json',
+    exportFileName('2026-12-06'), 'agoge-backup-v1-2026-12-06.json'],
+  ['Export: Kennung, Formatversion und Zeitpunkt stehen in der Datei',
+    (({ app, formatVersion, exportedAt }) => ({ app, formatVersion, exportedAt }))(JSON.parse(BACKUP_TEXT)),
+    { app: 'agoge', formatVersion: 1, exportedAt: '2026-12-13T20:15:00' }],
+  ['Export: Datenteil ist genau der Speicherinhalt',
+    JSON.parse(BACKUP_TEXT).data, BACKUP_DATA],
+  ['Export verändert die Daten nicht',
+    (buildExportText(BACKUP_DATA, BACKUP_NOW), BACKUP_DATA.entries['2026-12-09']),
+    { ausdauer: { done: true, option: 'Laufen' } }],
+
+  ['Import: gültige Datei wird angenommen',
+    parseImport(BACKUP_TEXT).ok, true],
+  ['Import: Daten nach der Rundreise identisch',
+    parseImport(BACKUP_TEXT).data, BACKUP_DATA],
+  ['A-T10: Ausdauer „Laufen“ bleibt nach der Rundreise erhalten',
+    parseImport(BACKUP_TEXT).data.entries['2026-12-09'].ausdauer, { done: true, option: 'Laufen' }],
+  ['Import: Vorschau 3 Gewohnheiten, 9 Einträge, 07.12.–13.12.',
+    parseImport(BACKUP_TEXT).summary, { habits: 3, entries: 9, from: '2026-12-07', to: '2026-12-13' }],
+  ['Import: Exportzeitpunkt wird für die Rückfrage gelesen',
+    parseImport(BACKUP_TEXT).exportedAt, '2026-12-13T20:15:00'],
+  ['Import: Einträge mit done: false werden weggelassen',
+    parseImport(dataWith({ '2026-12-07': { duolingo: { done: true }, kraft: { done: false } },
+      '2026-12-08': { kraft: { done: false } } })).data.entries,
+    { '2026-12-07': { duolingo: { done: true } } }],
+  ['Import: leeres Backup ist gültig, Vorschau 0 Einträge',
+    parseImport(dataWith({})).summary, { habits: 0, entries: 0, from: null, to: null }],
+
+  ['A-T1: Import in leere App → gleiche Streaks, Joker, Rettung und Kalendertage',
+    fingerprint(importIntoEmptyApp(BACKUP_TEXT).loaded.entries), fingerprint(BACKUP_DATA.entries)],
+  ['A-T1: Kontrolle, dass der Vergleich etwas prüft (Duolingo: Streak 2, Rettung bis 18.12.)',
+    fingerprint(importIntoEmptyApp(BACKUP_TEXT).loaded.entries)[0].result, result(2, 0, '2026-12-18')],
+  ['A-T1: leere App hat danach keine Sicherheitskopie (es gab nichts zu sichern)',
+    importIntoEmptyApp(BACKUP_TEXT).store.getItem(BEFORE_IMPORT_KEY), null],
+
+  ['A-T2: jede kaputte oder fremde Datei wird abgelehnt',
+    BAD_FILES.filter(([, text]) => parseImport(text).ok !== false).map(([label]) => label), []],
+  ['A-T2: jede Ablehnung hat eine Fehlermeldung',
+    BAD_FILES.filter(([, text]) => !parseImport(text).error).map(([label]) => label), []],
+  ['A-T11: Formatversion 99 → „neuer als diese App“',
+    parseImport(backupWith({ formatVersion: 99 })).error.includes('neuer als diese App'), true],
+
+  ['A-T13: Import über vorhandene Daten → Sicherheitskopie ist der alte Stand, Zeichen für Zeichen',
+    (() => {
+      const store = fakeStore({ [STORAGE_KEY]: OLD_STORE_TEXT });
+      replaceAllData(parseImport(BACKUP_TEXT).data, store);
+      return store.items[BEFORE_IMPORT_KEY] === OLD_STORE_TEXT;
+    })(), true],
+  ['A-T13: … und der Speicher enthält danach das Backup',
+    (() => {
+      const store = fakeStore({ [STORAGE_KEY]: OLD_STORE_TEXT });
+      replaceAllData(parseImport(BACKUP_TEXT).data, store);
+      return JSON.parse(store.items[STORAGE_KEY]);
+    })(), BACKUP_DATA],
+  ['Speichern schlägt fehl → false, alter Stand bleibt',
+    (() => {
+      const store = fakeStore({ [STORAGE_KEY]: OLD_STORE_TEXT }, STORAGE_KEY);
+      return [replaceAllData(BACKUP_DATA, store), store.items[STORAGE_KEY] === OLD_STORE_TEXT];
+    })(), [false, true]],
+  ['Sicherheitskopie schlägt fehl → false, nichts ersetzt',
+    (() => {
+      const store = fakeStore({ [STORAGE_KEY]: OLD_STORE_TEXT }, BEFORE_IMPORT_KEY);
+      return [replaceAllData(BACKUP_DATA, store), store.items[STORAGE_KEY] === OLD_STORE_TEXT];
+    })(), [false, true]],
 
   // --- Datumshilfen ---
   ['addDays über den Jahreswechsel: 31.12. + 1 → 01.01.',

@@ -36,6 +36,44 @@
 
     <!-- Hier fügt app.js die Gewohnheiten ein -->
     <ul id="habit-list" class="habit-list"></ul>
+
+    <!-- Unauffälliger Zugang zur Daten-Ansicht (Backup) -->
+    <p class="data-link-row">
+      <button type="button" id="open-data" class="data-link">Daten</button>
+    </p>
+  </main>
+
+  <!-- Ansicht 3: Daten – Backup exportieren und importieren (data-view.js) -->
+  <main id="data-view" hidden>
+    <header class="cal-header">
+      <div>
+        <p class="label">Einstellungen</p>
+        <h1>Daten</h1>
+      </div>
+      <button type="button" id="data-close" class="cal-close">Fertig</button>
+    </header>
+
+    <section class="data-card">
+      <h2>Backup</h2>
+      <p class="data-help">Deine Haken liegen nur auf diesem Gerät. Sichere sie regelmäßig als Datei,
+        z. B. über „In Dateien sichern“.</p>
+      <p id="data-current" class="data-help"></p>
+      <button type="button" id="export-button" class="data-button">Backup exportieren</button>
+      <button type="button" id="import-button" class="data-button secondary">Backup importieren</button>
+      <!-- Unsichtbare Dateiauswahl; bewusst ohne Typ-Vorgabe, weil iOS .json sonst manchmal ausgraut -->
+      <input type="file" id="import-file" hidden>
+
+      <!-- Rückfrage vor dem Ersetzen -->
+      <div id="import-confirm" class="import-confirm" hidden>
+        <p id="import-preview"></p>
+        <div class="confirm-buttons">
+          <button type="button" id="import-cancel" class="data-button secondary">Abbrechen</button>
+          <button type="button" id="import-apply" class="data-button danger">Ersetzen</button>
+        </div>
+      </div>
+
+      <p id="data-status" class="data-status" role="status"></p>
+    </section>
   </main>
 
   <!-- Ansicht 2: Monatskalender einer Gewohnheit (calendar.js füllt ihn) -->
@@ -73,7 +111,9 @@
   <script src="storage.js"></script>
   <script src="streak.js"></script>
   <script src="quotes.js"></script>
+  <script src="backup.js"></script>
   <script src="calendar.js"></script>
+  <script src="data-view.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

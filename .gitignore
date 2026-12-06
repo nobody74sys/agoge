@@ -6,3 +6,7 @@
 
 # Lokale Sicherung des alten Git-Verlaufs (enthält den Vornamen), nie hochladen
 .backup/
+
+# Private Daten (z. B. echte Backups vom iPhone). Das Repository ist öffentlich!
+private/
+agoge-backup-*.json

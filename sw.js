@@ -10,7 +10,7 @@
 // Wichtig: Gespeichert werden nur die App-Dateien. Deine Haken liegen im
 // localStorage und werden vom Service Worker nie angefasst.
 
-const CACHE_NAME = 'agoge-v1';
+const CACHE_NAME = 'agoge-v2';
 const NETWORK_TIMEOUT_MS = 4000;
 
 const APP_FILES = [
@@ -21,7 +21,9 @@ const APP_FILES = [
   './storage.js',
   './streak.js',
   './quotes.js',
+  './backup.js',
   './calendar.js',
+  './data-view.js',
   './app.js',
   './manifest.json',
   './icons/icon-180.png',
