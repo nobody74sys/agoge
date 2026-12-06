@@ -968,6 +968,180 @@ function showNote(text) {
 
 for (const [name, actual, expected] of cases) showCase(name, actual, expected);
 
+// ---------- Etappe C1: Kampftage, Rang, Abzeichen ----------
+// Drei tägliche Gewohnheiten, Start Mo 07.12.2026
+const HA = { id: 'a', name: 'A', rhythm: 'daily', startDate: '2026-12-07' };
+const HB = { id: 'b', name: 'B', rhythm: 'daily', startDate: '2026-12-07' };
+const HC = { id: 'c', name: 'C', rhythm: 'daily', startDate: '2026-12-07' };
+const ABC = [HA, HB, HC];
+
+// Erledigte Tage je Gewohnheit, z. B. doneMap({ a: [...], b: [...] })
+function doneMap(map) {
+  return mergeEntries(...Object.entries(map).map(([id, days]) => done(days, id)));
+}
+const without = (days, gone) => days.filter((day) => !gone.includes(day));
+const battle = (habits, entries, today) => {
+  const r = calculateBattleDays(habits, entries, today);
+  return { current: r.current, best: r.best };
+};
+const rankAt = (best) => RANKS[rankIndexFor(best)].id;
+
+// C-T2: A seit 02.11. täglich erledigt. B beginnt am 07.12. und wird am Starttag
+// verpasst (Streak 0, kein Joker-Schutz) → Bruch. 08. und 09. alles erledigt, heute 10. offen.
+const CT2_A = { ...HA, startDate: '2026-11-02' };
+const CT2_ENTRIES = doneMap({ a: range('2026-11-02', '2026-12-09'), b: ['2026-12-08', '2026-12-09'] });
+
+// C-T3: A seit 02.11., B seit 22.11., beide bis 02.12. erledigt, heute 03.12. → Bestwert 31.
+// Korrektur: B am Starttag 22.11. auf "nicht erledigt" → Bruch, Bestwert 20.
+const CT3_A = { ...HA, startDate: '2026-11-02' };
+const CT3_B = { ...HB, startDate: '2026-11-22' };
+const CT3_BEFORE = doneMap({ a: range('2026-11-02', '2026-12-02'), b: range('2026-11-22', '2026-12-02') });
+const CT3_AFTER = doneMap({ a: range('2026-11-02', '2026-12-02'), b: range('2026-11-23', '2026-12-02') });
+
+// C-T8: A verpasst Mi 09.12. und Mi 16.12. (beide Joker-Tage) und Do 17.12. (kein Joker mehr)
+const ALL_07_17 = range('2026-12-07', '2026-12-17');
+const CT8 = doneMap({ a: without(ALL_07_17, ['2026-12-09', '2026-12-16', '2026-12-17']), b: ALL_07_17, c: ALL_07_17 });
+// C-T9: A verpasst nur Do 17.12. → Joker
+const CT9 = doneMap({ a: without(ALL_07_17, ['2026-12-17']), b: ALL_07_17, c: ALL_07_17 });
+
+// C-T10: A vom 10. bis 14.12. archiviert (Pause), sonst alles erledigt bis 16.12.
+const ALL_07_16 = range('2026-12-07', '2026-12-16');
+const CT10_A = { ...HA, archived: [{ from: '2026-12-10', to: '2026-12-14' }] };
+const CT10 = doneMap({ a: without(ALL_07_16, range('2026-12-10', '2026-12-14')), b: ALL_07_16, c: ALL_07_16 });
+
+// C-T14/C-T15: A wie T3 (Mi 09. Joker, Fr 11. Bruch, Rettung ab 12.), B und C alles erledigt
+const CT14 = (aDays, until) => doneMap({ duolingo: aDays, b: range('2026-12-07', until), c: range('2026-12-07', until) });
+const T4A_DAYS = [...T3_DAYS, ...range('2026-12-14', '2026-12-18')];
+const T4B_DAYS = [...T3_DAYS, '2026-12-14', '2026-12-15', ...range('2026-12-17', '2026-12-20')];
+
+// C-T20: Kraft Mo/Di/Mi, Ausdauer Mo/Di, vier Wochen ab 07.12.
+const WEEKS4 = ['2026-12-07', '2026-12-14', '2026-12-21', '2026-12-28'];
+const gymEntries = (weeks, ausdauerLast = 2) => mergeEntries(
+  done(weeks.flatMap((w) => [w, addDays(w, 1), addDays(w, 2)]), 'kraft'),
+  done(weeks.flatMap((w, i) => (i === weeks.length - 1 ? [w, addDays(w, 1)].slice(0, ausdauerLast) : [w, addDays(w, 1)])), 'ausdauer'));
+
+const rankCases = [
+  ['C-T1: Bestwert 6 → Paidiskos, Bestwert 7 → Doryphoros', [rankAt(6), rankAt(7)], ['paidiskos', 'doryphoros']],
+  ['C-T1: Ränder aller Schwellen (Wert und Wert − 1)',
+    RANKS.slice(1).map((r) => [rankAt(r.min - 1) !== r.id, rankAt(r.min) === r.id]).flat().every(Boolean), true],
+  ['C-T2: Serie bricht nach 35, aktuell 2 → Hoplit',
+    [battle([CT2_A, HB], CT2_ENTRIES, '2026-12-10'), rankAt(35)], [{ current: 2, best: 35 }, 'hoplit']],
+  ['C-T2: Fortschritt bei Bestwert 35, aktuell 2 → noch 58 bis Enomotarch',
+    (({ rank, next, remaining }) => [rank.id, next.id, remaining])(rankProgress(35, 2)), ['hoplit', 'enomotarch', 58]],
+  ['C-T3: vor der Korrektur Bestwert 31 → Hoplit',
+    [battle([CT3_A, CT3_B], CT3_BEFORE, '2026-12-03').best, rankAt(31)], [31, 'hoplit']],
+  ['C-T3: nach der Korrektur Bestwert 20 → Aspidophoros',
+    battle([CT3_A, CT3_B], CT3_AFTER, '2026-12-03'), { current: 10, best: 20 }],
+  ['C-T3: gewählter Hoplit-Skin fällt auf Aspidophoros zurück, Wahl bleibt gespeichert',
+    (() => { const choice = { ...DEFAULT_AVATAR, outfit: 'hoplit' };
+      return [resolveAvatar(choice, 20).outfit, choice.outfit, resolveAvatar(choice, 31).outfit]; })(),
+    ['aspidophoros', 'hoplit', 'hoplit']],
+  ['C-T4: gelungene Rettung (T4a) → „Mit dem Schild“',
+    calculateBadges([DUO], done(T4A_DAYS), '2026-12-18', 0).schild, true],
+  ['C-T4: gescheiterte Rettung (T4b) → kein Abzeichen',
+    calculateBadges([DUO], done(T4B_DAYS), '2026-12-20', 0).schild, false],
+  ['C-T4: Rettung läuft noch (T3, So 13.12.) → noch kein Abzeichen',
+    calculateBadges([DUO], done(T3_DAYS), '2026-12-13', 0).schild, false],
+  ['C-T5: leerer Speicher → Pais, Grundfigur 1, Umhang Rot',
+    (() => { const p = calculateProgress(DEFAULT_HABITS, {}, '2026-12-06');
+      const a = resolveAvatar(cleanAvatar(undefined), p.battle.best, p.badges);
+      return [p.battle.best, p.progress.rank.id, a.figure, a.cloak, a.outfit]; })(),
+    [0, 'pais', 1, 'rot', 'pais']],
+  ['C-T5: ohne Gewohnheiten → Serie 0, Bestwert 0, nichts offen',
+    calculateBattleDays([], {}, '2026-12-06'), { days: {}, current: 0, best: 0, openToday: 0, dueToday: 0 }],
+  ['C-T7: Bestwert 20 → Pais bis Aspidophoros frei, ab Hoplit gesperrt',
+    ranksWithStatus(20).map((r) => r.unlocked), [true, true, true, true, false, false, false, false, false]],
+  ['C-T7: Hinweis bei Hoplit → „ab 30 Kampftagen“', unlockHint(RANKS[4]), 'ab 30 Kampftagen'],
+  ['C-T8: A ohne Joker verpasst → Serie 0, Bestwert 10 (07.–16.12.)',
+    battle(ABC, CT8, '2026-12-18'), { current: 0, best: 10 }],
+  ['C-T8: B und C laufen weiter (Streak 11), A hat Streak 0',
+    ABC.map((h) => calculateStreak(h, CT8, '2026-12-18').streak), [0, 11, 11]],
+  ['C-T8: Tageszustände 16.12. Kampftag (Joker), 17.12. Bruch, 18.12. offen',
+    pick(calculateBattleDays(ABC, CT8, '2026-12-18').days, ['2026-12-16', '2026-12-17', '2026-12-18']),
+    { '2026-12-16': 'battle', '2026-12-17': 'broken', '2026-12-18': 'open' }],
+  ['C-T9: Tag 11 durch Joker gedeckt → Serie 11',
+    battle(ABC, CT9, '2026-12-18'), { current: 11, best: 11 }],
+  ['C-T10: A 5 Tage pausiert, Rest erledigt → Serie 10',
+    battle([CT10_A, HB, HC], CT10, '2026-12-16'), { current: 10, best: 10 }],
+  ['C-T10: nur Mo/Mi/Fr-Gewohnheit: Sa/So und Di neutral, Serie 4',
+    (() => { const r = calculateBattleDays([MWF], done(['2026-12-07', '2026-12-09', '2026-12-11', '2026-12-14'], 'sport'), '2026-12-15');
+      return [r.current, r.days['2026-12-12'], r.days['2026-12-13'], r.days['2026-12-15']]; })(),
+    [4, 'neutral', 'neutral', 'neutral']],
+  ['C-T10: alle Gewohnheiten archiviert → Tag neutral, Serie läuft weiter',
+    (() => { const arch = [{ from: '2026-12-09', to: '2026-12-09' }];
+      const habits = ABC.map((h) => ({ ...h, archived: arch }));
+      const all = range('2026-12-07', '2026-12-10');
+      const r = calculateBattleDays(habits, doneMap({ a: all, b: all, c: all }), '2026-12-10');
+      return [r.current, r.days['2026-12-09']]; })(),
+    [3, 'neutral']],
+  ['C-T11: heute B noch offen → Serie unverändert 6, 1 offen',
+    (() => { const r = calculateBattleDays(ABC,
+      doneMap({ a: range('2026-12-07', '2026-12-13'), b: range('2026-12-07', '2026-12-12'), c: range('2026-12-07', '2026-12-13') }), '2026-12-13');
+      return [r.current, r.best, r.days['2026-12-13'], r.openToday, r.dueToday]; })(),
+    [6, 6, 'open', 1, 3]],
+  ['C-T11: heute alles erledigt → Serie 7, nichts offen',
+    (() => { const all = range('2026-12-07', '2026-12-13');
+      const r = calculateBattleDays(ABC, doneMap({ a: all, b: all, c: all }), '2026-12-13');
+      return [r.current, r.days['2026-12-13'], r.openToday]; })(),
+    [7, 'battle', 0]],
+  ['C-T14: Rettung läuft (Do 17.12.) → 11.12. Bruch, Serie 6',
+    (() => { const r = calculateBattleDays([DUO, HB, HC], CT14([...T3_DAYS, ...range('2026-12-14', '2026-12-17')], '2026-12-17'), '2026-12-17');
+      return [r.days['2026-12-11'], r.current, r.best]; })(),
+    ['broken', 6, 6]],
+  ['C-T14: Rettung gelungen (Fr 18.12.) → 11.12. Kampftag, Serie 12',
+    (() => { const r = calculateBattleDays([DUO, HB, HC], CT14(T4A_DAYS, '2026-12-18'), '2026-12-18');
+      return [r.days['2026-12-11'], r.current, r.best]; })(),
+    ['battle', 12, 12]],
+  ['C-T15: Rettung gescheitert (T4b) → 11.12. bleibt Bruch, Serie 9',
+    (() => { const r = calculateBattleDays([DUO, HB, HC], CT14(T4B_DAYS, '2026-12-20'), '2026-12-20');
+      return [r.days['2026-12-11'], r.current, r.best]; })(),
+    ['broken', 9, 9]],
+  ['C-T16: Wochenziel verfehlt, tägliche erledigt → Serie unberührt 9',
+    battle([DUO, KRAFT], mergeEntries(done(range('2026-12-07', '2026-12-15')), done(['2026-12-07'], 'kraft')), '2026-12-15'),
+    { current: 9, best: 9 }],
+  ['C-T17: neue Gewohnheit heute angelegt, offen → kein Bruch, Serie 3',
+    (() => { const n = { ...HB, startDate: '2026-12-10' };
+      const r = calculateBattleDays([DUO, n], done(range('2026-12-07', '2026-12-10')), '2026-12-10');
+      return [r.current, r.days['2026-12-10']]; })(),
+    [3, 'open']],
+  ['C-T17: am nächsten Tag ist der Starttag verpasst → Bruch (Joker schützt Streak 0 nicht)',
+    (() => { const n = { ...HB, startDate: '2026-12-10' };
+      const r = calculateBattleDays([DUO, n], done(range('2026-12-07', '2026-12-10')), '2026-12-11');
+      return [r.current, r.best, r.days['2026-12-10']]; })(),
+    [0, 3, 'broken']],
+  ['C-T18: Woche 07.–13.12. alles erledigt, Stand Mo 14. → Olivenkranz',
+    calculateBadges([DUO, MWF], mergeEntries(done(range('2026-12-07', '2026-12-13')), done(['2026-12-07', '2026-12-09', '2026-12-11'], 'sport')), '2026-12-14', 0).kranz, true],
+  ['C-T18: Woche mit Joker-Tag (T2) → kein Olivenkranz',
+    calculateBadges([DUO], done(T2_DAYS), '2026-12-14', 0).kranz, false],
+  ['C-T18: Woche noch nicht vorbei (So 13.) → noch kein Olivenkranz',
+    calculateBadges([DUO], done(range('2026-12-07', '2026-12-13')), '2026-12-13', 0).kranz, false],
+  ['C-T19: 30 Tage in Folge erledigt → Eisenbarren',
+    calculateBadges([T5_HABIT], done(range('2026-11-02', '2026-12-01')), '2026-12-02', 0).eisen, true],
+  ['C-T19: 29 Tage, dann Joker-Tag → kein Eisenbarren',
+    calculateBadges([T5_HABIT], done(range('2026-11-02', '2026-11-30')), '2026-12-02', 0).eisen, false],
+  ['C-T20: 4 Wochen Kraft 3/3 und Ausdauer 2/2 → Gymnasion',
+    calculateBadges([KRAFT, AUSDAUER], gymEntries(WEEKS4), '2027-01-03', 0).gymnasion, true],
+  ['C-T20: 3 Wochen, dann Ausdauer 1/2 → kein Gymnasion',
+    calculateBadges([KRAFT, AUSDAUER], gymEntries(WEEKS4, 1), '2027-01-04', 0).gymnasion, false],
+  ['C-T20: Woche mit Archivtagen dazwischen ist neutral → Gymnasion',
+    (() => { const arch = [{ from: '2026-12-21', to: '2026-12-27' }];
+      const weeks = ['2026-12-07', '2026-12-14', '2026-12-28', '2027-01-04'];
+      return calculateBadges([{ ...KRAFT, archived: arch }, AUSDAUER], gymEntries(weeks), '2027-01-10', 0).gymnasion; })(),
+    true],
+  ['C-T21: Bestwert 299 → kein „Die 300“, Bestwert 300 → Abzeichen und Sonderhelm',
+    [calculateBadges([], {}, '2026-12-06', 299).dreihundert, calculateBadges([], {}, '2026-12-06', 300).dreihundert,
+      resolveAvatar({ helmet: 'dreihundert' }, 299, { dreihundert: false }).helmet,
+      resolveAvatar({ helmet: 'dreihundert' }, 300, { dreihundert: true }).helmet],
+    [false, true, 'standard', 'dreihundert']],
+  ['C-T24 (Vorbereitung): unbekannte Avatar-Werte → Standard',
+    cleanAvatar({ figure: 7, cloak: 'grün', outfit: 'koenig', shieldSign: 3, helmet: null }), DEFAULT_AVATAR],
+  ['C1: Notizen ändern die Kampfserie nicht',
+    battle([DUO], withNote(dataOf([DUO], done(T3_DAYS)), '2026-12-11', 'duolingo', 'x').entries, '2026-12-13'),
+    battle([DUO], done(T3_DAYS), '2026-12-13')],
+];
+
+for (const [name, actual, expected] of rankCases) showCase(name, actual, expected);
+
 // ---------- A-T24: echtes Backup aus private/ (nur lokal auf dem Mac) ----------
 // Die Sollwerte in private/a-t24-erwartet.json wurden VOR dem Umbau (Code-Stand 5ea4358)
 // aus dem echten Backup berechnet. Beide Dateien liegen nur in private/ und kommen

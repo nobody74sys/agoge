@@ -1,6 +1,6 @@
 # Spec: Eigener Gewohnheiten-Tracker (Ersatz für Habitify)
 
-Stand: 06.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10) · Etappe B gebaut (Notizen, 12-Monats-Übersicht, siehe Abschnitt 11)
+Stand: 06.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10) · Etappe B gebaut (Notizen, 12-Monats-Übersicht, siehe Abschnitt 11) · Etappe C in Arbeit (Avatar und Ränge, siehe Abschnitt 12; C1 Rechenlogik gebaut)
 Name: *Agoge* (entschieden 06.12.2026, siehe Abschnitt 9)
 
 ---
@@ -56,7 +56,7 @@ Eine eigene Web-App (PWA) ersetzt Habitify. Sie liegt mit eigenem Icon auf dem i
 9. Jahres- und Monatsübersicht: Raster der letzten 12 Monate je Gewohnheit (ein Kästchen pro Tag, erledigt/Joker/verpasst) → **je Gewohnheit erledigt in Etappe B**; offen: zusammengefasst über alle Gewohnheiten. Hängt mit Punkt 5 (Gesamtkalender in %) zusammen.
 10. Übungs-Checkliste beim Morgensport (Übungen optional, beeinflussen den Erledigt-Status nicht; Übungen noch festzulegen)
 11. Auswahl beim Krafttraining (Vorschlag: Ganzkörper · Oberkörper · Beine · Kettlebell)
-12. Avatar mit Skins, die durch Streaks freigeschaltet werden (z. B. bei 7, 30, 100 Tagen), ohne Kauf. Geht auch ohne Server.
+12. Avatar mit Skins, die durch Streaks freigeschaltet werden (z. B. bei 7, 30, 100 Tagen), ohne Kauf. Geht auch ohne Server. → **in Arbeit als Etappe C** (Abschnitt 12)
 13. High Five: anderen Familienmitgliedern ein Daumen-hoch schicken. Braucht die Familienstufe mit Server (Punkt 2).
 
 ## 5. Daten
@@ -259,3 +259,81 @@ Automatisch in `tests.html` (Stand 06.12.2026: 181 von 181 grün, mit A-T24/B-T1
 | B-T18 | Alle bisherigen Tests | Grün. Angepasst wurden nur Erwartungen, die die Formatversion nennen (Dateiname v3, Datenversion 3, Vorschau mit Notizanzahl) | automatisch |
 
 **Sichtprüfung auf dem iPhone (Etappe B):** Nach dem Update dieselben Streaks und Joker wie vorher · Notiz anlegen, ändern, löschen · Punkt im Kalender · 12-Monats-Übersicht hell und dunkel, ohne seitliches Scrollen · Kästchen antippen · Backup exportieren (Format 3) und die Notizanzahl in der Vorschau prüfen.
+
+## 12. Etappe C: Avatar mit Rängen und Abzeichen *(in Arbeit, Plan freigegeben 06.12.2026)*
+Wichtigste Regel wie in Etappe A und B: **Die echten Daten auf dem iPhone dürfen nicht verloren gehen.**
+
+**Bauschritte:** C1 Rechenlogik (`rank.js`) · C2 Speicher v4 und Backup-Format 4 · C3 Avatar-Zeichnung (`avatar.js`) und Vorschau · C4 Startseite (Avatar, „Noch … offen“, Rang-Meldung, Vollbild „Kampftag erfüllt“) · C5 Profil und Ansicht „Ränge“ (Texte in `rank-texts.js`) · C6 Abschluss und Sichtprüfung.
+
+### Regeln
+- **Kampftag:** Ein Tag, an dem mindestens eine Gewohnheit fällig ist und alle fälligen erledigt sind. Als erledigt zählen erledigt, Joker-Tag und geretteter Tag.
+- **Bruch:** Mindestens eine fällige Gewohnheit ist verpasst (ohne Joker, nicht gerettet). Die Kampfserie fällt auf 0.
+- **Neutral:** Ein Tag, an dem nichts fällig ist (Ruhetage, archivierte Tage, vor dem Start). Er zählt nicht und bricht nichts.
+- **Heute:** zählt erst, wenn alles Fällige erledigt ist. Solange etwas offen ist, bricht der Tag nichts.
+- **Rang** = Bestwert (beste je erreichte Kampfserie). Ein späterer Bruch kostet keinen Rang; eine nachträgliche Korrektur kann ihn senken.
+- **Fortschritt:** „noch X Kampftage bis …“ rechnet mit der **laufenden** Serie, denn den nächsten Rang erreicht nur eine Serie dieser Länge. Beispiel: Bestwert 35, aktuell 2 → noch 58 bis Enomotarch.
+- **Laufende Rettung:** Der Bruchtag gilt als Bruch, bis die Rettung gelingt. Danach zählt er nachträglich als Kampftag (alles wird aus der Historie neu berechnet).
+- **Eine Rechnung:** `calculateBattleDays` liest die Tageszustände unverändert aus `calculateDayStatus`. Rang, Serie und Abzeichen werden nie gespeichert.
+- Ränge (Bestwert → Rang): 0 Pais · 3 Paidiskos · 7 Doryphoros · 14 Aspidophoros · 30 Hoplit · 60 Enomotarch · 100 Pentekonter · 180 Lochagos · 365 Polemarch. Die Schwellen bleiben vorerst gleich und werden nach etwa 8 Wochen mit echten Daten geprüft (entschieden 06.12.2026).
+
+**Abzeichen** (berechnet; eine Korrektur kann sie wieder entfernen)
+- **Mit dem Schild:** irgendwo eine gelungene Streak-Rettung (Tag „gerettet“).
+- **Olivenkranz:** eine abgeschlossene Woche Mo–So (Sonntag vor heute), in der jeder fällige Tag „erledigt“ ist, ohne Joker-Tag und ohne geretteten Tag, und mindestens ein Tag fällig war. *(Annahme: Eine angebrochene Startwoche zählt auch, wenn ihre fälligen Tage alle erledigt sind.)*
+- **Eisenbarren:** eine Gewohnheit an 30 fälligen Tagen in Folge erledigt, ohne Joker und ohne Rettung. Ruhetage und archivierte Tage unterbrechen nicht.
+- **Gymnasion:** 4 Wochen in Folge alle Wochenziele erreicht. Die laufende Woche zählt, sobald alle erreicht sind.
+- **Die 300:** Bestwert 300. Schaltet den Sonderhelm frei.
+
+**Avatar-Wahl** (das Einzige, was gespeichert wird; ab C2): Grundfigur 1–3, Umhangfarbe Rot/Purpur/Ocker, Ausstattung (jeder erreichte Rang; Standard „immer der höchste“), Schildzeichen Λ/Keule/Rosette (sichtbar ab Aspidophoros), Helm Standard/Sonderhelm (ab „Die 300“). Ist eine gewählte Ausstattung nicht mehr freigeschaltet, wird der höchste erlaubte Rang gezeigt. Die gespeicherte Wahl bleibt dabei unverändert. Unbekannte Werte werden durch den Standard ersetzt.
+
+**Entscheidungen vom 06.12.2026** (Vorschläge aus dem Plan übernommen)
+1. Wochenziele zählen nicht für Kampftage und nicht für den Olivenkranz; dafür gibt es „Gymnasion“.
+2. Die gewählte Umhangfarbe färbt ab Start den Saum des Chitons. Der Umhang erscheint ab Hoplit in dieser Farbe (Standard Rot). Polemarch: längerer Umhang mit Goldborte.
+3. „Skin“ = die oben genannte Avatar-Wahl.
+4. Schildzeichen: Λ (Standard), Keule, Rosette, alles selbst gezeichnet.
+5. Gerettete Tage und Joker-Tage zählen nicht für den Olivenkranz.
+6. Gymnasion: Eine Woche mit Archivtagen ist neutral.
+7. Der Vollbild-Hinweis „Kampftag erfüllt“ kommt nur beim Abhaken in der Heute-Liste.
+8. Sprüche dafür: etwa 10 eigene, deutsche Sprüche; sie werden vor dem Bau (C4) freigegeben.
+9. Speicher: neuer Schlüssel `agoge-data-v4`, `agoge-data-v3` wird nur noch gelesen.
+10. Testfall C-T8 angepasst, weil Joker automatisch greifen (Regel 3 und 4): Im Wortlaut wäre Tag 11 ein Joker-Tag, also derselbe Fall wie C-T9.
+11. Vorschau nur über die Adresse `?vorschau=avatar`, ohne Knopf in der App.
+12. Schwellen unverändert.
+
+### C1: Rechenlogik *(gebaut 06.12.2026)*
+- `rank.js`: `calculateBattleDays`, `rankIndexFor`, `rankProgress`, `ranksWithStatus`, `unlockHint`, `calculateBadges`, `calculateProgress`, `cleanAvatar`, `resolveAvatar`. Reine Funktionen, noch nicht in der App eingebunden (deshalb kein neuer Service-Worker-Stand).
+
+### Testfälle Etappe C
+Stichtage ab Mo 07.12.2026. A, B, C = tägliche Gewohnheiten mit Start 07.12. Stand C1: 221 von 221 grün (mit A-T24/B-T17 aus `private/`).
+
+| # | Situation | Erwartet | Prüfung |
+|---|---|---|---|
+| C-T1 | Bestwert 6 / 7; alle Schwellen und Schwelle − 1 | Paidiskos / Doryphoros | automatisch ✓ |
+| C-T2 | A seit 02.11. erledigt, B (Start 07.12.) am Starttag verpasst, 08.–09. alles erledigt, heute 10. offen | Serie 2, Bestwert 35, Hoplit; noch 58 bis Enomotarch | automatisch ✓ |
+| C-T3 | A seit 02.11., B seit 22.11., bis 02.12. erledigt (Bestwert 31); Korrektur: B am 22.11. entfernt | Bestwert 20, Aspidophoros; Hoplit-Wahl zeigt Aspidophoros, Wahl bleibt gespeichert | automatisch ✓ |
+| C-T4 | T4a (Rettung gelungen) / T4b (gescheitert) / T3 (läuft noch) | Abzeichen / keins / keins | automatisch ✓ |
+| C-T5 | Leerer Speicher; keine Gewohnheiten | Pais, Figur 1, Rot; Serie 0 | automatisch ✓ |
+| C-T6 | Avatar-Wahl nach Export und Import; Backup v1–v3 | gleich; Standard | ab C2 |
+| C-T7 | Bestwert 20 | Pais–Aspidophoros frei, ab Hoplit „ab 30 Kampftagen“ | automatisch ✓, Browser ab C5 |
+| C-T8 | A verpasst Mi 09. und Mi 16. (Joker-Tage) und Do 17. (kein Joker mehr), B und C alles erledigt, Stand Fr 18. morgens | Serie 0, Bestwert 10; B, C Streak 11; 16. Kampftag, 17. Bruch, 18. offen | automatisch ✓ |
+| C-T9 | A verpasst nur Do 17. (Joker) | Serie 11 | automatisch ✓ |
+| C-T10 | A 10.–14. archiviert; nur Mo/Mi/Fr-Gewohnheit; alle an einem Tag archiviert | Serie läuft weiter (10); Ruhetage neutral (4); Tag neutral (3) | automatisch ✓ |
+| C-T11 | Heute B offen / heute alles erledigt | Serie 6, Tag offen, 1 offen / Serie 7 | automatisch ✓ |
+| C-T12 | Alle bisherigen Tests | grün | automatisch ✓ |
+| C-T13 | iPhone hell und dunkel | lesbar, kein seitliches Scrollen | ab C5 |
+| C-T14 | A wie T3, B und C erledigt: Do 17. / Fr 18. (Rettung gelingt) | 11. Bruch, Serie 6 / 11. Kampftag, Serie 12 | automatisch ✓ |
+| C-T15 | A wie T4b (Rettung scheitert), Stand So 20. | 11. bleibt Bruch, Serie 9 | automatisch ✓ |
+| C-T16 | Kraft verfehlt das Wochenziel, tägliche erledigt | Serie unberührt | automatisch ✓ |
+| C-T17 | Neue Gewohnheit heute, offen / morgen: Starttag verpasst | kein Bruch / Bruch | automatisch ✓ |
+| C-T18 | Woche 07.–13. perfekt, Stand Mo 14. / Woche mit Joker-Tag / Stand So 13. | Olivenkranz / keiner / noch keiner | automatisch ✓ |
+| C-T19 | 30 Tage in Folge / 29 + Joker-Tag | Eisenbarren / keiner | automatisch ✓ |
+| C-T20 | 4 Wochen Kraft 3/3 + Ausdauer 2/2 / Woche 4 Ausdauer 1/2 / Archivwoche dazwischen | Gymnasion / keins / Gymnasion | automatisch ✓ |
+| C-T21 | Bestwert 299 / 300 | kein Abzeichen, Standardhelm / „Die 300“, Sonderhelm | automatisch ✓ |
+| C-T22 | Erster Start mit Speicher v3 | v4, gleiche Daten, Standard-Avatar, v3 unverändert | ab C2 |
+| C-T23 | Echtes Backup aus `private/` nach v4 | gleiche Werte wie A-T24/B-T17 | ab C2 |
+| C-T24 | Unbekannte Avatar-Werte / Backup Format 5 | Standard / „neuer als diese App“ | `cleanAvatar` ✓, Rest ab C2 |
+| C-T25 | Letzte Gewohnheit abhaken; zurücknehmen und neu setzen; neu laden; nächster Tag | Vollbild einmal; nicht erneut; nicht erneut; wieder möglich | ab C4 |
+| C-T26 | Tag ohne fällige Gewohnheit | kein „Noch … offen“, kein Vollbild | ab C4 |
+| C-T27 | Neuer Rang / nach Import | Meldung einmal / keine Meldung | ab C4 |
+| C-T28 | Vorschau durchschalten | Speicherinhalt unverändert | ab C3 |
+| C-T29 | Avatar je Rang | richtige Ebenen vorhanden bzw. fehlend | ab C3 |
+| C-T30 | „Noch 2 offen“ / alles erledigt / nur Wochenziele offen | Text / weg / weg | ab C4 |
