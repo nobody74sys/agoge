@@ -1,6 +1,6 @@
 # Spec: Eigener Gewohnheiten-Tracker (Ersatz für Habitify)
 
-Stand: 06.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10) · Etappe B gebaut (Notizen, 12-Monats-Übersicht, siehe Abschnitt 11) · Etappe C in Arbeit (Avatar und Ränge, siehe Abschnitt 12; C1 Rechenlogik und C2 Speicher v4 gebaut)
+Stand: 06.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10) · Etappe B gebaut (Notizen, 12-Monats-Übersicht, siehe Abschnitt 11) · Etappe C in Arbeit (Avatar und Ränge, siehe Abschnitt 12; C1 Rechenlogik, C2 Speicher v4 und C3 Avatar-Zeichnung gebaut)
 Name: *Agoge* (entschieden 06.12.2026, siehe Abschnitt 9)
 
 ---
@@ -311,8 +311,18 @@ Wichtigste Regel wie in Etappe A und B: **Die echten Daten auf dem iPhone dürfe
 - `rank.js` wird jetzt von der App geladen (der Speicher nutzt `cleanAvatar`). Service Worker `agoge-v8`.
 - **Geprüft im Browser:** Speicher v3 mit Testdaten → v4 identisch plus Standard-Skin, `agoge-data-v3` unverändert, Streak unverändert, keine Fehlermeldungen, Exportname `agoge-backup-v4-…`.
 
+### C3: Avatar-Zeichnung und Vorschau *(gebaut 06.12.2026)*
+- `avatar.js`: `buildAvatarSvg(avatar, { size, showBadges, badges })` zeichnet den Krieger als SVG aus Ebenen, `avatarLayers` nennt die Ebenen. Eingabe ist das Ergebnis von `resolveAvatar`. Reine Funktionen, alle Formen selbst entworfen (flach, angelehnt an Silhouetten der Vasenmalerei).
+- **Ebenen** (hinten → vorne, ab Rang): Hintergrund · Umhang (Hoplit) bzw. Feldherrnumhang mit Goldborte (Polemarch) · Körper mit Chiton, Saum in der Umhangfarbe, barfuß · Beinschienen (Pentekonter) · Brustpanzer mit Verzierung (Lochagos) · Kopf mit Haaren/Bart der Grundfigur · korinthischer Helm (Hoplit) · Helmbusch in der Umhangfarbe (Enomotarch) · Übungsstab (Paidiskos) bzw. Speer (ab Doryphoros) · Rundschild mit Λ, Keule oder Rosette (Aspidophoros) · Gold: Gewandspangen, goldener Schildrand, Helmband, Speerspitze, Buschhalter (Polemarch) · Abzeichen-Reihe unter der Figur (nur auf Wunsch, z. B. im Profil).
+- **Grundfiguren:** 1 kurze Haare und kurzer Bart · 2 lange Haare und Vollbart · 3 Locken ohne Bart. Sie unterscheiden sich nur im Kopf.
+- **Sonderhelm** („Die 300“): dunkle Bronze, goldenes Stirnband, quer stehender Busch.
+- **Hintergrund** über die Farbe `--avatar-bg` in `style.css`, passend für hell und dunkel.
+- **Vorschau:** `index.html?vorschau=avatar` leitet auf `vorschau.html`. Diese Seite lädt `storage.js` nicht und kann deshalb keine echten Daten lesen oder speichern. Für jeden Rang werden Testdaten erzeugt (eine Gewohnheit, so viele Tage erledigt wie der Rang verlangt); Rang und Avatar kommen aus derselben Rechnung wie in der App. Umschaltbar: Rang, Grundfigur, Umhangfarbe, Schildzeichen, Abzeichen, Helm. Darunter alle 9 Ränge nebeneinander.
+- **Geprüft im Browser** (375 Punkte breit, hell und dunkel): alle Ränge, Figuren, Farben, Schildzeichen, Sonderhelm und Abzeichen; kein seitliches Scrollen; Speicher nach dem Durchklicken Zeichen für Zeichen gleich. Die Keule wurde nach der Sichtprüfung deutlicher gezeichnet (knotiger Kopf).
+- Service Worker `agoge-v9` (neu im Zwischenspeicher: `avatar.js`, `vorschau.html`, `vorschau.js`).
+
 ### Testfälle Etappe C
-Stichtage ab Mo 07.12.2026. A, B, C = tägliche Gewohnheiten mit Start 07.12. Stand C2: 245 von 245 grün (mit A-T24/B-T17/C-T23 aus `private/`). In älteren Tests wurden nur Erwartungen angepasst, die die Formatversion nennen (Version 4, Dateiname v4, „zu neu“ ab Format 5).
+Stichtage ab Mo 07.12.2026. A, B, C = tägliche Gewohnheiten mit Start 07.12. Stand C3: 268 von 268 grün (mit A-T24/B-T17/C-T23 aus `private/`). In älteren Tests wurden nur Erwartungen angepasst, die die Formatversion nennen (Version 4, Dateiname v4, „zu neu“ ab Format 5).
 
 | # | Situation | Erwartet | Prüfung |
 |---|---|---|---|
@@ -343,6 +353,6 @@ Stichtage ab Mo 07.12.2026. A, B, C = tägliche Gewohnheiten mit Start 07.12. St
 | C-T25 | Letzte Gewohnheit abhaken; zurücknehmen und neu setzen; neu laden; nächster Tag | Vollbild einmal; nicht erneut; nicht erneut; wieder möglich | ab C4 |
 | C-T26 | Tag ohne fällige Gewohnheit | kein „Noch … offen“, kein Vollbild | ab C4 |
 | C-T27 | Neuer Rang / nach Import | Meldung einmal / keine Meldung | ab C4 |
-| C-T28 | Vorschau durchschalten | Speicherinhalt unverändert | ab C3 |
-| C-T29 | Avatar je Rang | richtige Ebenen vorhanden bzw. fehlend | ab C3 |
+| C-T28 | Vorschau durchschalten | Speicherinhalt unverändert; Vorschau lädt `storage.js` nicht | automatisch ✓ + Browser |
+| C-T29 | Avatar je Rang, Schwelle − 1, Rückfall (C-T3), Figuren, Farben, Schildzeichen, Sonderhelm, Gold, Abzeichen, Größe | richtige Ebenen vorhanden bzw. fehlend | automatisch ✓ + Browser |
 | C-T30 | „Noch 2 offen“ / alles erledigt / nur Wochenziele offen | Text / weg / weg | ab C4 |

@@ -1243,6 +1243,85 @@ const storageCases = [
 
 for (const [name, actual, expected] of storageCases) showCase(name, actual, expected);
 
+// ---------- Etappe C3: Avatar-Zeichnung ----------
+// Ebenen, die im SVG-Text tatsächlich vorkommen (in dieser Reihenfolge)
+const svgLayers = (svg) => [...svg.matchAll(/data-layer="([a-z]+)"/g)].map((m) => m[1]);
+const avatarAt = (best, choice = {}, badges = {}) => resolveAvatar(choice, best, badges);
+const BASE_LAYERS = ['hintergrund', 'koerper', 'kopf'];
+const RANK_LAYERS = {
+  pais: BASE_LAYERS,
+  paidiskos: [...BASE_LAYERS, 'stab'],
+  doryphoros: [...BASE_LAYERS, 'speer'],
+  aspidophoros: [...BASE_LAYERS, 'speer', 'schild'],
+  hoplit: ['hintergrund', 'umhang', 'koerper', 'kopf', 'helm', 'speer', 'schild'],
+  enomotarch: ['hintergrund', 'umhang', 'koerper', 'kopf', 'helm', 'busch', 'speer', 'schild'],
+  pentekonter: ['hintergrund', 'umhang', 'koerper', 'beinschienen', 'kopf', 'helm', 'busch', 'speer', 'schild'],
+  lochagos: ['hintergrund', 'umhang', 'koerper', 'beinschienen', 'panzer', 'kopf', 'helm', 'busch', 'speer', 'schild'],
+  polemarch: ['hintergrund', 'feldherrnumhang', 'koerper', 'beinschienen', 'panzer', 'kopf', 'helm', 'busch',
+    'speer', 'schild', 'gold'],
+};
+
+const avatarCases = [
+  ...RANKS.map((rank) => [`C-T29: ${rank.name} (Bestwert ${rank.min}) → Ebenen ${RANK_LAYERS[rank.id].join(', ')}`,
+    [avatarLayers(avatarAt(rank.min)), svgLayers(buildAvatarSvg(avatarAt(rank.min)))],
+    [RANK_LAYERS[rank.id], RANK_LAYERS[rank.id]]]),
+  ['C-T29: Schwelle − 1 zeigt noch die Ausstattung des Rangs davor',
+    RANKS.slice(1).every((rank, i) => JSON.stringify(avatarLayers(avatarAt(rank.min - 1)))
+      === JSON.stringify(RANK_LAYERS[RANKS[i].id])), true],
+  ['C-T29/C-T3: gewählter Hoplit bei Bestwert 20 → ohne Helm und Umhang (Aspidophoros)',
+    svgLayers(buildAvatarSvg(avatarAt(20, { outfit: 'hoplit' }))), RANK_LAYERS.aspidophoros],
+  ['C-T29: niedrigere Ausstattung wählbar (Bestwert 200, Wahl Doryphoros)',
+    avatarLayers(avatarAt(200, { outfit: 'doryphoros' })), RANK_LAYERS.doryphoros],
+  ['C-T29: drei Grundfiguren unterscheiden sich nur im Kopf (Haare/Bart)',
+    (() => {
+      const svgs = FIGURES.map((figure) => buildAvatarSvg(avatarAt(0, { figure })));
+      const withoutHead = svgs.map((svg) => svg.replace(/<g data-layer="kopf">.*?<\/g>/, ''));
+      return [new Set(svgs).size, new Set(withoutHead.map((svg) => svg.replace(/#[0-9a-f]{6}/g, ''))).size];
+    })(), [3, 1]],
+  ['C-T29: Umhangfarbe färbt schon bei Pais den Saum (Purpur)',
+    buildAvatarSvg(avatarAt(0, { cloak: 'purpur' })).includes(CLOAK_COLORS.purpur), true],
+  ['C-T29: drei Schildzeichen, Λ als Standard',
+    (() => {
+      const svgs = SHIELD_SIGNS.map((shieldSign) => buildAvatarSvg(avatarAt(14, { shieldSign })));
+      return [new Set(svgs).size, buildAvatarSvg(avatarAt(14)).includes('M31 104 L40 80 L49 104')];
+    })(), [3, true]],
+  ['C-T29: Schildzeichen ohne Schild (Pais) unsichtbar',
+    buildAvatarSvg(avatarAt(0, { shieldSign: 'rosette' })) === buildAvatarSvg(avatarAt(0)), true],
+  ['C-T29: Sonderhelm nur mit „Die 300“',
+    [buildAvatarSvg(avatarAt(299, { helmet: 'dreihundert' }, { dreihundert: false })).includes(AVATAR_COLORS.darkBronze),
+      buildAvatarSvg(avatarAt(300, { helmet: 'dreihundert' }, { dreihundert: true })).includes(AVATAR_COLORS.darkBronze)],
+    [false, true]],
+  ['C-T29: Gold erst beim Polemarch',
+    [buildAvatarSvg(avatarAt(364)).includes(AVATAR_COLORS.gold), buildAvatarSvg(avatarAt(365)).includes(AVATAR_COLORS.gold)],
+    [false, true]],
+  ['C-T29: Abzeichen-Reihe nur mit showBadges und mindestens einem Abzeichen',
+    [svgLayers(buildAvatarSvg(avatarAt(0), { badges: { schild: true } })).includes('abzeichen'),
+      svgLayers(buildAvatarSvg(avatarAt(0), { showBadges: true })).includes('abzeichen'),
+      svgLayers(buildAvatarSvg(avatarAt(0), { showBadges: true, badges: { schild: true } })).includes('abzeichen')],
+    [false, false, true]],
+  ['C-T29: Größe 48 → 48 × 64 Punkte, Beschriftung für VoiceOver',
+    (() => { const svg = buildAvatarSvg(avatarAt(30), { size: 48 });
+      return [svg.includes('width="48" height="64"'), svg.includes('aria-label="Avatar: Hoplit"')]; })(),
+    [true, true]],
+  ['C-T29: gleiche Eingabe → gleiches Bild; kaputte Wahl → Standardbild',
+    [buildAvatarSvg(avatarAt(60)) === buildAvatarSvg(avatarAt(60)),
+      buildAvatarSvg(avatarAt(0, { figure: 9, cloak: 'grün' })) === buildAvatarSvg(avatarAt(0))],
+    [true, true]],
+];
+
+for (const [name, actual, expected] of avatarCases) showCase(name, actual, expected);
+
+// C-T28: Die Vorschau kann keine echten Daten lesen oder speichern
+async function runPreviewSafetyTest() {
+  const get = async (path) => (await fetch(path, { cache: 'no-store' })).text();
+  const [html, script, index] = await Promise.all([get('vorschau.html'), get('vorschau.js'), get('index.html')]);
+  showCase('C-T28: Vorschau lädt storage.js nicht und fasst den Speicher nicht an',
+    [html.includes('src="storage.js"'), /localStorage|setItem|saveData|replaceAllData/.test(script)], [false, false]);
+  showCase('C-T28: index.html?vorschau=avatar leitet zur Vorschau-Seite',
+    index.includes("get('vorschau') === 'avatar') location.replace('vorschau.html')"), true);
+}
+runPreviewSafetyTest();
+
 // ---------- A-T24: echtes Backup aus private/ (nur lokal auf dem Mac) ----------
 // Die Sollwerte in private/a-t24-erwartet.json wurden VOR dem Umbau (Code-Stand 5ea4358)
 // aus dem echten Backup berechnet. Beide Dateien liegen nur in private/ und kommen

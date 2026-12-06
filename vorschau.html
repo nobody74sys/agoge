@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Agoge – Avatar-Vorschau</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Vorschau mit erfundenen Testdaten (Etappe C3).
+       Diese Seite lädt storage.js absichtlich NICHT: Sie kann deine echten Daten
+       weder lesen noch verändern. Aufruf: index.html?vorschau=avatar -->
+  <main class="preview">
+    <header class="cal-header">
+      <div>
+        <p class="label">Vorschau · Testdaten</p>
+        <h1>Avatar</h1>
+      </div>
+      <a href="./" class="cal-close">Zur App</a>
+    </header>
+
+    <p class="preview-note">Nur zum Ausprobieren: Diese Seite liest und speichert keine echten Daten.</p>
+
+    <section class="data-card preview-stage">
+      <div id="preview-large" class="preview-large"></div>
+      <div class="preview-side">
+        <p id="preview-rank" class="preview-rank"></p>
+        <p id="preview-numbers" class="data-help"></p>
+        <div id="preview-small" class="preview-small" aria-label="Kleine Größe wie auf der Startseite"></div>
+      </div>
+    </section>
+
+    <section class="data-card">
+      <h2>Rang (Bestwert)</h2>
+      <div id="preview-ranks" class="preview-chips"></div>
+
+      <h2>Grundfigur</h2>
+      <div id="preview-figures" class="preview-chips"></div>
+
+      <h2>Umhangfarbe</h2>
+      <div id="preview-cloaks" class="preview-chips"></div>
+
+      <h2>Schildzeichen</h2>
+      <div id="preview-signs" class="preview-chips"></div>
+
+      <h2>Abzeichen</h2>
+      <div id="preview-badges" class="preview-chips"></div>
+
+      <h2>Helm</h2>
+      <div id="preview-helmets" class="preview-chips"></div>
+    </section>
+
+    <section class="data-card">
+      <h2>Alle Ränge</h2>
+      <div id="preview-gallery" class="preview-gallery"></div>
+    </section>
+  </main>
+
+  <script src="streak.js"></script>
+  <script src="rank.js"></script>
+  <script src="avatar.js"></script>
+  <script src="vorschau.js"></script>
+</body>
+</html>

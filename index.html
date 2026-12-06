@@ -8,6 +8,11 @@
   <meta name="color-scheme" content="light dark">
   <title>Agoge</title>
   <link rel="stylesheet" href="style.css">
+  <script>
+    // Avatar-Vorschau mit Testdaten (Etappe C3): index.html?vorschau=avatar öffnet
+    // eine eigene Seite, die keine echten Daten liest oder speichert.
+    if (new URLSearchParams(location.search).get('vorschau') === 'avatar') location.replace('vorschau.html');
+  </script>
 
   <!-- Installierbare App (PWA): Steckbrief, Icons, Vollbild auf dem iPhone -->
   <link rel="manifest" href="manifest.json">
@@ -189,6 +194,7 @@
   <script src="storage.js"></script>
   <script src="streak.js"></script>
   <script src="rank.js"></script>
+  <script src="avatar.js"></script>
   <script src="quotes.js"></script>
   <script src="manage.js"></script>
   <script src="backup.js"></script>
