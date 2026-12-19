@@ -255,7 +255,7 @@ Automatisch in `tests.html` (Stand 06.12.2026: 181 von 181 grün, mit A-T24/B-T1
 | B-T2 | Export mit 3 Notizen (Umlaute, Emoji), Import in leere App | Notizen Zeichen für Zeichen gleich, Streaks gleich, Vorschau „3 Notizen“ | automatisch |
 | B-T3 | Backup aus Etappe A (Format 2) | Angenommen, Gewohnheiten und Einträge ohne Verlust, keine Notizen | automatisch |
 | B-T4 | T2-Daten (Mi 09.12. verpasst) in der Übersicht | Mi 09.12. in Joker-Farbe | automatisch + Browser |
-| B-T5 | iPhone hell und dunkel | Raster ohne seitliches Scrollen, alles lesbar | im Browser (375 Punkte breit) geprüft; **auf dem iPhone noch offen** |
+| B-T5 | iPhone hell und dunkel | Raster ohne seitliches Scrollen, alles lesbar | im Browser (375 Punkte breit) geprüft; iPhone ✓ (20.12.2026) |
 | B-T6 | Erster Start mit Speicher v2 | Version 3, gleiche Daten, leere Notizen, `agoge-data-v2` unverändert, zweiter Start ändert nichts | automatisch + Browser |
 | B-T7 | Notiz an erledigtem Tag, dann Haken entfernen (und umgekehrt) | Notiz bleibt | automatisch + Browser |
 | B-T8 | Notiz ändern, mit leerem Text löschen; 200/201 Zeichen | Gelöscht, Punkt weg; 200 erlaubt, 201 abgelehnt | automatisch + Browser |
@@ -440,7 +440,7 @@ Stand: 324 von 324 grün (mit A-T24/B-T17/C-T23 aus `private/`).
 | E-T2 | 4 fällig, 3 erledigt, 1 Joker-Tag | 75 % mit goldenem Rand | automatisch ✓ + Browser |
 | E-T3 | Nichts fällig | keine Prozentzahl, zählt nicht im Schnitt | automatisch ✓ |
 | E-T4 | Tag 1: 4 von 4, Tag 2: 1 von 2 | Monatsschnitt 83 % (5 von 6) | automatisch ✓ |
-| E1 | Blättern, Umschalten, Antippen, leere App, Handygröße hell und dunkel | kein seitliches Scrollen, Speicher unverändert | Browser (375 Punkte) ✓; **auf dem iPhone noch offen** |
+| E1 | Blättern, Umschalten, Antippen, leere App, Handygröße hell und dunkel | kein seitliches Scrollen, Speicher unverändert | Browser (375 Punkte) ✓; iPhone ✓ (20.12.2026) |
 
 ### E2: Joker und Rettung für Wochenziele *(Plan freigegeben und gebaut 19.12.2026)*
 - **Regeln:** Abschnitt 6, W6–W11. Gewählt wurden: alle 4 Wochen ein Joker, höchstens 3 (Vorschlag war 2), 1 Joker = 1 fehlender Haken, Rettung über 2 Wochen.
@@ -462,7 +462,7 @@ Stand: 344 von 344 grün (mit A-T24/B-T17/C-T23 aus `private/`). Kraft 3×, Star
 | E-T9 | 3, 2, 2 | Mo 28.12.: Streak 0, Joker 0, Rettung bis So 10.01. | automatisch ✓ |
 | E-T15 | jede Woche geschafft | 04.01.: 2 Joker · 01.02.: 3 · 01.03.: weiter 3 | automatisch ✓ |
 | E2 | Archivwoche im Fenster, zweiter Bruch, nachträglich abhaken, Streak 0, Abzeichen | wie W7–W10 | automatisch ✓ |
-| E2 | Heute-Liste und Kalender in Handygröße hell und dunkel | lesbar, kein seitliches Scrollen | Browser (375 Punkte) ✓; **auf dem iPhone noch offen** |
+| E2 | Heute-Liste und Kalender in Handygröße hell und dunkel | lesbar, kein seitliches Scrollen | Browser (375 Punkte) ✓; iPhone ✓ (20.12.2026) |
 
 ### E3a: Zähler „mehrmals am Tag“, Speicherformat v5, Backup-Format 5 *(Plan freigegeben und gebaut 19.12.2026)*
 Anlass: Übungen, die über den Tag verteilt mehrmals gemacht werden (z. B. Liegestütz).
@@ -491,7 +491,7 @@ Stand: 368 von 368 grün (mit den Tests zum echten Backup aus `private/`).
 | E-T18 | Nächster Tag | 0 Sätze, offen, Vorschlag 20 | automatisch ✓ + Browser |
 | E-T19 | 1 Satz, dann „−“ | wieder offen, Streak wie vorher | automatisch ✓ |
 | E-T20 | Zähler bei alter Gewohnheit ein- und ausschalten | Haken, Streak und Kalender gleich | automatisch ✓ + Browser |
-| E3a | Zahl eingeben und direkt auf den Kreis tippen; im Kalender nachtragen; Handygröße hell und dunkel | neue Zahl gilt, kein seitliches Scrollen | Browser (375 Punkte) ✓; **auf dem iPhone noch offen** |
+| E3a | Zahl eingeben und direkt auf den Kreis tippen; im Kalender nachtragen; Handygröße hell und dunkel | neue Zahl gilt, kein seitliches Scrollen | Browser (375 Punkte) ✓; iPhone ✓ (20.12.2026) |
 
 ### E3b: Eigene Unterpunkte *(Plan freigegeben und gebaut 19.12.2026)*
 Anlass: Übungen beim Morgensport oder Krafttraining einzeln abhaken können.
@@ -514,7 +514,7 @@ Stand: 384 von 384 grün (mit den Tests zum echten Backup aus `private/`).
 | E-T11 | Haken der Gewohnheit entfernen | Unterpunkte bleiben abgehakt | automatisch ✓ + Browser |
 | E-T12 | Unterpunkt entfernen | aus der Liste weg, frühere Häkchen bleiben | automatisch ✓ + Browser |
 | E-T14 | Backup mit Unterpunkten hin und zurück; kaputte Unterpunkte | ohne Verlust; Fehlermeldung | automatisch ✓ |
-| E3b | Anlegen, umbenennen, verschieben; im Kalender nachtragen; Handygröße hell und dunkel | alles bedienbar, kein seitliches Scrollen | Browser (375 Punkte) ✓; **auf dem iPhone noch offen** |
+| E3b | Anlegen, umbenennen, verschieben; im Kalender nachtragen; Handygröße hell und dunkel | alles bedienbar, kein seitliches Scrollen | Browser (375 Punkte) ✓; iPhone ✓ (20.12.2026) |
 
 ## 15. Etappe F: Neuer Avatar *(Plan freigegeben und gebaut 19.12.2026)*
 Anlass: Die alte Figur aus Rechtecken wirkte grob, und es gab nur drei männliche Grundfiguren. Aus drei Stilproben (feine Illustration, griechische Vase, Porträt) wurde die Verbindung aus Illustration und Porträt gewählt.
@@ -545,7 +545,7 @@ Stand: 408 von 408 grün (mit den Tests zum echten Backup aus `private/`).
 | F-T6 | Helm „auf“ | Helm sitzt, keine Stirnhaare und kein Dutt | automatisch ✓ + Sichtprüfung |
 | F-T7 | Backup hin und zurück; altes Backup | ohne Verlust; altes Backup wie F-T1 | automatisch ✓ |
 | F-T8 | Unbekannte Werte im Backup | Standard statt Fehler, Daten bleiben | automatisch ✓ |
-| F-T9 | Handygröße, hell und dunkel | klein erkennbar, kein seitliches Scrollen | Browser (375 Punkte) ✓; **auf dem iPhone noch offen** |
+| F-T9 | Handygröße, hell und dunkel | klein erkennbar, kein seitliches Scrollen | Browser (375 Punkte) ✓; iPhone ✓ (20.12.2026) |
 
 ## 16. Etappe G: Backup-Hinweis und Auswertung für den Zähler
 **Bauschritte:** G1 Backup-Hinweis *(gebaut 19.12.2026)* · G2 Auswertung für den Zähler *(gebaut 19.12.2026)*. Beides ohne Server.
@@ -625,7 +625,7 @@ Stand: 444 von 444 grün (mit den Tests zum echten Backup aus `private/`).
 
 | # | Situation | Erwartet | Prüfung |
 |---|---|---|---|
-| G-T29 | 10 eintippen, ohne das Feld zu verlassen auf den Kreis | 1 Satz · 10; ebenso „+ Satz“ im Kalender | Browser ✓; **auf dem iPhone noch offen** |
+| G-T29 | 10 eintippen, ohne das Feld zu verlassen auf den Kreis | 1 Satz · 10; ebenso „+ Satz“ im Kalender | Browser ✓; iPhone ✓ (19.12.2026) |
 | G-T30 | 2 Sätze ohne Zahl, 10 eintragen, 3 weitere Sätze | 5 Sätze · 50 | automatisch ✓ + Browser |
 | G-T31 | 1 Satz mit 40, dann 20 | Satz mit 40 bleibt, 2 Sätze · 60 | automatisch ✓ + Browser |
 | G-T32 | Feld leer; Tag ohne Sätze; alter Haken | nichts ändert sich | automatisch ✓ |
@@ -676,4 +676,4 @@ Stand: 460 von 460 grün (mit den Tests zum echten Backup aus `private/`). Stand
 | H-T17 | „Ausblenden“, neu laden, nächster Tag | weg, weg, wieder da | Browser ✓ |
 | H-T18 | Ausgeblendet und eingeklappt merken; kaputte Werte | bleibt nach Neuladen; Kaputtes wird verworfen | automatisch ✓ + Browser |
 | H-T19 | Stückzahl eintippen, kurz nach einem Haken | Liste steht still, Zahl bleibt erhalten | Browser ✓ |
-| H-T20 | Handygröße, hell und dunkel, 40 Zeichen langer Name | lesbar, kein seitliches Scrollen | Browser (375 Punkte) ✓; **auf dem iPhone noch offen** |
+| H-T20 | Handygröße, hell und dunkel, 40 Zeichen langer Name | lesbar, kein seitliches Scrollen | Browser (375 Punkte) ✓; iPhone ✓ (19.12.2026) |
