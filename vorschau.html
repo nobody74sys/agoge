@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <!-- Vorschau mit erfundenen Testdaten (Etappe C3).
+  <!-- Vorschau mit erfundenen Testdaten (Etappe C3, neue Zeichnung Etappe F1).
        Diese Seite lädt storage.js absichtlich NICHT: Sie kann deine echten Daten
        weder lesen noch verändern. Aufruf: index.html?vorschau=avatar -->
   <main class="preview">
@@ -28,6 +28,7 @@
         <p id="preview-rank" class="preview-rank"></p>
         <p id="preview-numbers" class="data-help"></p>
         <div id="preview-small" class="preview-small" aria-label="Kleine Größe wie auf der Startseite"></div>
+        <div id="preview-portrait" class="preview-small" aria-label="Porträt vergrößert"></div>
       </div>
     </section>
 
@@ -35,8 +36,25 @@
       <h2>Rang (Bestwert)</h2>
       <div id="preview-ranks" class="preview-chips"></div>
 
-      <h2>Grundfigur</h2>
-      <div id="preview-figures" class="preview-chips"></div>
+      <h2>Figur</h2>
+      <div id="preview-body" class="preview-chips"></div>
+
+      <h2>Hautton</h2>
+      <div id="preview-skin" class="preview-chips"></div>
+
+      <h2>Frisur</h2>
+      <div id="preview-hair" class="preview-chips"></div>
+
+      <h2>Haarfarbe</h2>
+      <div id="preview-hairColor" class="preview-chips"></div>
+
+      <div id="preview-beard-block">
+        <h2>Bart</h2>
+        <div id="preview-beard" class="preview-chips"></div>
+      </div>
+
+      <h2>Gewand</h2>
+      <div id="preview-garment" class="preview-chips"></div>
 
       <h2>Umhangfarbe</h2>
       <div id="preview-cloaks" class="preview-chips"></div>
@@ -47,13 +65,24 @@
       <h2>Abzeichen</h2>
       <div id="preview-badges" class="preview-chips"></div>
 
-      <h2>Helm</h2>
+      <h2>Helm (ab Hoplit)</h2>
+      <div id="preview-helmetOn" class="preview-chips"></div>
       <div id="preview-helmets" class="preview-chips"></div>
     </section>
 
     <section class="data-card">
       <h2>Alle Ränge</h2>
       <div id="preview-gallery" class="preview-gallery"></div>
+    </section>
+
+    <section class="data-card">
+      <h2>Porträts</h2>
+      <div id="preview-portraits" class="preview-gallery"></div>
+    </section>
+
+    <section class="data-card">
+      <h2>Helm bei „Kampftag erfüllt“</h2>
+      <div id="preview-helmet-icon"></div>
     </section>
   </main>
 

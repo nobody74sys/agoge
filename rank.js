@@ -248,41 +248,65 @@ function calculateProgress(habits, entries, today) {
 // Gespeichert wird nur diese Wahl. outfit = Rang-Kennung der gewählten Ausstattung
 // oder null = "immer der höchste erreichte Rang".
 
-const FIGURES = [1, 2, 3];
+const FIGURES = [1, 2, 3]; // alte Grundfigur (bis Etappe E), nicht mehr wählbar, siehe FIGURE_LOOKS
 const CLOAKS = ['rot', 'purpur', 'ocker'];
 const SHIELD_SIGNS = ['lambda', 'keule', 'rosette'];
 const HELMETS = ['standard', 'dreihundert'];
-const DEFAULT_AVATAR = { figure: 1, cloak: 'rot', outfit: null, shieldSign: 'lambda', helmet: 'standard' };
+
+// Aussehen (Etappe F), alles ab dem ersten Rang wählbar. Farben dazu in avatar.js.
+const LOOK_VALUES = {
+  body: ['mann', 'frau'],
+  skin: ['hell', 'warm', 'oliv', 'braun', 'dunkel'],
+  hair: ['kurz', 'locken', 'lang', 'zopf', 'hochgesteckt', 'glatze'],
+  hairColor: ['schwarz', 'dunkelbraun', 'braun', 'blond', 'rot', 'grau'],
+  beard: ['keiner', 'stoppeln', 'kurz', 'voll'], // nur bei "mann" zu sehen
+  garment: ['leinen', 'weiss', 'blau', 'oliv'],
+};
+
+// So sehen die alten Grundfiguren im neuen Stil aus. Gilt für jedes Feld, das in
+// gespeicherten Daten oder älteren Backups noch fehlt.
+const FIGURE_LOOKS = {
+  1: { body: 'mann', skin: 'warm', hair: 'kurz', hairColor: 'dunkelbraun', beard: 'kurz', garment: 'leinen' },
+  2: { body: 'mann', skin: 'warm', hair: 'lang', hairColor: 'schwarz', beard: 'voll', garment: 'leinen' },
+  3: { body: 'mann', skin: 'warm', hair: 'locken', hairColor: 'braun', beard: 'keiner', garment: 'leinen' },
+};
+
+const DEFAULT_AVATAR = {
+  figure: 1, cloak: 'rot', outfit: null, shieldSign: 'lambda', helmet: 'standard', helmetOn: true, ...FIGURE_LOOKS[1],
+};
 
 // Macht aus beliebigen (z. B. importierten) Angaben eine gültige Wahl.
 // Unbekannte oder fehlende Werte werden durch den Standard ersetzt.
 function cleanAvatar(raw) {
   const source = (typeof raw === 'object' && raw !== null && !Array.isArray(raw)) ? raw : {};
   const pick = (value, allowed, fallback) => (allowed.includes(value) ? value : fallback);
+  const figure = pick(source.figure, FIGURES, DEFAULT_AVATAR.figure);
+  const look = {};
+  for (const [key, allowed] of Object.entries(LOOK_VALUES)) look[key] = pick(source[key], allowed, FIGURE_LOOKS[figure][key]);
   return {
-    figure: pick(source.figure, FIGURES, DEFAULT_AVATAR.figure),
+    figure,
     cloak: pick(source.cloak, CLOAKS, DEFAULT_AVATAR.cloak),
     outfit: pick(source.outfit, RANKS.map((rank) => rank.id), null),
     shieldSign: pick(source.shieldSign, SHIELD_SIGNS, DEFAULT_AVATAR.shieldSign),
     helmet: pick(source.helmet, HELMETS, DEFAULT_AVATAR.helmet),
+    helmetOn: pick(source.helmetOn, [true, false], DEFAULT_AVATAR.helmetOn),
+    ...look,
   };
 }
 
 // Was tatsächlich gezeigt wird. Ist die gewählte Ausstattung (noch) nicht
 // freigeschaltet, z. B. nach einer Korrektur, gilt der höchste erlaubte Rang.
 // Die gespeicherte Wahl bleibt dabei unverändert. Der Sonderhelm braucht "Die 300".
-// Ergebnis: { figure, cloak, outfit (Rang-Kennung), rankIndex, shieldSign, helmet }
+// Ergebnis: die bereinigte Wahl, dabei outfit = gezeigte Rang-Kennung, dazu rankIndex
 function resolveAvatar(choice, best, badges = {}) {
   const clean = cleanAvatar(choice);
   const maxIndex = rankIndexFor(best);
   const chosenIndex = RANKS.findIndex((rank) => rank.id === clean.outfit);
   const rankIndex = chosenIndex === -1 ? maxIndex : Math.min(chosenIndex, maxIndex);
   return {
-    figure: clean.figure,
-    cloak: clean.cloak,
+    ...clean,
     outfit: RANKS[rankIndex].id,
     rankIndex,
-    shieldSign: clean.shieldSign,
     helmet: clean.helmet === 'dreihundert' && badges.dreihundert ? 'dreihundert' : 'standard',
   };
 }
@@ -320,20 +344,26 @@ function rankAnnouncement(seenRank, rankId) {
 // Welche Knöpfe gibt es, welche sind wählbar (enabled) und welcher ist gerade aktiv?
 //   - Ausstattung: "automatisch" (immer höchster Rang) oder jeder erreichte Rang
 //   - Schildzeichen: erst mit Schild (ab Aspidophoros) wählbar
-//   - Sonderhelm: erst mit „Die 300“
+//   - Helm auf/ab: erst mit Helm (ab Hoplit) · Sonderhelm: erst mit „Die 300“
+//   - Aussehen (LOOK_VALUES): immer wählbar; der Bart fehlt bei der Frau (leere Liste)
 // "aktiv" zeigt, was tatsächlich zu sehen ist (nach dem Rückfall aus resolveAvatar).
 // lockedHint = Text für nicht wählbare Knöpfe, sonst null.
-// Ergebnis: { figure, cloak, outfit, shieldSign, helmet } – je eine Liste
+// Ergebnis: { body, skin, hair, …, cloak, outfit, shieldSign, helmetOn, helmet } – je eine Liste
 //   [ { value, enabled, active, lockedHint } ]
 function skinOptions(choice, best, badges = {}) {
   const clean = cleanAvatar(choice);
   const shown = resolveAvatar(clean, best, badges);
   const maxIndex = rankIndexFor(best);
   const shieldIndex = RANKS.findIndex((rank) => rank.id === 'aspidophoros');
+  const helmetIndex = RANKS.findIndex((rank) => rank.id === 'hoplit');
   const option = (value, enabled, active, lockedHint = null) =>
     ({ value, enabled, active, lockedHint: enabled ? null : lockedHint });
+  const look = {};
+  for (const [key, values] of Object.entries(LOOK_VALUES)) {
+    look[key] = key === 'beard' && clean.body === 'frau' ? [] : values.map((v) => option(v, true, clean[key] === v));
+  }
   return {
-    figure: FIGURES.map((v) => option(v, true, clean.figure === v)),
+    ...look,
     cloak: CLOAKS.map((v) => option(v, true, clean.cloak === v)),
     outfit: [
       option(null, true, clean.outfit === null),
@@ -342,6 +372,8 @@ function skinOptions(choice, best, badges = {}) {
     ],
     shieldSign: SHIELD_SIGNS.map((v) => option(v, maxIndex >= shieldIndex, clean.shieldSign === v,
       `ab ${RANKS[shieldIndex].name}`)),
+    helmetOn: [true, false].map((v) => option(v, maxIndex >= helmetIndex, clean.helmetOn === v,
+      `ab ${RANKS[helmetIndex].name}`)),
     helmet: HELMETS.map((v) => option(v, v === 'standard' || Boolean(badges.dreihundert),
       shown.helmet === v, 'ab „Die 300“')),
   };

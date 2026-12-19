@@ -1,6 +1,6 @@
 # Spec: Eigener Gewohnheiten-Tracker (Ersatz für Habitify)
 
-Stand: 19.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10) · Etappe B gebaut (Notizen, 12-Monats-Übersicht, siehe Abschnitt 11) · Etappe C gebaut (Avatar, Ränge und Abzeichen, siehe Abschnitt 12) · Etappe D1 gebaut (Neuinstallation startet leer, siehe Abschnitt 13) · Etappe E gebaut (Gesamtkalender, Joker und Rettung für Wochenziele, Zähler, eigene Unterpunkte, siehe Abschnitt 14)
+Stand: 19.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10) · Etappe B gebaut (Notizen, 12-Monats-Übersicht, siehe Abschnitt 11) · Etappe C gebaut (Avatar, Ränge und Abzeichen, siehe Abschnitt 12) · Etappe D1 gebaut (Neuinstallation startet leer, siehe Abschnitt 13) · Etappe E gebaut (Gesamtkalender, Joker und Rettung für Wochenziele, Zähler, eigene Unterpunkte, siehe Abschnitt 14) · Etappe F gebaut (neuer Avatar, siehe Abschnitt 15)
 Name: *Agoge* (entschieden 06.12.2026, siehe Abschnitt 9)
 
 ---
@@ -59,7 +59,7 @@ Eine eigene Web-App (PWA) ersetzt Habitify. Sie liegt mit eigenem Icon auf dem i
 12. Avatar mit Skins, die durch Streaks freigeschaltet werden (z. B. bei 7, 30, 100 Tagen), ohne Kauf. Geht auch ohne Server. → **erledigt in Etappe C** (Abschnitt 12)
 13. High Five: anderen Familienmitgliedern ein Daumen-hoch schicken. Braucht die Familienstufe mit Server (Punkt 2).
 14. Zähler pro Tag: eine Übung mehrmals am Tag machen und jedes Mal antippen (z. B. Liegestütz, 5–6× am Tag 20 Stück). → **erledigt in Etappe E3a** (Abschnitt 14). Deckt einen Teil von Punkt 4 ab.
-15. Avatar überarbeiten: feinere Zeichnung, männlich/weiblich, mehr Auswahl beim Aussehen schon ab dem ersten Rang (z. B. Hautton, Frisur, Haarfarbe, Bart, Kleidung). *(Idee vom 19.12.2026. Vorschlag: eigene Etappe F nach E3; noch nicht entschieden.)*
+15. Avatar überarbeiten: feinere Zeichnung, männlich/weiblich, mehr Auswahl beim Aussehen schon ab dem ersten Rang (z. B. Hautton, Frisur, Haarfarbe, Bart, Kleidung). → **erledigt in Etappe F** (Abschnitt 15)
 
 ## 5. Daten
 **Gewohnheiten** *(bis Etappe A2 fest im Code; seit A2 im Speicher und in der App verwaltet. Diese Liste ist die Startliste nur noch für die Migration von Version-1-Daten und Backups im Format 1. Eine Neuinstallation (leerer Speicher) startet seit Etappe D1 mit leerer Liste, siehe Abschnitt 13.)*
@@ -268,6 +268,8 @@ Automatisch in `tests.html` (Stand 06.12.2026: 181 von 181 grün, mit A-T24/B-T1
 **Sichtprüfung auf dem iPhone (Etappe B):** Nach dem Update dieselben Streaks und Joker wie vorher · Notiz anlegen, ändern, löschen · Punkt im Kalender · 12-Monats-Übersicht hell und dunkel, ohne seitliches Scrollen · Kästchen antippen · Backup exportieren (Format 3) und die Notizanzahl in der Vorschau prüfen.
 
 ## 12. Etappe C: Avatar mit Rängen und Abzeichen *(gebaut 06.12.2026)*
+*(Zeichnung und Grundfiguren seit Etappe F neu, siehe Abschnitt 15. Ränge, Kampftage und Abzeichen gelten unverändert.)*
+
 Wichtigste Regel wie in Etappe A und B: **Die echten Daten auf dem iPhone dürfen nicht verloren gehen.**
 
 **Bauschritte:** C1 Rechenlogik (`rank.js`) · C2 Speicher v4 und Backup-Format 4 · C3 Avatar-Zeichnung (`avatar.js`) und Vorschau · C4 Startseite (Avatar, „Noch … offen“, Rang-Meldung, Vollbild „Kampftag erfüllt“) · C5 Profil und Ansicht „Ränge“ (Texte in `rank-texts.js`) · C6 Abschluss und Sichtprüfung.
@@ -508,3 +510,34 @@ Stand: 384 von 384 grün (mit den Tests zum echten Backup aus `private/`).
 | E-T12 | Unterpunkt entfernen | aus der Liste weg, frühere Häkchen bleiben | automatisch ✓ + Browser |
 | E-T14 | Backup mit Unterpunkten hin und zurück; kaputte Unterpunkte | ohne Verlust; Fehlermeldung | automatisch ✓ |
 | E3b | Anlegen, umbenennen, verschieben; im Kalender nachtragen; Handygröße hell und dunkel | alles bedienbar, kein seitliches Scrollen | Browser (375 Punkte) ✓; **auf dem iPhone noch offen** |
+
+## 15. Etappe F: Neuer Avatar *(Plan freigegeben und gebaut 19.12.2026)*
+Anlass: Die alte Figur aus Rechtecken wirkte grob, und es gab nur drei männliche Grundfiguren. Aus drei Stilproben (feine Illustration, griechische Vase, Porträt) wurde die Verbindung aus Illustration und Porträt gewählt.
+
+### Regeln
+- **Zwei Bilder, ein Kopf:** Startseite zeigt das Porträt (Kopf und Schultern), Profil und Ansicht „Ränge“ die ganze Figur. Beide benutzen denselben gezeichneten Kopf. Das Vollbild „Kampftag erfüllt“ zeigt den Helm im neuen Stil.
+- **Aussehen**, alles ab dem ersten Rang frei *(Auswahl: Annahme)*: Figur (Mann, Frau) · Hautton (5) · Frisur (kurz, Locken, lang, Zopf, hochgesteckt, Glatze; für beide Figuren) · Haarfarbe (6) · Bart (keiner, Stoppeln, kurz, voll; nur beim Mann) · Gewand (Leinen, Weiß, Blau, Oliv).
+- **Bart bei der Frau:** nicht zu sehen und nicht wählbar. Die gespeicherte Wahl bleibt und ist beim Wechsel zurück wieder da.
+- **Helm auf/ab** *(Annahme)*: ab Hoplit wählbar, Standard „auf“. „Ab“ blendet Helm und Helmbusch aus, damit Frisur und Bart zu sehen sind. In der Ansicht „Ränge“ ist der Helm immer zu sehen.
+- **Unverändert:** Ränge, Schwellen, Kampftage, Abzeichen, Umhangfarbe, Ausstattung, Schildzeichen, Sonderhelm. Jeder Rang bringt dieselbe Ausrüstung wie vorher.
+- **Alte Figuren:** 1 → Mann, kurzes Haar, kurzer Bart · 2 → Mann, langes Haar, Vollbart · 3 → Mann, Locken, kein Bart.
+
+### Technik
+- Speicherformat v5 und Backup-Format 5 bleiben. `avatar` hat zusätzlich `helmetOn`, `body`, `skin`, `hair`, `hairColor`, `beard`, `garment`. Fehlt ein Feld oder ist es unbekannt, gilt der Wert der alten Figur (`figure`, bleibt gespeichert, ist aber nicht mehr wählbar). Keine Migration nötig; Haken und Streaks sind nicht betroffen.
+- `rank.js`: `LOOK_VALUES`, `FIGURE_LOOKS`, erweiterte `cleanAvatar`, `resolveAvatar`, `skinOptions`. `avatar.js`: `buildAvatarSvg` (Figur), `buildPortraitSvg`, `buildHelmetIcon`, `buildBadgeIcon`. Vorschau wie bisher über `?vorschau=avatar`. Service Worker `agoge-v17`.
+- **Bewusst geänderte ältere Tests:** „C-T29: drei Grundfiguren unterscheiden sich nur im Kopf“ entfällt (Mann und Frau haben verschiedene Körper), ersetzt durch F-T1 und F-T4. C-T29 prüft dieselben Ebenen je Rang, aber in der neuen Zeichenreihenfolge. C5 prüft Frisur statt Grundfigur.
+
+### Testfälle Etappe F
+Stand: 408 von 408 grün (mit den Tests zum echten Backup aus `private/`).
+
+| # | Situation | Erwartet | Prüfung |
+|---|---|---|---|
+| F-T1 | Update mit jeder der drei alten Figuren | passendes Aussehen; Haken, Streaks und Rang gleich | automatisch ✓ + Browser (Figur 2) |
+| F-T2 | Aussehen wählen, neu laden | Wahl bleibt, Porträt und Figur stimmen überein | automatisch ✓ + Browser |
+| F-T3 | Alle 9 Ränge | dieselbe Ausrüstung je Rang wie bisher | automatisch ✓ + Sichtprüfung |
+| F-T4 | Frau gewählt, zurück zum Mann | kein Bart, Auswahl ausgeblendet; alter Bart wieder da | automatisch ✓ + Browser |
+| F-T5 | Helm „ab“ ab Hoplit | Frisur sichtbar, übrige Ausrüstung bleibt | automatisch ✓ + Browser |
+| F-T6 | Helm „auf“ | Helm sitzt, keine Stirnhaare und kein Dutt | automatisch ✓ + Sichtprüfung |
+| F-T7 | Backup hin und zurück; altes Backup | ohne Verlust; altes Backup wie F-T1 | automatisch ✓ |
+| F-T8 | Unbekannte Werte im Backup | Standard statt Fehler, Daten bleiben | automatisch ✓ |
+| F-T9 | Handygröße, hell und dunkel | klein erkennbar, kein seitliches Scrollen | Browser (375 Punkte) ✓; **auf dem iPhone noch offen** |

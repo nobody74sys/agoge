@@ -9,9 +9,10 @@ const profileView = document.getElementById('profile-view');
 const ranksView = document.getElementById('ranks-view');
 
 const SKIN_LABELS = {
-  figure: { 1: 'Kurzer Bart', 2: 'Langes Haar', 3: 'Locken' },
+  ...LOOK_LABELS, // Aussehen (avatar.js)
   cloak: { rot: 'Rot', purpur: 'Purpur', ocker: 'Ocker' },
   shieldSign: { lambda: 'Λ Lambda', keule: 'Keule', rosette: 'Rosette' },
+  helmetOn: { true: 'Auf', false: 'Ab' },
   helmet: { standard: 'Standard', dreihundert: 'Sonderhelm' },
 };
 
@@ -79,14 +80,26 @@ function renderProfile() {
     ? `Noch ${remaining} Kampftag${remaining === 1 ? '' : 'e'} bis ${progress.next.name} (Serie von ${progress.next.min}).`
     : 'Höchster Rang erreicht.';
 
+  document.getElementById('skin-helmet-hint').hidden = !avatarLayers(avatar).includes('helm');
   renderSkinOptions(skinOptions(data.avatar, battle.best, badges), avatar, battle.best, badges);
 }
 
-// Knöpfe für die Skin-Auswahl. Bei der Grundfigur zeigt jeder Knopf die Figur selbst.
+// Farbfleck auf dem Knopf, je Auswahl
+const SWATCH_COLORS = {
+  skin: (value) => SKINS[value][0],
+  hairColor: (value) => HAIRS[value][0],
+  garment: (value) => GARMENTS[value][0],
+  cloak: (value) => CLOAK_COLORS[value],
+};
+
+// Knöpfe für die Skin-Auswahl. Bei Figur, Frisur und Bart zeigt jeder Knopf ein Porträt
+// (ohne Helm, damit man die Auswahl sieht), bei Farben einen Farbfleck.
 function renderSkinOptions(options, avatar, best, badges) {
   for (const [key, list] of Object.entries(options)) {
     const container = document.getElementById(`skin-${key}`);
     container.innerHTML = '';
+    // Überschrift ausblenden, wenn es nichts zu wählen gibt (Bart bei der Frau)
+    container.previousElementSibling.hidden = list.length === 0;
     for (const option of list) {
       const button = document.createElement('button');
       button.type = 'button';
@@ -96,16 +109,16 @@ function renderSkinOptions(options, avatar, best, badges) {
       button.dataset.key = key;
       button.dataset.value = option.value === null ? '' : String(option.value);
 
-      if (key === 'figure') {
+      if (['body', 'hair', 'beard'].includes(key)) {
         const preview = document.createElement('span');
         preview.className = 'skin-preview';
-        preview.innerHTML = buildAvatarSvg({ ...avatar, figure: option.value }, { size: 40 });
+        preview.innerHTML = buildPortraitSvg({ ...avatar, rankIndex: 0, [key]: option.value }, { size: 48 });
         button.appendChild(preview);
       }
-      if (key === 'cloak') {
+      if (SWATCH_COLORS[key]) {
         const swatch = document.createElement('span');
         swatch.className = 'skin-swatch';
-        swatch.style.background = CLOAK_COLORS[option.value];
+        swatch.style.background = SWATCH_COLORS[key](option.value);
         button.appendChild(swatch);
       }
       const label = document.createElement('span');
@@ -130,7 +143,7 @@ profileView.addEventListener('click', (event) => {
   if (!button || button.disabled) return;
   const { key, value } = button.dataset;
   let parsed = value;
-  if (key === 'figure') parsed = Number(value);
+  if (key === 'helmetOn') parsed = value === 'true';
   if (key === 'outfit' && value === '') parsed = null;
   setAvatar(data, { [key]: parsed });
   saveData(data);
@@ -188,7 +201,7 @@ function renderRanks() {
     if (rank.id === progress.rank.id) status = 'Dein Rang';
     else if (rank.unlocked) status = 'erreicht';
     ranksList.appendChild(infoItem({
-      icon: buildAvatarSvg({ ...look, helmet: 'standard' }, { size: 36 }),
+      icon: buildAvatarSvg({ ...look, helmet: 'standard', helmetOn: true }, { size: 36 }),
       title: rank.name,
       subtitle: info.translation,
       status,

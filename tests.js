@@ -1150,7 +1150,9 @@ const rankCases = [
 for (const [name, actual, expected] of rankCases) showCase(name, actual, expected);
 
 // ---------- Etappe C2: Speicher v4, Backup-Format 4, Anzeige-Zustand ----------
-const MY_AVATAR = { figure: 2, cloak: 'purpur', outfit: 'doryphoros', shieldSign: 'keule', helmet: 'standard' };
+// So stand die Wahl bis Etappe E im Speicher (ohne Aussehen)
+const OLD_AVATAR = { figure: 2, cloak: 'purpur', outfit: 'doryphoros', shieldSign: 'keule', helmet: 'standard' };
+const MY_AVATAR = { ...OLD_AVATAR, helmetOn: false, body: 'frau', skin: 'oliv', hair: 'zopf', hairColor: 'rot', beard: 'voll', garment: 'blau' };
 const AVATAR_DATA = { ...BACKUP_DATA, avatar: MY_AVATAR };
 const AVATAR_TEXT = buildExportText(AVATAR_DATA, BACKUP_NOW);
 const V3_BACKUP_TEXT = JSON.stringify({
@@ -1202,8 +1204,8 @@ const storageCases = [
   ['C-T24: Backup Format 4 ohne Skin bzw. Skin als Liste → Standard-Skin',
     [parseImport(avatarBackup(undefined)).data.avatar, parseImport(avatarBackup([1, 2])).data.avatar],
     [DEFAULT_AVATAR, DEFAULT_AVATAR]],
-  ['C-T24: nur ein Teil gültig (Figur 3) → Figur 3, Rest Standard',
-    parseImport(avatarBackup({ figure: 3, cloak: 'blau' })).data.avatar, { ...DEFAULT_AVATAR, figure: 3 }],
+  ['C-T24: nur ein Teil gültig (Figur 3) → Figur 3 (seit Etappe F mit ihrem Aussehen), Rest Standard',
+    parseImport(avatarBackup({ figure: 3, cloak: 'blau' })).data.avatar, { ...DEFAULT_AVATAR, figure: 3, ...FIGURE_LOOKS[3] }],
   ['C2: Speicher v5 mit kaputtem oder fehlendem Skin → Daten bleiben, Standard-Skin, nichts als defekt abgelegt',
     (() => {
       const broken = fakeStore({ [STORAGE_KEY]: JSON.stringify({ ...AVATAR_DATA, avatar: { figure: 9 } }) });
@@ -1255,11 +1257,10 @@ const RANK_LAYERS = {
   doryphoros: [...BASE_LAYERS, 'speer'],
   aspidophoros: [...BASE_LAYERS, 'speer', 'schild'],
   hoplit: ['hintergrund', 'umhang', 'koerper', 'kopf', 'helm', 'speer', 'schild'],
-  enomotarch: ['hintergrund', 'umhang', 'koerper', 'kopf', 'helm', 'busch', 'speer', 'schild'],
-  pentekonter: ['hintergrund', 'umhang', 'koerper', 'beinschienen', 'kopf', 'helm', 'busch', 'speer', 'schild'],
-  lochagos: ['hintergrund', 'umhang', 'koerper', 'beinschienen', 'panzer', 'kopf', 'helm', 'busch', 'speer', 'schild'],
-  polemarch: ['hintergrund', 'feldherrnumhang', 'koerper', 'beinschienen', 'panzer', 'kopf', 'helm', 'busch',
-    'speer', 'schild', 'gold'],
+  enomotarch: ['hintergrund', 'umhang', 'koerper', 'kopf', 'busch', 'helm', 'speer', 'schild'],
+  pentekonter: ['hintergrund', 'umhang', 'koerper', 'beinschienen', 'kopf', 'busch', 'helm', 'speer', 'schild'],
+  lochagos: ['hintergrund', 'umhang', 'koerper', 'beinschienen', 'panzer', 'kopf', 'busch', 'helm', 'speer', 'schild'],
+  polemarch: ['hintergrund', 'feldherrnumhang', 'koerper', 'beinschienen', 'panzer', 'gold', 'kopf', 'busch', 'helm', 'speer', 'schild'],
 };
 
 const avatarCases = [
@@ -1273,12 +1274,6 @@ const avatarCases = [
     svgLayers(buildAvatarSvg(avatarAt(20, { outfit: 'hoplit' }))), RANK_LAYERS.aspidophoros],
   ['C-T29: niedrigere Ausstattung wählbar (Bestwert 200, Wahl Doryphoros)',
     avatarLayers(avatarAt(200, { outfit: 'doryphoros' })), RANK_LAYERS.doryphoros],
-  ['C-T29: drei Grundfiguren unterscheiden sich nur im Kopf (Haare/Bart)',
-    (() => {
-      const svgs = FIGURES.map((figure) => buildAvatarSvg(avatarAt(0, { figure })));
-      const withoutHead = svgs.map((svg) => svg.replace(/<g data-layer="kopf">.*?<\/g>/, ''));
-      return [new Set(svgs).size, new Set(withoutHead.map((svg) => svg.replace(/#[0-9a-f]{6}/g, ''))).size];
-    })(), [3, 1]],
   ['C-T29: Umhangfarbe färbt schon bei Pais den Saum (Purpur)',
     buildAvatarSvg(avatarAt(0, { cloak: 'purpur' })).includes(CLOAK_COLORS.purpur), true],
   ['C-T29: drei Schildzeichen, Λ als Standard',
@@ -1311,6 +1306,82 @@ const avatarCases = [
 ];
 
 for (const [name, actual, expected] of avatarCases) showCase(name, actual, expected);
+
+// ---------- Etappe F: neue Zeichnung, Aussehen ----------
+const lookAt = (best, look = {}, choice = {}, badges = {}) =>
+  resolveAvatar({ ...choice, ...look }, best, badges);
+const withoutLayers = (layers, ...names) => layers.filter((layer) => !names.includes(layer));
+// Alle Kombinationen des Aussehens
+const ALL_LOOKS = Object.entries(LOOK_VALUES).reduce((looks, [key, values]) =>
+  looks.flatMap((look) => values.map((value) => ({ ...look, [key]: value }))), [{}]);
+const bothPictures = (look) => buildAvatarSvg(look) + buildPortraitSvg(look);
+
+const lookCases = [
+  ...RANKS.map((rank) => [`F-T3: ${rank.name} → Ausrüstung in Figur und Porträt`,
+    [svgLayers(buildAvatarSvg(lookAt(rank.min))), svgLayers(buildPortraitSvg(lookAt(rank.min)))],
+    [RANK_LAYERS[rank.id], withoutLayers(RANK_LAYERS[rank.id], 'beinschienen')]]),
+  ['F-T4: Frau → Bart-Auswahl ohne Wirkung; beim Mann vier verschiedene Bärte',
+    ['frau', 'mann'].map((body) => new Set(LOOK_VALUES.beard.map((beard) => bothPictures(lookAt(0, { body, beard })))).size), [1, 4]],
+  ['F-T5: Helm „ab“ → Helm und Busch weg, übrige Ausrüstung bleibt, Frisur sichtbar',
+    (() => { const off = (hair) => buildAvatarSvg(lookAt(365, { helmetOn: false, hair }));
+      return [svgLayers(off('kurz')), off('kurz') !== off('glatze')]; })(),
+    [withoutLayers(RANK_LAYERS.polemarch, 'helm', 'busch'), true]],
+  ['F-T5: vor dem Hoplit macht „Helm auf/ab“ keinen Unterschied',
+    bothPictures(lookAt(14, { helmetOn: false })) === bothPictures(lookAt(14)), true],
+  ['F-T6: unter dem Helm keine Stirnhaare und kein Dutt (kurz, Locken, hochgesteckt, Glatze gleich)',
+    new Set(['kurz', 'locken', 'hochgesteckt', 'glatze'].map((hair) => bothPictures(lookAt(60, { hair })))).size, 1],
+  ['F: jede Auswahl ändert Figur und Porträt',
+    Object.entries(LOOK_VALUES).map(([key, values]) => [buildAvatarSvg, buildPortraitSvg]
+      .every((build) => new Set(values.map((value) => build(lookAt(0, { [key]: value })))).size === values.length)),
+    [true, true, true, true, true, true]],
+  ['F: alle 5760 Kombinationen lassen sich zeichnen, ohne fehlende Werte',
+    [ALL_LOOKS.length, ALL_LOOKS.every((look) => !/undefined|NaN|null/.test(bothPictures(lookAt(365, { ...look, helmetOn: false }))))],
+    [5760, true]],
+  ['F: Sonderhelm, Umhangfarben und Schildzeichen wirken in Figur und Porträt',
+    [buildAvatarSvg, buildPortraitSvg].map((build) => [
+      build(lookAt(300, {}, { helmet: 'dreihundert' }, { dreihundert: true })) !== build(lookAt(300)),
+      new Set(CLOAKS.map((cloak) => build(lookAt(0, {}, { cloak })))).size,
+      new Set(SHIELD_SIGNS.map((shieldSign) => build(lookAt(14, {}, { shieldSign })))).size]),
+    [[true, 3, 3], [true, 3, 3]]],
+  ['F: jeder Wert hat Farben bzw. eine Bezeichnung',
+    [Object.keys(SKINS), Object.keys(HAIRS), Object.keys(GARMENTS), ...Object.values(LOOK_LABELS).map((labels) => Object.keys(labels))],
+    [LOOK_VALUES.skin, LOOK_VALUES.hairColor, LOOK_VALUES.garment, ...Object.values(LOOK_VALUES)]],
+  ['F-T1: alte Figuren 1, 2, 3 → Mann mit kurzem Bart, mit langem Haar und Vollbart, mit Locken ohne Bart',
+    FIGURES.map((figure) => { const a = cleanAvatar({ figure }); return [a.body, a.hair, a.beard, a.helmetOn]; }),
+    [['mann', 'kurz', 'kurz', true], ['mann', 'lang', 'voll', true], ['mann', 'locken', 'keiner', true]]],
+  ['F-T1: App-Start mit alter Wahl → Wahl bleibt, Aussehen ergänzt; Haken, Streaks und Rang gleich',
+    (() => { const before = { ...AVATAR_DATA, avatar: OLD_AVATAR };
+      const d = loadData(fakeStore({ [STORAGE_KEY]: JSON.stringify(before) }));
+      return [d.avatar, fingerprint(d), JSON.stringify(d.entries) === JSON.stringify(before.entries)]; })(),
+    [{ ...OLD_AVATAR, helmetOn: true, ...FIGURE_LOOKS[2] }, fingerprint(AVATAR_DATA), true]],
+  ['F-T2: Aussehen wählen, speichern, neu laden → Wahl bleibt',
+    (() => { const store = fakeStore(); const d = dataOf([DUO], {});
+      for (const key of Object.keys(LOOK_VALUES)) setAvatar(d, { [key]: MY_AVATAR[key] });
+      setAvatar(d, { helmetOn: false });
+      saveData(d, store);
+      return loadData(store).avatar; })(), { ...DEFAULT_AVATAR, helmetOn: false, ...Object.fromEntries(Object.keys(LOOK_VALUES).map((key) => [key, MY_AVATAR[key]])) }],
+  ['F-T4: Frau → keine Bart-Auswahl; zurück zum Mann → alter Bart wieder da',
+    (() => { const d = dataOf([DUO], {});
+      setAvatar(d, { beard: 'voll' }); setAvatar(d, { body: 'frau' });
+      const asWoman = skinOptions(d.avatar, 0).beard.length;
+      setAvatar(d, { body: 'mann' });
+      return [asWoman, skinOptions(d.avatar, 0).beard.filter((o) => o.active).map((o) => o.value)]; })(), [0, ['voll']]],
+  ['F-T5: „Helm auf/ab“ erst ab Hoplit wählbar',
+    [29, 30].map((best) => { const [on] = skinOptions(DEFAULT_AVATAR, best).helmetOn; return [on.enabled, on.lockedHint]; }),
+    [[false, 'ab Hoplit'], [true, null]]],
+  ['F-T7: Backup mit neuem Aussehen hin und zurück; altes Backup → Aussehen der alten Figur',
+    [importIntoEmptyApp(AVATAR_TEXT).loaded.avatar, parseImport(avatarBackup(OLD_AVATAR)).data.avatar],
+    [MY_AVATAR, { ...OLD_AVATAR, helmetOn: true, ...FIGURE_LOOKS[2] }]],
+  ['F-T8: unbekannte Werte im Backup → Standard, Daten bleiben',
+    (({ ok, data }) => [ok, data.avatar, fingerprint(data)])(parseImport(avatarBackup({ body: 'drache', skin: 5, hair: null, beard: [], helmetOn: 'ja' }))),
+    [true, DEFAULT_AVATAR, fingerprint(BACKUP_DATA)]],
+  ['F: Porträt 48 × 64 Punkte mit Beschriftung; gleiche Eingabe → gleiches Bild',
+    (() => { const svg = buildPortraitSvg(lookAt(30), { size: 48 });
+      return [svg.includes('width="48" height="64"'), svg.includes('aria-label="Avatar: Hoplit"'), svg === buildPortraitSvg(lookAt(30), { size: 48 })]; })(),
+    [true, true, true]],
+];
+
+for (const [name, actual, expected] of lookCases) showCase(name, actual, expected);
 
 // ---------- Etappe C4: Startseite ----------
 // Einen Antipper in der Heute-Liste nachspielen: Stand vorher, Haken umschalten, Stand nachher
@@ -1411,10 +1482,10 @@ const profileCases = [
       flags(skinOptions({ helmet: 'dreihundert' }, 299, { dreihundert: false }).helmet, 'active'),
       flags(skinOptions({ helmet: 'dreihundert' }, 300, { dreihundert: true }).helmet, 'active')],
     [[true, false], [true, false], [false, true]]],
-  ['C5: Grundfigur und Umhangfarbe immer wählbar, aktive Wahl markiert',
+  ['C5: Frisur (seit Etappe F statt Grundfigur) und Umhangfarbe immer wählbar, aktive Wahl markiert',
     (() => { const o = skinOptions({ figure: 3, cloak: 'ocker' }, 0);
-      return [flags(o.figure, 'enabled'), flags(o.figure, 'active'), flags(o.cloak, 'active')]; })(),
-    [[true, true, true], [false, false, true], [false, false, true]]],
+      return [flags(o.hair, 'enabled'), flags(o.hair, 'active'), flags(o.cloak, 'active')]; })(),
+    [[true, true, true, true, true, true], [false, true, false, false, false, false], [false, false, true]]],
   ['C5: zurück auf „Automatisch“ speichert null',
     (() => { const data = dataOf([DUO], {}); setAvatar(data, { outfit: 'hoplit' }); setAvatar(data, { outfit: null });
       return data.avatar.outfit; })(), null],

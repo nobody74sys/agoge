@@ -1,5 +1,5 @@
 // vorschau.js
-// Avatar-Vorschau mit erfundenen Testdaten (Etappe C3).
+// Avatar-Vorschau mit erfundenen Testdaten (Etappe C3, neue Zeichnung seit F1).
 //
 // Für jeden Rang werden Testdaten erzeugt: eine tägliche Gewohnheit, die genau so
 // viele Tage in Folge erledigt ist, wie der Rang verlangt. Rang und Avatar kommen
@@ -28,7 +28,6 @@ const state = {
 };
 
 const LABELS = {
-  figures: { 1: 'Figur 1 · kurzer Bart', 2: 'Figur 2 · langes Haar', 3: 'Figur 3 · Locken' },
   cloaks: { rot: 'Rot', purpur: 'Purpur', ocker: 'Ocker' },
   signs: { lambda: 'Λ Lambda', keule: 'Keule', rosette: 'Rosette' },
   helmets: { standard: 'Standard', dreihundert: 'Sonderhelm' },
@@ -59,7 +58,9 @@ function render() {
 
   document.getElementById('preview-large').innerHTML =
     buildAvatarSvg(avatar, { size: 180, showBadges: true, badges });
-  document.getElementById('preview-small').innerHTML = buildAvatarSvg(avatar, { size: 48 });
+  document.getElementById('preview-small').innerHTML = buildPortraitSvg(avatar, { size: 48 });
+  document.getElementById('preview-portrait').innerHTML = buildPortraitSvg(avatar, { size: 110 });
+  document.getElementById('preview-helmet-icon').innerHTML = buildHelmetIcon(avatar, { size: 96 });
   document.getElementById('preview-rank').textContent = result.progress.rank.name;
   const { next, remaining } = result.progress;
   document.getElementById('preview-numbers').textContent =
@@ -68,8 +69,13 @@ function render() {
 
   chips('preview-ranks', RANKS.map((rank, i) => [i, `${rank.min} ${rank.name}`]),
     (i) => i === state.rank, (i) => { state.rank = i; });
-  chips('preview-figures', FIGURES.map((f) => [f, LABELS.figures[f]]),
-    (f) => f === state.choice.figure, (f) => { state.choice.figure = f; });
+  for (const [key, labels] of Object.entries(LOOK_LABELS)) {
+    chips(`preview-${key}`, Object.entries(labels),
+      (value) => value === state.choice[key], (value) => { state.choice[key] = value; });
+  }
+  document.getElementById('preview-beard-block').hidden = state.choice.body === 'frau';
+  chips('preview-helmetOn', [[true, 'Auf'], [false, 'Ab']],
+    (value) => value === state.choice.helmetOn, (value) => { state.choice.helmetOn = value; });
   chips('preview-cloaks', CLOAKS.map((c) => [c, LABELS.cloaks[c]]),
     (c) => c === state.choice.cloak, (c) => { state.choice.cloak = c; });
   chips('preview-signs', SHIELD_SIGNS.map((s) => [s, LABELS.signs[s]]),
@@ -81,7 +87,9 @@ function render() {
 
   // Alle Ränge nebeneinander, mit der aktuellen Wahl
   const gallery = document.getElementById('preview-gallery');
+  const portraits = document.getElementById('preview-portraits');
   gallery.innerHTML = '';
+  portraits.innerHTML = '';
   RANKS.forEach((rank, i) => {
     const figure = document.createElement('figure');
     figure.className = 'preview-gallery-item';
@@ -92,6 +100,9 @@ function render() {
     caption.textContent = `${rank.name} · ${rank.min}`;
     figure.appendChild(caption);
     gallery.appendChild(figure);
+    const portrait = figure.cloneNode(true);
+    portrait.querySelector('svg').outerHTML = buildPortraitSvg(shown, { size: 88 });
+    portraits.appendChild(portrait);
   });
 }
 
