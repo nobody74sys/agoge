@@ -9,6 +9,8 @@
 // Gespeichert wird:
 //   an der Gewohnheit: counter: { reps: 20 }       ← Stückzahl für den nächsten Satz
 //                                                     (null = nur Sätze zählen)
+//                      dazu freiwillig unit: "Klimmzüge"  ← was gezählt wird (Etappe G2);
+//                                                     fehlt es, gilt der Name der Gewohnheit
 //   am Tag:            { done: true, sets: [40, 20, 20] }   ← Stückzahl je Satz (oder null)
 // Ein Haken aus der Zeit vor dem Zähler hat kein "sets" und bleibt einfach erledigt.
 
@@ -24,6 +26,23 @@ function setCounter(habit, on) {
   if (on && !habit.counter) habit.counter = { reps: null };
   if (!on) delete habit.counter;
   return habit;
+}
+
+// Was wird gezählt? Eigene Bezeichnung, sonst der Name der Gewohnheit.
+function unitOf(habit) {
+  return (habit.counter && habit.counter.unit) || habit.name;
+}
+
+// Bezeichnung setzen; leer = wieder der Name der Gewohnheit.
+// Ergebnis: { ok: true } oder { ok: false, error }
+function setUnit(habit, raw) {
+  const unit = String(raw).trim();
+  if (unit.length > MAX_NAME_LENGTH) {
+    return { ok: false, error: `Die Bezeichnung darf höchstens ${MAX_NAME_LENGTH} Zeichen lang sein.` };
+  }
+  if (unit === '') delete habit.counter.unit;
+  else habit.counter.unit = unit;
+  return { ok: true };
 }
 
 // Prüft eine eingegebene Stückzahl. Leer = keine Stückzahl (nur Sätze zählen).
@@ -64,12 +83,48 @@ function removeSet(data, day, habitId) {
   return data;
 }
 
-// "3 Sätze · 60 Stück", ohne Stückzahlen nur "3 Sätze", ohne Sätze ""
-function setsText(sets) {
+// Summe der Stückzahlen; Sätze ohne Stückzahl zählen dabei nicht mit
+function repsTotal(sets) {
+  return sets.reduce((sum, reps) => sum + (reps || 0), 0);
+}
+
+// "3 Sätze · 60 Liegestütze", ohne Stückzahlen nur "3 Sätze", ohne Sätze ""
+// unit: was gezählt wird (siehe unitOf)
+function setsText(sets, unit = 'Stück') {
   if (sets.length === 0) return '';
-  const total = sets.reduce((sum, reps) => sum + (reps || 0), 0);
-  const count = `${sets.length} ${sets.length === 1 ? 'Satz' : 'Sätze'}`;
-  return total > 0 ? `${count} · ${total} Stück` : count;
+  const total = repsTotal(sets);
+  const count = `${sets.length.toLocaleString('de-DE')} ${sets.length === 1 ? 'Satz' : 'Sätze'}`;
+  return total > 0 ? `${count} · ${total.toLocaleString('de-DE')} ${unit}` : count;
+}
+
+// Auswertung (Etappe G2) für einen Monat "JJJJ-MM", gerechnet aus allen Sätzen bis heute.
+// Ergebnis:
+//   month: alle Sätze des Monats, z. B. [40, 20, 20]
+//   weeks: Wochen Mo–So, die den Monat berühren und Sätze haben, neueste zuerst:
+//          [{ from, to, current, sets }]. Sie zählen auch über den Monatswechsel voll.
+//   best:  bester Tag überhaupt { day, sets } oder null. Es gewinnen die meisten Stück, ohne
+//          jede Stückzahl die meisten Sätze, bei Gleichstand der frühere Tag.
+function counterStats(data, habitId, month, today) {
+  const days = Object.keys(data.entries)
+    .filter((day) => day <= today && setsOn(data, day, habitId).length > 0)
+    .sort();
+  const monthSets = [];
+  const weeks = new Map();
+  let best = null;
+  for (const day of days) {
+    const sets = setsOn(data, day, habitId);
+    if (day.startsWith(month)) monthSets.push(...sets);
+    const from = weekStartOf(day); // streak.js
+    const to = addDays(from, 6);
+    if (from.slice(0, 7) <= month && to.slice(0, 7) >= month) {
+      if (!weeks.has(from)) weeks.set(from, { from, to, current: from <= today && today <= to, sets: [] });
+      weeks.get(from).sets.push(...sets);
+    }
+    const lead = best ? repsTotal(sets) - repsTotal(best.sets) : 1;
+    const onlySets = best && repsTotal(sets) === 0 && repsTotal(best.sets) === 0;
+    if (lead > 0 || (onlySets && sets.length > best.sets.length)) best = { day, sets };
+  }
+  return { month: monthSets, weeks: [...weeks.values()].reverse(), best };
 }
 
 // Sind das gültige Sätze? (für den Import)

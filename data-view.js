@@ -320,8 +320,25 @@ function activeRow(habit, index, count) {
   stepsButton.setAttribute('aria-expanded', String(habit.id === stepsId));
   actions.appendChild(stepsButton);
   item.append(nameBlock(habit, `${rhythmText(habit)} · seit ${germanDate(habit.startDate)}`), actions);
+  if (isCounter(habit)) item.appendChild(unitField(habit));
   if (habit.id === stepsId) item.appendChild(stepsEditor(habit));
   return item;
+}
+
+// Was zählt der Zähler? (Etappe G2) Leer = Name der Gewohnheit
+function unitField(habit) {
+  const label = document.createElement('label');
+  label.className = 'unit-field';
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.className = 'text-input unit-input';
+  input.maxLength = MAX_NAME_LENGTH;
+  input.autocomplete = 'off';
+  input.dataset.habitId = habit.id;
+  input.placeholder = habit.name;
+  input.value = habit.counter.unit || '';
+  label.append('Gezählt wird:', input);
+  return label;
 }
 
 // Unterpunkte bearbeiten (Etappe E3b): je Punkt ein Namensfeld mit ↑ ↓ ✕, darunter "Hinzufügen"
@@ -543,6 +560,19 @@ function handleManageClick(event) {
 activeList.addEventListener('click', handleManageClick);
 archivedList.addEventListener('click', handleManageClick);
 
+// Bezeichnung des Zählers geändert: sofort speichern, ohne Neuzeichnen (wie bei den Unterpunkten)
+activeList.addEventListener('change', (event) => {
+  if (!event.target.classList.contains('unit-input')) return;
+  const habit = findHabit(data, event.target.dataset.habitId);
+  const result = setUnit(habit, event.target.value);
+  if (result.ok) {
+    saveData(data);
+    render();
+  }
+  showManageStatus(result.ok ? `„${habit.name}“ zählt: ${unitOf(habit)}.` : result.error, !result.ok);
+  event.target.value = habit.counter.unit || '';
+});
+
 // Unterpunkt umbenannt: sofort speichern. Hier kein Neuzeichnen, sonst ginge ein Tipp
 // vom Feld direkt auf einen Knopf verloren.
 activeList.addEventListener('change', (event) => {
@@ -565,7 +595,7 @@ activeList.addEventListener('keydown', (event) => {
     activeList.querySelector('button[data-action="step-add"]').click();
     return;
   }
-  if (event.key === 'Enter' && event.target.classList.contains('step-rename')) event.target.blur();
+  if (event.key === 'Enter' && event.target.matches('.step-rename, .unit-input')) event.target.blur();
   if (event.key !== 'Enter' || !event.target.classList.contains('rename-input')) return;
   event.preventDefault();
   activeList.querySelector('button[data-action="rename-save"]').click();

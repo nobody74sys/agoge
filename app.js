@@ -244,7 +244,7 @@ function render() {
     name.textContent = habit.name;
     text.appendChild(name);
 
-    const hint = hintText(habit, result, isCounter(habit) ? setsText(sets) : chosenOption(data, day, habit.id));
+    const hint = hintText(habit, result, isCounter(habit) ? setsText(sets, unitOf(habit)) : chosenOption(data, day, habit.id));
     if (hint) {
       const hintElement = document.createElement('span');
       hintElement.className = 'hint' + (result.rescueUntil ? ' rescue' : '');
@@ -266,7 +266,7 @@ function render() {
     calendarButton.append(text, streakElement);
     row.append(checkButton, calendarButton);
     item.appendChild(row);
-    if (isCounter(habit)) item.appendChild(buildCounterBar(habit.counter.reps, done));
+    if (isCounter(habit)) item.appendChild(buildCounterBar(habit.counter.reps, done, unitOf(habit)));
     if (activeSteps(habit).length > 0) {
       const steps = stepsForDay(data, habit, day, day);
       const open = openSteps === habit.id;
@@ -316,7 +316,7 @@ function buildStepList(steps, readOnly = false) {
 // Zeile unter einer Gewohnheit mit Zähler: "−" nimmt den letzten Satz zurück,
 // das Feld bestimmt die Stückzahl für die nächsten Sätze (leer = nur Sätze zählen).
 // Wird auch im Monatskalender benutzt (calendar.js).
-function buildCounterBar(reps, canRemove) {
+function buildCounterBar(reps, canRemove, unit) {
   const bar = document.createElement('div');
   bar.className = 'counter-bar';
   const minus = document.createElement('button');
@@ -333,7 +333,7 @@ function buildCounterBar(reps, canRemove) {
   input.maxLength = 3;
   input.placeholder = 'Zahl';
   input.value = reps === null ? '' : reps;
-  label.append(input, ' Stück pro Satz');
+  label.append(input, ` ${unit} pro Satz`);
   bar.append(minus, label);
   return bar;
 }

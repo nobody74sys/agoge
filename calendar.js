@@ -20,6 +20,7 @@ const calMonthLabel = document.getElementById('cal-month');
 const calGrid = document.getElementById('cal-grid');
 const calPicker = document.getElementById('cal-picker');
 const calSummary = document.getElementById('cal-summary');
+const calStats = document.getElementById('cal-stats');
 const calLegend = document.querySelector('.cal-legend');
 const calPrev = document.getElementById('cal-prev');
 const calNext = document.getElementById('cal-next');
@@ -175,6 +176,7 @@ function renderCalendar() {
   if (calMode === 'steps') renderCalendarSteps(habit, today);
   else renderCalendarNote(habit);
   renderCalendarSummary(habit, today);
+  renderCalendarStats(habit, today);
   renderMonthNotes(habit);
 }
 
@@ -262,12 +264,12 @@ function renderCalendarPicker(habit) {
   if (isCounter(habit)) {
     const sets = setsOn(data, calPickerDay, habit.id);
     const done = isDone(data, calPickerDay, habit.id);
-    label.textContent += ` ${setsText(sets) || (done ? 'erledigt' : 'kein Satz')}`;
+    label.textContent += ` ${setsText(sets, unitOf(habit)) || (done ? 'erledigt' : 'kein Satz')}`;
     const add = document.createElement('button');
     add.type = 'button';
     add.className = 'set-add';
     add.textContent = '+ Satz';
-    const bar = buildCounterBar(calReps, done); // aus app.js
+    const bar = buildCounterBar(calReps, done, unitOf(habit)); // aus app.js
     bar.classList.add('cal-counter');
     bar.appendChild(add);
     calPicker.appendChild(bar);
@@ -381,6 +383,36 @@ function renderCalendarSummary(habit, today) {
   if (hint) parts.push(hint);
   calSummary.textContent = parts.join(' · ');
   calSummary.classList.toggle('rescue', Boolean(result.rescueUntil));
+}
+
+// Auswertung für den Zähler (Etappe G2): Monat, Wochen und bester Tag (counterStats in counter.js)
+function renderCalendarStats(habit, today) {
+  calStats.hidden = !isCounter(habit);
+  if (calStats.hidden) return;
+  const stats = counterStats(data, habit.id, calMonth, today);
+  const unit = unitOf(habit);
+  const list = document.getElementById('cal-stats-list');
+  list.innerHTML = '';
+  const addLine = (label, value) => {
+    const item = document.createElement('li');
+    const name = document.createElement('span');
+    name.className = 'cal-stats-label';
+    name.textContent = label;
+    const text = document.createElement('span');
+    text.textContent = value;
+    item.append(name, text);
+    list.appendChild(item);
+  };
+  document.getElementById('cal-stats-empty').hidden = stats.best !== null;
+  if (!stats.best) return;
+
+  const shortDay = (day) => `${day.slice(8, 10)}.${day.slice(5, 7)}.`;
+  addLine(monthLabel(calMonth), setsText(stats.month, unit) || 'keine Sätze');
+  for (const week of stats.weeks) {
+    addLine(week.current ? 'Diese Woche' : `${shortDay(week.from)}–${shortDay(week.to)}`, setsText(week.sets, unit));
+  }
+  const weekday = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'][weekdayOf(stats.best.day) - 1];
+  addLine('Bester Tag', `${weekday} ${germanDate(stats.best.day)}: ${setsText(stats.best.sets, unit)}`);
 }
 
 // ---------- Antippen ----------

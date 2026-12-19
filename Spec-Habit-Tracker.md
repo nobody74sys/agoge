@@ -1,6 +1,6 @@
 # Spec: Eigener Gewohnheiten-Tracker (Ersatz für Habitify)
 
-Stand: 19.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10) · Etappe B gebaut (Notizen, 12-Monats-Übersicht, siehe Abschnitt 11) · Etappe C gebaut (Avatar, Ränge und Abzeichen, siehe Abschnitt 12) · Etappe D1 gebaut (Neuinstallation startet leer, siehe Abschnitt 13) · Etappe E gebaut (Gesamtkalender, Joker und Rettung für Wochenziele, Zähler, eigene Unterpunkte, siehe Abschnitt 14) · Etappe F gebaut (neuer Avatar, siehe Abschnitt 15) · Etappe G1 gebaut (Backup-Hinweis, siehe Abschnitt 16)
+Stand: 19.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10) · Etappe B gebaut (Notizen, 12-Monats-Übersicht, siehe Abschnitt 11) · Etappe C gebaut (Avatar, Ränge und Abzeichen, siehe Abschnitt 12) · Etappe D1 gebaut (Neuinstallation startet leer, siehe Abschnitt 13) · Etappe E gebaut (Gesamtkalender, Joker und Rettung für Wochenziele, Zähler, eigene Unterpunkte, siehe Abschnitt 14) · Etappe F gebaut (neuer Avatar, siehe Abschnitt 15) · Etappe G gebaut (Backup-Hinweis, Auswertung für den Zähler, siehe Abschnitt 16)
 Name: *Agoge* (entschieden 06.12.2026, siehe Abschnitt 9)
 
 ---
@@ -40,7 +40,7 @@ Eine eigene Web-App (PWA) ersetzt Habitify. Sie liegt mit eigenem Icon auf dem i
 **Nicht-Ziele (Version 1)**
 - Keine Push-Erinnerungen (würden auf dem iPhone einen Server brauchen)
 - Keine Mengen- oder Dauerangaben (Minuten, Liter)
-- Kein Gesamtkalender in Prozent, keine Statistiken über den Kalender hinaus *(seit Etappe B gibt es die 12-Monats-Übersicht je Gewohnheit, Abschnitt 11; seit Etappe E1 den Gesamtkalender, Abschnitt 14)*
+- Kein Gesamtkalender in Prozent, keine Statistiken über den Kalender hinaus *(seit Etappe B gibt es die 12-Monats-Übersicht je Gewohnheit, Abschnitt 11; seit Etappe E1 den Gesamtkalender, Abschnitt 14; seit Etappe G2 die Auswertung für den Zähler, Abschnitt 16)*
 - Kein Import aus Habitify, Neustart ohne Altdaten
 - Kein Sync. *(Geändert 06.12.2026: Backup per Export/Import gibt es seit Etappe A1, siehe Abschnitt 10. Ohne regelmäßiges Backup gilt weiter: Wird die App gelöscht, sind die Daten weg.)*
 
@@ -61,7 +61,7 @@ Eine eigene Web-App (PWA) ersetzt Habitify. Sie liegt mit eigenem Icon auf dem i
 14. Zähler pro Tag: eine Übung mehrmals am Tag machen und jedes Mal antippen (z. B. Liegestütz, 5–6× am Tag 20 Stück). → **erledigt in Etappe E3a** (Abschnitt 14). Deckt einen Teil von Punkt 4 ab.
 15. Avatar überarbeiten: feinere Zeichnung, männlich/weiblich, mehr Auswahl beim Aussehen schon ab dem ersten Rang (z. B. Hautton, Frisur, Haarfarbe, Bart, Kleidung). → **erledigt in Etappe F** (Abschnitt 15)
 16. Backup-Hinweis: Die App merkt sich, wann zuletzt ein Backup exportiert wurde, zeigt das in der Ansicht „Daten“ an und erinnert beim Öffnen, wenn es zu lange her ist (Vorschlag: 30 Tage). Geht ohne Server. → **erledigt in Etappe G1** (Abschnitt 16)
-17. Auswertung für den Zähler: Summen pro Woche und Monat (z. B. „420 Liegestütze diese Woche“) und der beste Tag. Geht ohne Server. → **geplant als Etappe G2**
+17. Auswertung für den Zähler: Summen pro Woche und Monat (z. B. „420 Liegestütze diese Woche“) und der beste Tag. Geht ohne Server. → **erledigt in Etappe G2** (Abschnitt 16)
 
 ## 5. Daten
 **Gewohnheiten** *(bis Etappe A2 fest im Code; seit A2 im Speicher und in der App verwaltet. Diese Liste ist die Startliste nur noch für die Migration von Version-1-Daten und Backups im Format 1. Eine Neuinstallation (leerer Speicher) startet seit Etappe D1 mit leerer Liste, siehe Abschnitt 13.)*
@@ -545,7 +545,7 @@ Stand: 408 von 408 grün (mit den Tests zum echten Backup aus `private/`).
 | F-T9 | Handygröße, hell und dunkel | klein erkennbar, kein seitliches Scrollen | Browser (375 Punkte) ✓; **auf dem iPhone noch offen** |
 
 ## 16. Etappe G: Backup-Hinweis und Auswertung für den Zähler
-**Bauschritte:** G1 Backup-Hinweis *(gebaut 19.12.2026)* · G2 Auswertung für den Zähler *(geplant, noch nicht freigegeben)*. Beides ohne Server.
+**Bauschritte:** G1 Backup-Hinweis *(gebaut 19.12.2026)* · G2 Auswertung für den Zähler *(gebaut 19.12.2026)*. Beides ohne Server.
 
 ### G1: Backup-Hinweis *(Plan freigegeben und gebaut 19.12.2026)*
 - **Was als Backup zählt:** ein abgeschlossenes Teilen oder ein gestarteter Download. Abbrechen zählt nicht. Ob die Datei wirklich gesichert wurde, kann die App nicht erkennen.
@@ -575,3 +575,35 @@ Stand: 421 von 421 grün (mit den Tests zum echten Backup aus `private/`). Heute
 | G-T10 | `agoge-ui` alt oder kaputt | keine Fehlermeldung, gültige alte Werte und Haken bleiben | automatisch ✓ |
 | G-T11 | Export 23:50 Uhr, geöffnet 00:10 Uhr | „gestern“ | automatisch ✓ |
 | G-T12 | Handygröße, hell und dunkel | lesbar, kein seitliches Scrollen | Browser (375 Punkte) ✓; **auf dem iPhone noch offen** |
+
+### G2: Auswertung für den Zähler *(Plan freigegeben und gebaut 19.12.2026)*
+- **Ort:** Karte „Auswertung“ im Monatskalender, nur bei eingeschaltetem Zähler.
+- **Inhalt:** Summe des angezeigten Monats, jede seiner Wochen mit Sätzen (neueste zuerst, die laufende heißt „Diese Woche“) und der beste Tag überhaupt.
+- **Was gezählt wird, steht dabei** (entschieden 19.12.2026): „420 Liegestütze“ statt „420 Stück“, auch in der Heute-Liste und beim Nachtragen. Standard ist der Name der Gewohnheit. Unter „Daten“ lässt sich im Feld „Gezählt wird“ etwas anderes eintragen, z. B. „Klimmzüge“ bei „Morgensport“ (höchstens 40 Zeichen, leer = wieder der Name) *(eigenes Feld: Annahme)*. Die Bezeichnung gilt auch für bereits gezählte Sätze. Schaltet man den Zähler aus, wird sie wie die Stückzahl vergessen.
+- **Wochen** laufen Mo–So und zählen auch über den Monatswechsel voll. Die Wochensummen ergeben deshalb nicht immer die Monatssumme.
+- **Bester Tag:** die meisten Stück; gibt es nirgends Stückzahlen, die meisten Sätze. Bei Gleichstand gilt der frühere Tag *(Annahme)*.
+- **Ohne Stückzahl** zählt ein Satz nur als Satz. Alte Haken ohne Sätze zählen nicht mit.
+- **Speicher:** An der Gewohnheit kann zusätzlich `counter.unit` stehen. Sonst wird nichts gespeichert, alles kommt aus der Historie. Speicherformat v5 und Backup-Format 5 bleiben; eine kaputte Bezeichnung im Backup wird mit Fehlermeldung abgelehnt.
+- **Code:** `counterStats`, `unitOf`, `setUnit` (counter.js, reine Funktionen), Anzeige in `calendar.js`, `app.js` und `data-view.js`. Service Worker `agoge-v19`.
+
+### Testfälle Etappe G2
+Stand: 439 von 439 grün (mit den Tests zum echten Backup aus `private/`). „Liegestütze“, täglich, Start Mo 30.11.2026, Stand Sa 19.12.2026. Sätze: 30.11. 2 × 20 · 01.12. 3 × 20 · 07.12. 1 × 40 und 5 × 20 · 09.12. 5 × 20 · 13.12. 6 × 30 · 14.12. 3 × 20.
+
+| # | Situation | Erwartet | Prüfung |
+|---|---|---|---|
+| G-T13 | Woche 07.–13.12. | 17 Sätze · 420 Liegestütze | automatisch ✓ + Browser |
+| G-T14 | Laufende Woche | „Diese Woche“: 3 Sätze · 60 Liegestütze | automatisch ✓ |
+| G-T15 | Woche 30.11.–06.12. | 5 Sätze · 100, in beiden Monaten | automatisch ✓ + Browser |
+| G-T16 | Monatssummen | November 2 Sätze · 40, Dezember 23 Sätze · 540 | automatisch ✓ |
+| G-T17 | Bester Tag | So 13.12.: 6 Sätze · 180 | automatisch ✓ + Browser |
+| G-T18 | Am 13.12. zwei Sätze zurücknehmen | Woche 360, Dezember 480, bester Tag 07.12. mit 140 | automatisch ✓ + Browser |
+| G-T19 | Zusätzlich am 15.12. 6 × 30 | bester Tag bleibt der 13.12. | automatisch ✓ |
+| G-T20 | Nur Sätze ohne Stückzahl: 3 am Mo, 5 am Di | Woche 8 Sätze, bester Tag Di | automatisch ✓ |
+| G-T21 | Ein Satz ohne Stückzahl, einer mit 40 | 2 Sätze · 40 | automatisch ✓ |
+| G-T22 | Nur alte Haken oder noch kein Satz | „Noch keine Sätze gezählt.“ | automatisch ✓ + Browser |
+| G-T23 | Zähler aus, dann wieder an | Auswertung weg, dann gleiche Werte | automatisch ✓ + Browser (ohne Zähler keine Karte) |
+| G-T24 | Backup hin und zurück, auch mit eigener Bezeichnung | gleiche Auswertung | automatisch ✓ |
+| G-T25 | Streak, Kampftage und Einträge vorher und nachher | unverändert | automatisch ✓ |
+| G-T26 | Handygröße, hell und dunkel, auch mit 40 Zeichen langer Bezeichnung | lesbar, kein seitliches Scrollen | Browser (375 Punkte) ✓; **auf dem iPhone noch offen** |
+| G-T27 | Bezeichnung eintragen, leeren, 41 Zeichen | gilt sofort; wieder der Name; abgelehnt | automatisch ✓ + Browser (eintragen) |
+| G-T28 | Kaputte Bezeichnung im Backup | Fehlermeldung | automatisch ✓ |

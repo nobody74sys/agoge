@@ -1850,6 +1850,92 @@ const counterCases = [
 
 for (const [name, actual, expected] of counterCases) showCase(name, actual, expected);
 
+// ---------- Etappe G2: Auswertung für den Zähler ----------
+const PUSHUPS = { ...PUSH, name: 'Liegestütze', startDate: '2026-11-30' };
+const G2_SETS = {
+  '2026-11-30': [20, 20],
+  '2026-12-01': [20, 20, 20],
+  '2026-12-07': [40, 20, 20, 20, 20, 20],
+  '2026-12-09': [20, 20, 20, 20, 20],
+  '2026-12-13': [30, 30, 30, 30, 30, 30],
+  '2026-12-14': [20, 20, 20],
+};
+const g2Data = (sets = G2_SETS, habit = PUSHUPS) => dataOf([JSON.parse(JSON.stringify(habit))],
+  Object.fromEntries(Object.entries(sets).map(([day, list]) => [day, { push: { done: true, sets: [...list] } }])));
+// Auswertung als Text: { month, weeks: { Montag: Text }, best: [Tag, Text] }
+const g2Stats = (d, month = '2026-12', today = '2026-12-19') => {
+  const stats = counterStats(d, 'push', month, today);
+  const text = (sets) => setsText(sets, unitOf(d.habits[0]));
+  return { month: text(stats.month), weeks: Object.fromEntries(stats.weeks.map((w) => [w.from, text(w.sets)])),
+    best: stats.best && [stats.best.day, text(stats.best.sets)] };
+};
+
+const statsCases = [
+  ['G-T13: Woche 07.–13.12. → 17 Sätze · 420 Liegestütze',
+    g2Stats(g2Data()).weeks['2026-12-07'], '17 Sätze · 420 Liegestütze'],
+  ['G-T14: laufende Woche → 3 Sätze · 60 Liegestütze, als einzige „Diese Woche“, neueste zuerst',
+    [g2Stats(g2Data()).weeks['2026-12-14'],
+      counterStats(g2Data(), 'push', '2026-12', '2026-12-19').weeks.map((w) => [w.from, w.to, w.current])],
+    ['3 Sätze · 60 Liegestütze', [['2026-12-14', '2026-12-20', true], ['2026-12-07', '2026-12-13', false],
+      ['2026-11-30', '2026-12-06', false]]]],
+  ['G-T15: Woche 30.11.–06.12. zählt in beiden Monaten voll',
+    ['2026-11', '2026-12'].map((m) => g2Stats(g2Data(), m).weeks['2026-11-30']),
+    ['5 Sätze · 100 Liegestütze', '5 Sätze · 100 Liegestütze']],
+  ['G-T16: Monatssummen November und Dezember',
+    ['2026-11', '2026-12'].map((m) => g2Stats(g2Data(), m).month),
+    ['2 Sätze · 40 Liegestütze', '23 Sätze · 540 Liegestütze']],
+  ['G-T17: bester Tag So 13.12. mit 180', g2Stats(g2Data()).best, ['2026-12-13', '6 Sätze · 180 Liegestütze']],
+  ['G-T18: am 13.12. zwei Sätze zurücknehmen → Woche 360, Monat 480, bester Tag 07.12.',
+    (() => { const d = g2Data();
+      removeSet(d, '2026-12-13', 'push'); removeSet(d, '2026-12-13', 'push');
+      const s = g2Stats(d);
+      return [s.weeks['2026-12-07'], s.month, s.best]; })(),
+    ['15 Sätze · 360 Liegestütze', '21 Sätze · 480 Liegestütze', ['2026-12-07', '6 Sätze · 140 Liegestütze']]],
+  ['G-T19: Gleichstand am 15.12. → der frühere Tag bleibt',
+    g2Stats(g2Data({ ...G2_SETS, '2026-12-15': [30, 30, 30, 30, 30, 30] })).best[0], '2026-12-13'],
+  ['G-T20: nur Sätze ohne Stückzahl → bester Tag nach Sätzen',
+    g2Stats(g2Data({ '2026-12-07': [null, null, null], '2026-12-08': [null, null, null, null, null] })),
+    { month: '8 Sätze', weeks: { '2026-12-07': '8 Sätze' }, best: ['2026-12-08', '5 Sätze'] }],
+  ['G-T20: ein Tag mit Stückzahl schlägt Tage ohne, egal in welcher Reihenfolge',
+    [{ '2026-12-07': [10], '2026-12-08': [null, null] }, { '2026-12-07': [null, null], '2026-12-08': [10] }]
+      .map((sets) => g2Stats(g2Data(sets)).best[0]), ['2026-12-07', '2026-12-08']],
+  ['G-T21: ein Satz ohne Stückzahl, einer mit 40 → 2 Sätze · 40',
+    g2Stats(g2Data({ '2026-12-07': [null, 40] })).month, '2 Sätze · 40 Liegestütze'],
+  ['G-T22: nur alte Haken oder noch kein Satz → leer',
+    [dataOf([PUSHUPS], done(MO_FR, 'push')), dataOf([PUSHUPS], {})].map((d) => g2Stats(d)),
+    [{ month: '', weeks: {}, best: null }, { month: '', weeks: {}, best: null }]],
+  ['G-T23: Zähler aus und wieder an → gleiche Werte',
+    (() => { const d = g2Data(); setCounter(d.habits[0], false); setCounter(d.habits[0], true); return g2Stats(d); })(),
+    g2Stats(g2Data())],
+  ['G-T24: Backup hin und zurück, auch mit eigener Bezeichnung → gleiche Auswertung',
+    [{ reps: 20 }, { reps: 20, unit: 'Klimmzüge' }].map((counter) => {
+      const d = g2Data(G2_SETS, { ...PUSHUPS, counter });
+      const loaded = importIntoEmptyApp(buildExportText(d, BACKUP_NOW)).loaded;
+      return [JSON.stringify(g2Stats(loaded)) === JSON.stringify(g2Stats(d)), loaded.habits[0].counter];
+    }), [[true, { reps: 20 }], [true, { reps: 20, unit: 'Klimmzüge' }]]],
+  ['G-T25: Auswerten und Bezeichnen ändert weder Einträge noch Streak und Kampftage',
+    (() => { const d = g2Data();
+      const state = () => JSON.stringify([d.entries, pushResult(d, '2026-12-19'),
+        calculateBattleDays(d.habits, d.entries, '2026-12-19')]);
+      const before = state();
+      g2Stats(d); setUnit(d.habits[0], 'Klimmzüge');
+      return state() === before; })(), true],
+  ['G-T27: Bezeichnung: Name der Gewohnheit, eigene, geleert → wieder der Name; 41 Zeichen abgelehnt',
+    (() => { const habit = { ...PUSH, name: 'Morgensport', counter: { reps: 20 } };
+      const seen = [unitOf(habit)];
+      setUnit(habit, ' Klimmzüge '); seen.push(unitOf(habit));
+      seen.push(setUnit(habit, 'x'.repeat(41)).ok, unitOf(habit));
+      setUnit(habit, '  '); seen.push(unitOf(habit), habit.counter);
+      return seen; })(), ['Morgensport', 'Klimmzüge', false, 'Klimmzüge', 'Morgensport', { reps: 20 }]],
+  ['G-T28: kaputte Bezeichnung im Backup → Fehlermeldung',
+    [7, '', ' ', 'x'.repeat(41)].map((unit) => counterBackup((d) => { d.habits[0].counter.unit = unit; }).ok),
+    [false, false, false, false]],
+  ['G2: Sätze nach „heute“ zählen nicht mit', g2Stats(g2Data(), '2026-12', '2026-12-08').month, '9 Sätze · 200 Liegestütze'],
+  ['G2: große Zahlen mit Punkt', setsText([999, 999], 'Liegestütze'), '2 Sätze · 1.998 Liegestütze'],
+];
+
+for (const [name, actual, expected] of statsCases) showCase(name, actual, expected);
+
 // ---------- Etappe E3b: eigene Unterpunkte ----------
 const STEP_DAY = '2026-12-13';
 // Duolingo (T3) mit fünf Unterpunkten s-1 … s-5

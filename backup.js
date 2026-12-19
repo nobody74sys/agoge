@@ -190,6 +190,11 @@ function cleanHabit(habit, usedIds) {
     const reps = isPlainObject(habit.counter) ? habit.counter.reps : undefined;
     if (reps !== null && (typeof reps !== 'number' || !checkReps(reps).ok)) return `${label}: ungültiger Zähler`;
     clean.counter = { reps };
+    const { unit } = habit.counter; // was gezählt wird (Etappe G2, darf fehlen)
+    if (unit !== undefined) {
+      if (typeof unit !== 'string' || unit.trim() === '' || unit.length > 40) return `${label}: ungültiger Zähler`;
+      clean.counter.unit = unit;
+    }
   }
   if (habit.steps !== undefined) { // Unterpunkte (Format 5, siehe steps.js)
     clean.steps = cleanSteps(habit.steps);
