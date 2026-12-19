@@ -114,6 +114,7 @@ function calculateStreak(habit, entries, today) {
 //          Zustände Wochenziel: "done", "empty" (nicht abgehakt, bricht nichts allein),
 //            "paused" (archiviert)
 //   weeks: nur bei Wochenzielen: { Montag: { count, target } }
+//          dazu state: "joker" (Joker-Woche) oder "rescued" (gerettet), sonst fehlt state
 function calculateDayStatus(habit, entries, today) {
   if (habit.rhythm === 'weekly') {
     const { days, weeks } = calculateWeeklyStreak(habit, entries, today);
@@ -191,29 +192,46 @@ function weekStartOf(day) {
   return addDays(day, 1 - weekdayOf(day));
 }
 
+const WEEKLY_MAX_JOKERS = 3;        // höchstens so viele Joker je Wochenziel
+const WEEKLY_JOKER_INTERVAL = 4;    // alle 4 Wochen ein neuer Joker
+const WEEKLY_RESCUE_WEEKS = 2;      // so viele Wochen muss das Ziel für die Rettung erreicht werden
+
 // Streak einer Gewohnheit mit Wochenziel (z. B. Kraft 3×), gezählt in Wochen.
-// Regeln (Spec Abschnitt 6, W1–W6):
+// Regeln (Spec Abschnitt 6, W1–W11):
 //   - Woche = Montag bis Sonntag, gezählt ab dem Starttag (W1, W5)
 //   - Ziel erreicht (auch übererfüllt, z. B. 4/3): +1 (W2, W4)
 //   - laufende Woche zählt +1, sobald das Ziel erreicht ist; sonst bricht sie nichts (W3)
-//   - abgelaufene Woche verfehlt: Streak auf 0 (W2)
-//   - keine Joker, keine Rettung (W6)
-//   - Woche mit archivierten Tagen ist neutral: erreicht +1, verfehlt bricht nichts (A2)
+//   - Joker: +1 in der Startwoche und dann alle 4 Wochen, höchstens 3 (W6)
+//   - abgelaufene Woche, in der genau 1 Haken fehlt, mit Joker und Streak > 0:
+//     Joker weg, Woche zählt +1. Läuft gerade eine Rettung, ist sie gescheitert (W7)
+//   - sonst verfehlt: Streak auf 0 (W8). War er größer als 0, beginnt die Rettung:
+//     zwei Wochen mit erreichtem Ziel ohne Joker → alter Streak + 1 (Bruchwoche)
+//     + Wochen seitdem (W9)
+//   - Woche mit archivierten Tagen ist neutral: erreicht +1, verfehlt bricht nichts,
+//     verbraucht keinen Joker und verlängert eine laufende Rettung um eine Woche (W10)
 //
-// Ergebnis: { streak, jokers: null, rescueUntil: null, weekCount, weekTarget, days, weeks }
+// Ergebnis: { streak, jokers, rescueUntil, weekCount, weekTarget, days, weeks }
+//   rescueUntil = letzter Tag (Sonntag) einer laufenden Rettung oder null
 //   weekCount = Haken in der laufenden Woche, weekTarget = Wochenziel
 //   days, weeks = Zustände für den Kalender (siehe calculateDayStatus)
 function calculateWeeklyStreak(habit, entries, today) {
   let streak = 0;
+  let jokers = 0;
+  let rescue = null; // laufende Rettung: { oldStreak, breakWeek, until, weeksLeft } oder null
   let weekCount = 0;
   const currentWeek = weekStartOf(today);
   const days = {};
   const weeks = {};
 
   if (habit.startDate <= today) {
+    let weekNumber = 0; // 0 = Startwoche
     for (let week = weekStartOf(habit.startDate); week <= currentWeek; week = addDays(week, 7)) {
-      // Haken dieser Woche zählen, nur Tage ab Start und bis heute.
-      // Archivierte Tage zählen nicht; eine Woche mit Archivtagen ist "neutral".
+      // 1. Joker-Gutschrift zu Beginn der Woche
+      if (weekNumber % WEEKLY_JOKER_INTERVAL === 0) jokers = Math.min(WEEKLY_MAX_JOKERS, jokers + 1);
+      weekNumber += 1;
+
+      // 2. Haken dieser Woche zählen, nur Tage ab Start und bis heute.
+      //    Archivierte Tage zählen nicht; eine Woche mit Archivtagen ist "neutral".
       let count = 0;
       let neutral = false;
       for (let i = 0; i < 7; i += 1) {
@@ -231,16 +249,39 @@ function calculateWeeklyStreak(habit, entries, today) {
       }
       weeks[week] = { count, target: habit.target };
 
+      // 3. Woche bewerten
       if (count >= habit.target) {
         streak += 1;
-      } else if (week < currentWeek && !neutral) {
-        streak = 0; // verfehlte Woche ohne Archivtage bricht den Streak
+        if (rescue) {
+          rescue.weeksLeft -= 1;
+          if (rescue.weeksLeft === 0) { // Rettung gelungen
+            streak = rescue.oldStreak + 1 + streak;
+            weeks[rescue.breakWeek].state = 'rescued';
+            rescue = null;
+          }
+        }
+      } else if (neutral) {
+        if (rescue) rescue.until = addDays(rescue.until, 7);
+      } else if (week < currentWeek) {
+        if (habit.target - count === 1 && jokers > 0 && streak > 0) {
+          jokers -= 1;
+          streak += 1;
+          rescue = null; // Joker im Fenster: Rettung gescheitert
+          weeks[week].state = 'joker';
+        } else {
+          rescue = streak > 0
+            ? { oldStreak: streak, breakWeek: week, until: addDays(week, 6 + 7 * WEEKLY_RESCUE_WEEKS),
+              weeksLeft: WEEKLY_RESCUE_WEEKS }
+            : null;
+          streak = 0;
+        }
       }
       weekCount = count; // nach der Schleife: Stand der laufenden Woche
     }
   }
 
-  return { streak, jokers: null, rescueUntil: null, weekCount, weekTarget: habit.target, days, weeks };
+  return { streak, jokers, rescueUntil: rescue ? rescue.until : null,
+    weekCount, weekTarget: habit.target, days, weeks };
 }
 
 // ---------- 12-Monats-Übersicht (Etappe B) ----------

@@ -420,6 +420,12 @@ button.cal-day {
   font-weight: 600;
 }
 
+/* gerettete Woche (Etappe E2) */
+.cal-week.rescued {
+  color: var(--rescue);
+  font-weight: 600;
+}
+
 /* Auswahl für nachgetragene Tage (Ausdauer) */
 .cal-picker-label {
   margin: 14px 4px 8px;
@@ -465,7 +471,8 @@ button.cal-day {
   gap: 6px;
 }
 
-/* Wochenziele kennen weder Joker, Rettung, verpasst noch Ruhetage */
+/* Wochenziele: Joker und Rettung gelten für Wochen (legend-week), nicht für Tage */
+.cal-legend:not(.weekly) .legend-week,
 .cal-legend.weekly li:nth-child(2),
 .cal-legend.weekly li:nth-child(3),
 .cal-legend.weekly li:nth-child(4),

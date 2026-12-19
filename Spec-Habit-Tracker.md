@@ -1,6 +1,6 @@
 # Spec: Eigener Gewohnheiten-Tracker (Ersatz für Habitify)
 
-Stand: 19.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10) · Etappe B gebaut (Notizen, 12-Monats-Übersicht, siehe Abschnitt 11) · Etappe C gebaut (Avatar, Ränge und Abzeichen, siehe Abschnitt 12) · Etappe D1 gebaut (Neuinstallation startet leer, siehe Abschnitt 13) · Etappe E1 gebaut (Gesamtkalender, siehe Abschnitt 14)
+Stand: 19.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10) · Etappe B gebaut (Notizen, 12-Monats-Übersicht, siehe Abschnitt 11) · Etappe C gebaut (Avatar, Ränge und Abzeichen, siehe Abschnitt 12) · Etappe D1 gebaut (Neuinstallation startet leer, siehe Abschnitt 13) · Etappe E1 und E2 gebaut (Gesamtkalender, Joker und Rettung für Wochenziele, siehe Abschnitt 14)
 Name: *Agoge* (entschieden 06.12.2026, siehe Abschnitt 9)
 
 ---
@@ -51,7 +51,7 @@ Eine eigene Web-App (PWA) ersetzt Habitify. Sie liegt mit eigenem Icon auf dem i
 4. Mengen und Dauer (z. B. 20 Minuten)
 5. Gesamtkalender mit Erfüllungsgrad in % → **erledigt in Etappe E1** (Abschnitt 14)
 6. Erinnerungen
-7. Joker und Streak-Rettung auch für Wochenziele (siehe offene Frage 4)
+7. Joker und Streak-Rettung auch für Wochenziele → **erledigt in Etappe E2** (Abschnitt 6, W6–W11)
 8. Notizen: je Gewohnheit und Tag eine kurze Notiz (z. B. „nur 10 Minuten, Knie zwickt“) → **erledigt in Etappe B**
 9. Jahres- und Monatsübersicht: Raster der letzten 12 Monate je Gewohnheit (ein Kästchen pro Tag, erledigt/Joker/verpasst) → **je Gewohnheit erledigt in Etappe B**; zusammengefasst über alle Gewohnheiten **erledigt in Etappe E1**
 10. Übungs-Checkliste beim Morgensport (Übungen optional, beeinflussen den Erledigt-Status nicht; Übungen noch festzulegen)
@@ -101,13 +101,18 @@ Quelle: Vorgaben des Projektinhabers vom 05.12.2026. Die mit *(Annahme)* markier
 10. **Zweiter Bruch im Fenster:** Die erste Rettung ist gescheitert. Ein neues 7-Tage-Fenster beginnt; „alter Streak“ ist dann der Stand, der direkt vor dem zweiten Bruch sichtbar war. *(Annahme, Testfall T4d)*
 11. **Bruch bei Streak 0:** Es gibt nichts zu retten, also kein Rettungsfenster. *(Annahme, Testfall T4e)*
 
-**Wochenziele (Kraft 3×, Ausdauer 2×)** *(Annahme, siehe offene Frage 4)*
+**Wochenziele (Kraft 3×, Ausdauer 2×)** *(W6–W11 entschieden 19.12.2026, Etappe E2)*
 - W1. Eine Woche läuft von **Montag bis Sonntag**. Pro Tag zählt höchstens ein Haken.
-- W2. Der Streak zählt in **Wochen**: Eine Woche mit erreichtem Ziel zählt +1, eine verfehlte Woche setzt ihn auf 0.
+- W2. Der Streak zählt in **Wochen**: Eine Woche mit erreichtem Ziel zählt +1, eine verfehlte Woche setzt ihn auf 0 (Ausnahme Joker, W7).
 - W3. Die **laufende Woche** zählt +1, sobald das Ziel erreicht ist (wie „Heute zählt, sobald abgehakt“). Ist es noch nicht erreicht, bricht sie nichts, bis sie am Sonntag endet. *(Annahme, Testfall T12)*
 - W4. **Mehr als das Ziel** ist erlaubt und wird angezeigt (z. B. „4/3“), zählt aber nur als eine erreichte Woche. *(Annahme, Testfall T13)*
 - W5. **Startwoche:** Gezählt wird ab dem Starttag. Eine angebrochene Startwoche, in der das Ziel verfehlt wird, kostet nichts, weil der Streak ohnehin bei 0 steht. *(Testfall T14)*
-- W6. In Version 1 gibt es dafür weder Joker noch Rettung.
+- W6. **Joker-Konto je Wochenziel:** 1 Joker in der Startwoche, danach alle **4 Wochen** einer (zu Beginn des Montags), höchstens **3**. *(Bis Etappe E1: weder Joker noch Rettung.)*
+- W7. **Joker einsetzen:** Fehlt in einer abgelaufenen Woche **genau 1 Haken** und ist der Streak größer als 0, wird automatisch 1 Joker verbraucht und die Woche zählt +1. Bei „1× pro Woche“ gleicht er damit die ganze Woche aus.
+- W8. **Bruch:** Fehlen 2 oder mehr Haken oder ist kein Joker da, fällt der Streak auf 0. Vorhandene Joker bleiben auf dem Konto.
+- W9. **Rettung:** Wird in den **nächsten 2 Wochen** beide Male das Ziel ohne Joker erreicht, lebt der alte Streak wieder auf: alter Streak + 1 (Bruchwoche) + Wochen seitdem. Sie gelingt, sobald das Ziel der zweiten Woche erreicht ist. Wird im Fenster ein Joker verbraucht, ist sie gescheitert. Ein zweiter Bruch im Fenster ersetzt sie (wie Regel 10); bei Streak 0 gibt es nichts zu retten (wie Regel 11).
+- W10. **Wochen mit Archivtagen** sind neutral (erreicht +1, verfehlt bricht nichts), verbrauchen keinen Joker und verlängern eine laufende Rettung um eine Woche. *(Anders als bei täglichen Gewohnheiten, wo die Rettung in Kalendertagen weiterläuft.)*
+- W11. Die Regeln gelten auch rückwirkend, weil immer alles aus der Historie berechnet wird.
 
 **Motivationsspruch:** feste Liste mit ca. 60 kurzen englischen Sprüchen im Code. Aus dem Datum wird eindeutig ein Spruch bestimmt, er bleibt also den ganzen Tag gleich.
 
@@ -131,7 +136,7 @@ Alle Fälle verwenden die Gewohnheit „Duolingo“ (täglich), außer es ist et
 | T8 | **Sichtprüfung:** App mehrmals am selben Tag öffnen, dann das Gerätedatum einen Tag weiterstellen. | Am selben Tag immer derselbe Spruch, am Folgetag ein anderer. |
 | T9 | Regel 4. Start Mo 07.12., Mo und Di verpasst (nie abgehakt). Heute ist Mi 09.12., noch offen. | Streak **0**, Joker **1** (wird nicht verbraucht, weil es keinen Streak zu schützen gibt). |
 | T10 | Regel 4. Start Mo 07.12., Mo verpasst, Di erledigt, Mi verpasst. Heute ist Do 10.12., noch offen. | Streak **2** (Di + Mi als Joker-Tag), Joker **0**. |
-| T11 | Regel W2. Kraft, Start Mo 07.12. Woche 1 (07.–13.) 3×, Woche 2 (14.–20.) 3×, Woche 3 (21.–27.) nur 2×. | So 27.12. abends: „2/3“, Wochen-Streak **2** (Woche läuft noch). Mo 28.12. morgens: „0/3“, Wochen-Streak **0**. |
+| T11 | Regel W2. Kraft, Start Mo 07.12. Woche 1 (07.–13.) 3×, Woche 2 (14.–20.) 3×, Woche 3 (21.–27.) nur 2×. | So 27.12. abends: „2/3“, Wochen-Streak **2** (Woche läuft noch). Mo 28.12. morgens: „0/3“, Wochen-Streak **3**, Joker **0**. *(Geändert 19.12.2026 durch Regel W7, vorher Streak 0.)* |
 | T12 | Regel W3. Kraft, Start Mo 07.12. Mo, Di, Mi erledigt. Heute ist Mi 09.12. | „3/3“, Wochen-Streak **1** (zählt sofort, nicht erst Sonntag). |
 | T13 | Regel W4. Kraft, Start Mo 07.12. Mo bis Do erledigt. Stand So 13.12. abends. | „4/3“, Wochen-Streak **1**. |
 | T14 | Regel W5. Ausdauer, Start **Sa 05.12.** Sa und So nichts (Startwoche verfehlt). Woche 07.–13.: Mi und Fr erledigt. | Mo 07.12. morgens: „0/2“, Streak **0**. So 13.12. abends: „2/2“, Wochen-Streak **1**. |
@@ -155,7 +160,7 @@ Für alle Fälle gilt: Die Rechenlogik wird über Testdaten geprüft, **und** di
 1. ~~**Joker-Gutschrift**~~ **Entschieden 05.12.2026:** jeden Montag 1 Joker, auch ohne perfekte Woche, höchstens 4.
 2. ~~**Rettungsfenster**~~ **Entschieden 05.12.2026:** genau 7 Tage ab dem Tag nach dem Bruch.
 3. ~~**Morgensport**~~ **Entschieden 05.12.2026:** in Version 1 ohne Übungs-Checkliste, nur Haken. Checkliste im Backlog (Punkt 10).
-4. **Wochenziele:** Sollen Joker und Rettung auch für Kraft und Ausdauer gelten? (Annahme: in Version 1 nein)
+4. ~~**Wochenziele**~~ **Entschieden 19.12.2026:** Joker und Rettung gelten auch für Wochenziele (Regeln W6–W10).
 5. ~~**Krafttraining-Auswahl**~~ **Entschieden 05.12.2026:** in Version 1 ohne Auswahl, nur Haken und Wochenziel 3×. Auswahl im Backlog (Punkt 11).
 6. ~~**Name und Icon**~~ **Entschieden 06.12.2026:** Name „Agoge“, Icon weißes Λ (Lambda) auf dunkelgrünem Grund. Sprüche selbst formuliert.
 
@@ -403,7 +408,7 @@ Stand: 307 von 307 grün (mit A-T24/B-T17/C-T23 aus `private/`).
 | D-T9 | Handygröße hell und dunkel | lesbar, kein seitliches Scrollen | Browser (375 Punkte) ✓ |
 
 ## 14. Etappe E: Gesamtkalender, Wochenziel-Joker, Unterpunkte
-**Bauschritte:** E1 Gesamtkalender *(gebaut 19.12.2026)* · E2 Joker und Rettung für Wochenziele *(geplant, noch nicht freigegeben)* · E3 eigene Unterpunkte je Gewohnheit *(geplant, noch nicht freigegeben)*. Mengen und Dauer (Backlog Punkt 4) sind bewusst nicht dabei.
+**Bauschritte:** E1 Gesamtkalender *(gebaut 19.12.2026)* · E2 Joker und Rettung für Wochenziele *(gebaut 19.12.2026)* · E3 eigene Unterpunkte je Gewohnheit *(geplant, noch nicht freigegeben)*. Mengen und Dauer (Backlog Punkt 4) sind bewusst nicht dabei.
 
 ### E1: Gesamtkalender *(Plan freigegeben und gebaut 19.12.2026)*
 - **Zugang:** Knopf „Gesamtkalender“ unter der Heute-Liste. Umschalter „Monat | 12 Monate“. Nur zum Ansehen, gespeichert wird nichts; Speicher- und Backup-Format bleiben unverändert.
@@ -427,3 +432,25 @@ Stand: 324 von 324 grün (mit A-T24/B-T17/C-T23 aus `private/`).
 | E-T3 | Nichts fällig | keine Prozentzahl, zählt nicht im Schnitt | automatisch ✓ |
 | E-T4 | Tag 1: 4 von 4, Tag 2: 1 von 2 | Monatsschnitt 83 % (5 von 6) | automatisch ✓ |
 | E1 | Blättern, Umschalten, Antippen, leere App, Handygröße hell und dunkel | kein seitliches Scrollen, Speicher unverändert | Browser (375 Punkte) ✓; **auf dem iPhone noch offen** |
+
+### E2: Joker und Rettung für Wochenziele *(Plan freigegeben und gebaut 19.12.2026)*
+- **Regeln:** Abschnitt 6, W6–W11. Gewählt wurden: alle 4 Wochen ein Joker, höchstens 3 (Vorschlag war 2), 1 Joker = 1 fehlender Haken, Rettung über 2 Wochen.
+- **Anzeige:** Heute-Liste „1/3 diese Woche · 2 Joker“ bzw. „1/3 diese Woche · Rettung läuft bis So 10.01.“. Im Monatskalender steht neben einer Joker-Woche „2/3 J“, eine gerettete Woche ist orange.
+- **Abzeichen:** „Mit dem Schild“ gibt es auch für eine gerettete Woche. „Gymnasion“ verlangt weiter echte Haken, Joker-Wochen und gerettete Wochen zählen dafür nicht.
+- **Gesamtkalender:** Joker-Wochen und gerettete Wochen zählen dort nicht als erreichtes Ziel (wie Joker-Tage bei den Prozenten).
+- **Unverändert:** Speicherformat v4, Backup-Format 4, alle täglichen Regeln. Service Worker `agoge-v14`.
+- **Bewusst geänderte ältere Tests:** T11 (siehe Abschnitt 7) und die Kontrolle zu A-T19 (jetzt mit laufender Rettung bis 03.01.). Alle Wochenziel-Tests erwarten jetzt den Start-Joker statt „keine Joker“. A-T24/B-T17/C-T23: Die Sollwerte in `private/` bleiben unverändert; beim Vergleich wird nur das Joker-Feld der Wochenziele auf 1 gesetzt.
+
+### Testfälle Etappe E2
+Stand: 344 von 344 grün (mit A-T24/B-T17/C-T23 aus `private/`). Kraft 3×, Start Mo 07.12.2026; die Zahlen sind Haken pro Woche.
+
+| # | Situation | Erwartet | Prüfung |
+|---|---|---|---|
+| E-T5 | 3, 3, 2 | Mo 28.12.: Streak 3, Joker 0, Woche mit „J“ | automatisch ✓ |
+| E-T6 | 3, 3, 1 | Mo 28.12.: Streak 0, Joker 1, Rettung bis So 10.01. | automatisch ✓ + Browser |
+| E-T7 | 3, 3, 1, 3, 3 | Rettung gelingt: Streak 5, Joker 2 | automatisch ✓ + Browser |
+| E-T8 | 3, 3, 1, 3, 2 | Mo 11.01.: Rettung gescheitert, Streak 2, Joker 1 | automatisch ✓ |
+| E-T9 | 3, 2, 2 | Mo 28.12.: Streak 0, Joker 0, Rettung bis So 10.01. | automatisch ✓ |
+| E-T15 | jede Woche geschafft | 04.01.: 2 Joker · 01.02.: 3 · 01.03.: weiter 3 | automatisch ✓ |
+| E2 | Archivwoche im Fenster, zweiter Bruch, nachträglich abhaken, Streak 0, Abzeichen | wie W7–W10 | automatisch ✓ |
+| E2 | Heute-Liste und Kalender in Handygröße hell und dunkel | lesbar, kein seitliches Scrollen | Browser (375 Punkte) ✓; **auf dem iPhone noch offen** |

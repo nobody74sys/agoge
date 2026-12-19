@@ -141,7 +141,7 @@ const BADGE_INFO = {
       + 'Lykurg selbst ist eine halb legendäre Gestalt.',
   },
   gymnasion: {
-    requirement: 'Alle Wochenziele (z. B. Kraft und Ausdauer) 4 Wochen in Folge erreicht.',
+    requirement: 'Alle Wochenziele (z. B. Kraft und Ausdauer) 4 Wochen in Folge erreicht, ohne Joker.',
     origin: 'Das Gymnasion war in griechischen Städten der Ort für Leibesübungen. Das Wort kommt von '
       + 'gymnós, „nackt“, weil man unbekleidet trainierte. In Sparta lief die Ausbildung über die Agoge.',
   },

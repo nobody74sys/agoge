@@ -135,8 +135,11 @@ function unlockHint(rank) {
 // ---------- Abzeichen ----------
 
 // "Mit dem Schild": irgendwo eine gelungene Streak-Rettung
-function hasRescue(statuses) {
-  return statuses.some(({ days }) => Object.values(days).includes('rescued'));
+// (ein geretteter Tag oder, seit Etappe E2, eine gerettete Woche bei einem Wochenziel)
+function hasRescue(statuses, habits, entries, today) {
+  return statuses.some(({ days }) => Object.values(days).includes('rescued'))
+    || habits.some((habit) => habit.rhythm === 'weekly'
+      && Object.values(calculateDayStatus(habit, entries, today).weeks).some((week) => week.state === 'rescued'));
 }
 
 // "Olivenkranz": eine abgeschlossene Woche Mo–So (Sonntag liegt vor heute), in der
@@ -221,7 +224,7 @@ function hasGymnasionRun(habits, entries, today) {
 // Ergebnis: { schild, kranz, eisen, gymnasion, dreihundert } jeweils true/false
 function calculateBadges(habits, entries, today, best, statuses = battleStatuses(habits, entries, today)) {
   return {
-    schild: hasRescue(statuses),
+    schild: hasRescue(statuses, habits, entries, today),
     kranz: hasPerfectWeek(statuses, today),
     eisen: hasIronRun(statuses),
     gymnasion: hasGymnasionRun(habits, entries, today),

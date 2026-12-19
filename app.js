@@ -13,24 +13,25 @@ function getToday() {
   return new Date();
 }
 
-// Text der grauen Hinweiszeile.
-// Tägliche Gewohnheit / Wochentage: laufende Rettung hat Vorrang, sonst die Joker.
-//   Beispiele: "Rettung läuft bis Fr 18.12." · "1 Joker"
-// Wochenziel: gewählte Option (falls heute erledigt) und Wochenstand.
-//   Beispiele: "1/3 diese Woche" · "Laufen · 1/2 diese Woche"
+// Text der grauen Hinweiszeile. Eine laufende Rettung hat Vorrang vor den Jokern.
+// Tägliche Gewohnheit / Wochentage: "Rettung läuft bis Fr 18.12." · "1 Joker"
+// Wochenziel: gewählte Option (falls heute erledigt), Wochenstand, dann Rettung oder Joker.
+//   Beispiele: "1/3 diese Woche · 2 Joker" · "Laufen · 1/2 diese Woche · 1 Joker"
 function hintText(habit, result, option) {
+  const parts = [];
   if (habit.rhythm === 'weekly') {
-    const progress = `${result.weekCount}/${result.weekTarget} diese Woche`;
-    return option ? `${option} · ${progress}` : progress;
+    if (option) parts.push(option);
+    parts.push(`${result.weekCount}/${result.weekTarget} diese Woche`);
   }
   if (result.rescueUntil) {
     const [y, m, d] = result.rescueUntil.split('-').map(Number);
     const date = new Date(y, m - 1, d);
     const weekday = date.toLocaleDateString('de-DE', { weekday: 'short' }).replace('.', '');
-    return `Rettung läuft bis ${weekday} ${String(d).padStart(2, '0')}.${String(m).padStart(2, '0')}.`;
+    parts.push(`Rettung läuft bis ${weekday} ${String(d).padStart(2, '0')}.${String(m).padStart(2, '0')}.`);
+  } else if (result.jokers) {
+    parts.push(`${result.jokers} Joker`);
   }
-  if (result.jokers) return `${result.jokers} Joker`;
-  return '';
+  return parts.join(' · ');
 }
 
 const listElement = document.getElementById('habit-list');

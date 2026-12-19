@@ -214,14 +214,18 @@ function buildDayCell(habit, day, status, today, note) {
   return cell;
 }
 
-// Wochenstand neben der Kalenderzeile, z. B. "3/3 ✓" oder "1/2"
+// Wochenstand neben der Kalenderzeile, z. B. "3/3 ✓", "1/2" oder "2/3 J" (Joker-Woche).
+// Eine gerettete Woche ist orange.
 function buildWeekCell(week) {
   const cell = document.createElement('div');
   cell.className = 'cal-week';
   if (week) {
     const reached = week.count >= week.target;
-    cell.textContent = `${week.count}/${week.target}${reached ? ' ✓' : ''}`;
-    if (reached) cell.classList.add('reached');
+    const isJoker = week.state === 'joker';
+    cell.textContent = `${week.count}/${week.target}${reached ? ' ✓' : ''}${isJoker ? ' J' : ''}`;
+    if (reached || isJoker) cell.classList.add('reached');
+    if (week.state === 'rescued') cell.classList.add('rescued');
+    if (week.state) cell.title = isJoker ? 'Joker-Woche' : 'gerettete Woche';
   }
   return cell;
 }

@@ -50,8 +50,9 @@ const T11_KRAFT = ['2026-12-07', '2026-12-08', '2026-12-09',
                    '2026-12-21', '2026-12-22'];
 
 // Erwartetes Ergebnis bei Wochenzielen
-function weekly(streak, weekCount, weekTarget) {
-  return { streak, jokers: null, rescueUntil: null, weekCount, weekTarget };
+// Seit Etappe E2 gibt es auch hier Joker (1 zum Start) und Rettung.
+function weekly(streak, weekCount, weekTarget, jokers = 1, rescueUntil = null) {
+  return { streak, jokers, rescueUntil, weekCount, weekTarget };
 }
 
 // Etappe 5: Antippen im Kalender nachspielen. Startet mit den erledigten Tagen
@@ -383,8 +384,8 @@ const cases = [
 
   ['T11: So 27. abends (Woche 3 erst 2×) → „2/3“, Wochen-Streak 2',
     calculateStreak(KRAFT, done(T11_KRAFT, 'kraft'), '2026-12-27'), weekly(2, 2, 3)],
-  ['T11: Mo 28. morgens → „0/3“, Wochen-Streak 0',
-    calculateStreak(KRAFT, done(T11_KRAFT, 'kraft'), '2026-12-28'), weekly(0, 0, 3)],
+  ['T11 / E-T5: 3, 3, 2 Haken, Mo 28. morgens → Joker springt ein, Wochen-Streak 3, Joker 0',
+    calculateStreak(KRAFT, done(T11_KRAFT, 'kraft'), '2026-12-28'), weekly(3, 0, 3, 0)],
 
   ['T12: Mo, Di, Mi erledigt, heute Mi → „3/3“, Wochen-Streak 1 sofort (W3)',
     calculateStreak(KRAFT, done(['2026-12-07', '2026-12-08', '2026-12-09'], 'kraft'), '2026-12-09'), weekly(1, 3, 3)],
@@ -689,10 +690,10 @@ const cases = [
     calculateStreak(withArchive(KRAFT, [{ from: '2026-12-16', to: '2026-12-20' }]),
       done([...range('2026-12-07', '2026-12-09'), '2026-12-14', ...range('2026-12-21', '2026-12-23')], 'kraft'),
       '2026-12-27'), weekly(2, 3, 3)],
-  ['A-T19: Kontrolle ohne Archiv → Wochen-Streak 1',
+  ['A-T19: Kontrolle ohne Archiv → Wochen-Streak 1, Rettung läuft bis So 03.01.',
     calculateStreak(KRAFT,
       done([...range('2026-12-07', '2026-12-09'), '2026-12-14', ...range('2026-12-21', '2026-12-23')], 'kraft'),
-      '2026-12-27'), weekly(1, 3, 3)],
+      '2026-12-27'), weekly(1, 3, 3, 1, '2027-01-03')],
   ['A-T19: Kalender zeigt Archivtage, Woche 2 „1/3“',
     (() => {
       const status = calculateDayStatus(withArchive(KRAFT, [{ from: '2026-12-16', to: '2026-12-20' }]),
@@ -1554,6 +1555,65 @@ const overallCases = [
 
 for (const [name, actual, expected] of overallCases) showCase(name, actual, expected);
 
+// ---------- Etappe E2: Joker und Rettung für Wochenziele ----------
+// Einträge aus Haken pro Woche ab Mo 07.12.2026, z. B. [3, 3, 2]
+const weekHits = (counts, habitId = 'kraft') => done(counts.flatMap((count, i) =>
+  range7(addDays('2026-12-07', 7 * i)).slice(0, count)), habitId);
+const kraftAt = (counts, today, habit = KRAFT) => calculateStreak(habit, weekHits(counts), today);
+const kraftWeek = (counts, today, week, habit = KRAFT) =>
+  calculateDayStatus(habit, weekHits(counts), today).weeks[week];
+
+const weeklyJokerCases = [
+  ['E-T5: Joker-Woche ist im Kalender markiert', kraftWeek([3, 3, 2], '2026-12-28', '2026-12-21'),
+    { count: 2, target: 3, state: 'joker' }],
+  ['E-T5: So 27. abends läuft die Woche noch → Joker noch nicht verbraucht',
+    kraftAt([3, 3, 2], '2026-12-27'), weekly(2, 2, 3, 1)],
+  ['E-T6: 3, 3, 1 → Mo 28.12.: Streak 0, Joker 1 bleibt, Rettung bis So 10.01.',
+    kraftAt([3, 3, 1], '2026-12-28'), weekly(0, 0, 3, 1, '2027-01-10')],
+  ['E-T7: 3, 3, 1, 3 → nach der ersten Woche läuft die Rettung noch, Streak 1',
+    kraftAt([3, 3, 1, 3], '2027-01-03'), weekly(1, 3, 3, 1, '2027-01-10')],
+  ['E-T7: 3, 3, 1, 3, 3 → Rettung gelingt sofort mit dem 3. Haken: Streak 5, Joker 2',
+    kraftAt([3, 3, 1, 3, 3], '2027-01-06'), weekly(5, 3, 3, 2)],
+  ['E-T7: Bruchwoche ist als gerettet markiert', kraftWeek([3, 3, 1, 3, 3], '2027-01-06', '2026-12-21'),
+    { count: 1, target: 3, state: 'rescued' }],
+  ['E-T8: 3, 3, 1, 3, 2 → Mo 11.01.: Joker im Fenster, Rettung gescheitert, Streak 2, Joker 1',
+    kraftAt([3, 3, 1, 3, 2], '2027-01-11'), weekly(2, 0, 3, 1)],
+  ['E-T9: 3, 2, 2 → Mo 28.12.: kein Joker mehr, Streak 0, Rettung (alter Streak 2) bis So 10.01.',
+    kraftAt([3, 2, 2], '2026-12-28'), weekly(0, 0, 3, 0, '2027-01-10')],
+  ['E-T9: danach 3, 3 → Rettung gelingt: 2 + 1 + 2 = 5',
+    kraftAt([3, 2, 2, 3, 3], '2027-01-10'), weekly(5, 3, 3, 1)],
+  ['E-T15: jede Woche geschafft → 04.01.: 2 Joker, 01.02.: 3, 01.03.: weiter 3 (Obergrenze)',
+    ['2027-01-03', '2027-01-04', '2027-02-01', '2027-03-01'].map((day) => kraftAt(Array(12).fill(3), day).jokers),
+    [1, 2, 3, 3]],
+  ['E2: Streak 0 → kein Joker verbraucht, keine Rettung (2, 2)',
+    kraftAt([2, 2], '2026-12-21'), weekly(0, 0, 3, 1)],
+  ['E2: erste Rettungswoche verfehlt (1 Haken fehlt, Streak 0) → Rettung gescheitert, Joker bleibt',
+    kraftAt([3, 3, 1, 2], '2027-01-04'), weekly(0, 0, 3, 2)],
+  ['E2: zweiter Bruch im Fenster → neue Rettung, alter Streak ist jetzt 1',
+    [kraftAt([3, 3, 1, 3, 0], '2027-01-11'), kraftAt([3, 3, 1, 3, 0, 3, 3], '2027-01-24').streak],
+    [weekly(0, 0, 3, 2, '2027-01-24'), 4]],
+  ['E2: Woche mit Archivtagen verbraucht keinen Joker (2/3 bleibt neutral)',
+    kraftAt([3, 2], '2026-12-21', withArchive(KRAFT, [{ from: '2026-12-18', to: '2026-12-20' }])), weekly(1, 0, 3, 1)],
+  ['E2: Archivwoche im Fenster verlängert die Rettung um eine Woche, danach gelingt sie',
+    (() => { const habit = withArchive(KRAFT, [{ from: '2026-12-28', to: '2027-01-03' }]);
+      return [kraftAt([3, 3, 1, 0, 3], '2027-01-10', habit), kraftAt([3, 3, 1, 0, 3, 3], '2027-01-17', habit)]; })(),
+    [weekly(1, 3, 3, 2, '2027-01-17'), weekly(5, 3, 3, 2)]],
+  ['E2: nachträglich abgehakt (1 → 2 Haken in Woche 3) → Joker-Woche statt Bruch',
+    calculateStreak(KRAFT, toggleDone({ entries: weekHits([3, 3, 1]) }, '2026-12-27', 'kraft').entries, '2026-12-28'),
+    weekly(3, 0, 3, 0)],
+  ['E2: vor dem Start → kein Joker', kraftAt([], '2026-12-06'), weekly(0, 0, 3, 0)],
+  ['E2: „Mit dem Schild“ auch für eine gerettete Woche, nicht für eine Joker-Woche',
+    [[3, 3, 1, 3, 3], [3, 3, 2, 3, 3]].map((c) => calculateBadges([KRAFT], weekHits(c), '2027-01-10', 0).schild),
+    [true, false]],
+  ['E2: „Gymnasion“ braucht echte Haken: 3, 3, 2 (Joker), 3 reicht nicht, 3, 3, 3, 3 schon',
+    [[3, 3, 2, 3], [3, 3, 3, 3]].map((c) => calculateBadges([KRAFT], weekHits(c), '2027-01-03', 0).gymnasion),
+    [false, true]],
+  ['E2: Joker-Woche zählt im Gesamtkalender nicht als erreichtes Ziel',
+    calculateOverall([KRAFT], weekHits([3, 2]), '2026-12-21').weeks['2026-12-14'], { reached: 0, total: 1 }],
+];
+
+for (const [name, actual, expected] of weeklyJokerCases) showCase(name, actual, expected);
+
 // C-T28: Die Vorschau kann keine echten Daten lesen oder speichern
 async function runPreviewSafetyTest() {
   const get = async (path) => (await fetch(path, { cache: 'no-store' })).text();
@@ -1595,7 +1655,13 @@ async function runRealBackupTest() {
   const storeV3 = fakeStore({ [V3_KEY]: v3Text });
   const fromV3 = loadData(storeV3);
 
-  for (const [day, expected] of Object.entries(reference.expected)) {
+  // Seit Etappe E2 haben auch Wochenziele Joker. Die alten Sollwerte kennen dort nur
+  // "null"; an allen drei Ständen ist es der eine Start-Joker (Start 05.12., nie ein
+  // Wochen-Streak, nächste Gutschrift erst am 28.12.). Alles andere muss gleich bleiben.
+  const withWeeklyJoker = (list) => list.map((item) => (item.status.weeks
+    ? { ...item, result: { ...item.result, jokers: 1 } } : item));
+  for (const [day, oldExpected] of Object.entries(reference.expected)) {
+    const expected = withWeeklyJoker(oldExpected);
     showCase(`A-T24: echtes Backup, App-Update, Stand ${day} → gleiche Streaks, Joker, Kalendertage`,
       fingerprint(migrated, day), expected);
     showCase(`A-T24: echtes Backup, Import der Datei, Stand ${day} → gleiche Werte`,
