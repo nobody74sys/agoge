@@ -467,7 +467,7 @@ Anlass: Übungen, die über den Tag verteilt mehrmals gemacht werden (z. B. Lieg
 - **Einschalten:** Ansicht „Daten“, Knopf „Mehrmals am Tag zählen: an/aus“ je Gewohnheit, oder gleich beim Anlegen. Gewohnheiten mit fester Auswahl (Ausdauer) haben keinen Zähler. Ein- und Ausschalten ändert weder Haken noch Streak; gezählte Sätze bleiben gespeichert.
 - **Zählen:** Jeder Tipp auf den Kreis ist ein Satz (höchstens 99 am Tag). Der Kreis zeigt die Anzahl, darunter steht z. B. „3 Sätze · 80 Stück“.
 - **Kein Tagesziel:** Schon der **erste Satz** macht den Tag erledigt. Streak, Joker, Kampftage und Gesamtkalender rechnen unverändert. Bei Wochenzielen zählt ein Tag mit mehreren Sätzen einmal.
-- **Stückzahl:** Feld „Stück pro Satz“ (1–999, leer = nur Sätze zählen). Eine Änderung gilt ab dem nächsten Satz, bereits gezählte Sätze behalten ihre Zahl. Am nächsten Tag wird die letzte Zahl vorgeschlagen. Ungültige Eingaben werden zurückgesetzt.
+- **Stückzahl:** Feld „Stück pro Satz“ (1–999, leer = nur Sätze zählen). Eine Änderung gilt ab dem nächsten Satz, bereits gezählte Sätze behalten ihre Zahl. *(Ergänzt in G3: Heutige Sätze ohne Zahl bekommen die eingetragene Zahl, siehe Abschnitt 16.)* Am nächsten Tag wird die letzte Zahl vorgeschlagen. Ungültige Eingaben werden zurückgesetzt.
 - **„−“** nimmt den letzten Satz zurück; ohne Satz ist der Tag wieder offen.
 - **Alte Haken** (vor dem Einschalten) haben keine Sätze und bleiben erledigt.
 - **Vergangene Tage:** im Monatskalender antippen, dann „+ Satz“ oder „−“. Eine dort geänderte Stückzahl gilt nur für diesen Tag.
@@ -574,7 +574,7 @@ Stand: 421 von 421 grün (mit den Tests zum echten Backup aus `private/`). Heute
 | G-T9 | Import ohne gültiges Exportdatum | Import klappt, bisheriges Datum bleibt | automatisch ✓ + Browser |
 | G-T10 | `agoge-ui` alt oder kaputt | keine Fehlermeldung, gültige alte Werte und Haken bleiben | automatisch ✓ |
 | G-T11 | Export 23:50 Uhr, geöffnet 00:10 Uhr | „gestern“ | automatisch ✓ |
-| G-T12 | Handygröße, hell und dunkel | lesbar, kein seitliches Scrollen | Browser (375 Punkte) ✓; **auf dem iPhone noch offen** |
+| G-T12 | Handygröße, hell und dunkel | lesbar, kein seitliches Scrollen | Browser (375 Punkte) ✓; iPhone ✓ (19.12.2026) |
 
 ### G2: Auswertung für den Zähler *(Plan freigegeben und gebaut 19.12.2026)*
 - **Ort:** Karte „Auswertung“ im Monatskalender, nur bei eingeschaltetem Zähler.
@@ -599,11 +599,32 @@ Stand: 439 von 439 grün (mit den Tests zum echten Backup aus `private/`). „Li
 | G-T18 | Am 13.12. zwei Sätze zurücknehmen | Woche 360, Dezember 480, bester Tag 07.12. mit 140 | automatisch ✓ + Browser |
 | G-T19 | Zusätzlich am 15.12. 6 × 30 | bester Tag bleibt der 13.12. | automatisch ✓ |
 | G-T20 | Nur Sätze ohne Stückzahl: 3 am Mo, 5 am Di | Woche 8 Sätze, bester Tag Di | automatisch ✓ |
-| G-T21 | Ein Satz ohne Stückzahl, einer mit 40 | 2 Sätze · 40 | automatisch ✓ |
+| G-T21 | Ein Satz ohne Stückzahl, einer mit 40 | 2 Sätze · 40 (1 ohne Zahl) *(Anzeige geändert in G3)* | automatisch ✓ |
 | G-T22 | Nur alte Haken oder noch kein Satz | „Noch keine Sätze gezählt.“ | automatisch ✓ + Browser |
 | G-T23 | Zähler aus, dann wieder an | Auswertung weg, dann gleiche Werte | automatisch ✓ + Browser (ohne Zähler keine Karte) |
 | G-T24 | Backup hin und zurück, auch mit eigener Bezeichnung | gleiche Auswertung | automatisch ✓ |
 | G-T25 | Streak, Kampftage und Einträge vorher und nachher | unverändert | automatisch ✓ |
-| G-T26 | Handygröße, hell und dunkel, auch mit 40 Zeichen langer Bezeichnung | lesbar, kein seitliches Scrollen | Browser (375 Punkte) ✓; **auf dem iPhone noch offen** |
+| G-T26 | Handygröße, hell und dunkel, auch mit 40 Zeichen langer Bezeichnung | lesbar, kein seitliches Scrollen | Browser (375 Punkte) ✓; iPhone ✓ (19.12.2026) |
 | G-T27 | Bezeichnung eintragen, leeren, 41 Zeichen | gilt sofort; wieder der Name; abgelehnt | automatisch ✓ + Browser (eintragen) |
 | G-T28 | Kaputte Bezeichnung im Backup | Fehlermeldung | automatisch ✓ |
+
+### G3: Korrektur „Stückzahl übernehmen“ *(Plan freigegeben und gebaut 19.12.2026)*
+Anlass: Auf dem iPhone stand „5 Sätze · 30 Liegestütz“ bei 10 pro Satz. Sätze ohne Zahl zählen nicht in die Summe, und die App zeigte das nicht an. Außerdem wurde eine Zahl erst beim Verlassen des Feldes übernommen; ein Tipp auf den Kreis davor zählte einen Satz ohne Zahl und verwarf die Eingabe.
+
+- **Übernehmen:** Jeder Tipp in der Heute-Liste und beim Nachtragen im Monatskalender liest das Feld zuerst selbst aus.
+- **Nachtragen** *(Annahme)*: Wird in der Heute-Liste eine Zahl eingetragen, bekommen heutige Sätze ohne Zahl diesen Wert. Sätze mit Zahl und frühere Tage bleiben unverändert. Im Monatskalender gilt die Zahl weiterhin nur für neue Sätze.
+- **Anzeige:** Haben nur einige Sätze keine Zahl, steht z. B. „5 Sätze · 30 Liegestütz (2 ohne Zahl)“, auch in der Auswertung.
+- **Code:** `fillOpenSets`, `setsText` (counter.js), `applyReps` (app.js), `applyCalReps` (calendar.js). Kein neues Speicherformat. Service Worker `agoge-v20`.
+- **Bewusst geänderte ältere Tests:** ein E3a-Test und G-T21 erwarten jetzt den Zusatz „(1 ohne Zahl)“.
+
+### Testfälle Etappe G3
+Stand: 444 von 444 grün (mit den Tests zum echten Backup aus `private/`).
+
+| # | Situation | Erwartet | Prüfung |
+|---|---|---|---|
+| G-T29 | 10 eintippen, ohne das Feld zu verlassen auf den Kreis | 1 Satz · 10; ebenso „+ Satz“ im Kalender | Browser ✓; **auf dem iPhone noch offen** |
+| G-T30 | 2 Sätze ohne Zahl, 10 eintragen, 3 weitere Sätze | 5 Sätze · 50 | automatisch ✓ + Browser |
+| G-T31 | 1 Satz mit 40, dann 20 | Satz mit 40 bleibt, 2 Sätze · 60 | automatisch ✓ + Browser |
+| G-T32 | Feld leer; Tag ohne Sätze; alter Haken | nichts ändert sich | automatisch ✓ |
+| G-T33 | Früherer Tag mit Satz ohne Zahl | bleibt; Streak und Joker gleich | automatisch ✓ |
+| G-T34 | Gemischte Sätze | „(2 ohne Zahl)“ | automatisch ✓ |

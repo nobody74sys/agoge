@@ -362,6 +362,12 @@ function buildPicker(habit) {
 // Antippen: Ein einziger "Zuhörer" auf der ganzen Liste schaut nach,
 // welcher Knopf angetippt wurde.
 listElement.addEventListener('click', (event) => {
+  // Das iPhone meldet eine eingetippte Stückzahl nicht sicher, bevor der Tipp auf den
+  // Kreis ankommt. Deshalb die Felder hier selbst auslesen (nicht beim Tippen ins Feld).
+  if (!event.target.closest('.counter-bar label')) {
+    listElement.querySelectorAll('.reps-input').forEach(applyReps);
+  }
+
   const optionButton = event.target.closest('button.option');
   const cancelButton = event.target.closest('button.cancel');
   const habitButton = event.target.closest('button.check-button');
@@ -449,17 +455,28 @@ function habitIdOfRow(element) {
   return element.closest('.habit-row').querySelector('.check-button').dataset.habitId;
 }
 
-// Stückzahl geändert: gilt ab dem nächsten Satz. Hier absichtlich kein render():
-// Tippt man direkt vom Feld auf den Kreis, würde der Kreis sonst unter dem Finger ersetzt.
-listElement.addEventListener('change', (event) => {
-  if (!event.target.classList.contains('reps-input')) return;
-  const { counter } = findHabit(data, habitIdOfRow(event.target));
-  const checked = checkReps(event.target.value);
-  if (checked.ok) {
+// Stückzahl aus dem Feld übernehmen: gilt für die nächsten Sätze und für heutige Sätze,
+// die noch keine Zahl haben. Hier absichtlich kein render(): Tippt man direkt vom Feld auf
+// den Kreis, würde der Kreis sonst unter dem Finger ersetzt. Nur der Hinweistext ändert sich.
+function applyReps(input) {
+  const habit = findHabit(data, habitIdOfRow(input));
+  const { counter } = habit;
+  const checked = checkReps(input.value);
+  if (checked.ok && checked.reps !== counter.reps) {
+    const oldText = setsText(setsOn(data, shownDay, habit.id), unitOf(habit));
     counter.reps = checked.reps;
+    fillOpenSets(data, shownDay, habit.id, checked.reps);
     saveData(data);
+    const hint = input.closest('.habit-row').querySelector('.hint');
+    if (hint && oldText) {
+      hint.textContent = hint.textContent.replace(oldText, () => setsText(setsOn(data, shownDay, habit.id), unitOf(habit)));
+    }
   }
-  event.target.value = counter.reps === null ? '' : counter.reps; // Ungültiges zurücksetzen
+  input.value = counter.reps === null ? '' : counter.reps; // Ungültiges zurücksetzen
+}
+
+listElement.addEventListener('change', (event) => {
+  if (event.target.classList.contains('reps-input')) applyReps(event.target);
 });
 
 // Enter/„Fertig“ im Stückzahl-Feld schließt die Tastatur

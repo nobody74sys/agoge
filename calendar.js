@@ -452,6 +452,8 @@ calGrid.addEventListener('click', (event) => {
 calPicker.addEventListener('click', (event) => {
   const optionButton = event.target.closest('button.option');
   const cancelButton = event.target.closest('button.cancel');
+  const repsInput = calPicker.querySelector('.reps-input');
+  if (repsInput && !event.target.closest('.counter-bar label')) applyCalReps(repsInput); // wie in app.js
   if (event.target.closest('button.set-add')) {
     addSet(data, calPickerDay, calHabit.id, calReps);
     saveData(data);
@@ -471,11 +473,14 @@ calPicker.addEventListener('click', (event) => {
 });
 
 // Stückzahl nur für diesen Tag; der Vorschlag in der Heute-Liste bleibt, wie er ist
-calPicker.addEventListener('change', (event) => {
-  if (!event.target.classList.contains('reps-input')) return;
-  const checked = checkReps(event.target.value);
+function applyCalReps(input) {
+  const checked = checkReps(input.value);
   if (checked.ok) calReps = checked.reps;
-  event.target.value = calReps === null ? '' : calReps;
+  input.value = calReps === null ? '' : calReps;
+}
+
+calPicker.addEventListener('change', (event) => {
+  if (event.target.classList.contains('reps-input')) applyCalReps(event.target);
 });
 
 calNote.addEventListener('click', (event) => {

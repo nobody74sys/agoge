@@ -1795,6 +1795,30 @@ const counterCases = [
     (() => { const d = dataOf([PUSH], { '2026-12-07': { push: { done: true, sets: [40, 20] } } });
       removeSet(d, '2026-12-07', 'push'); removeSet(d, '2026-12-08', 'push');
       return d.entries; })(), { '2026-12-07': { push: { done: true, sets: [40] } } }],
+  ['G-T30: 2 Sätze ohne Zahl, dann 10 eintragen, 3 weitere → 5 Sätze · 50',
+    (() => { const d = dataOf([PUSH], { '2026-12-07': { push: { done: true, sets: [null, null] } } });
+      fillOpenSets(d, '2026-12-07', 'push', 10);
+      for (let i = 0; i < 3; i += 1) addSet(d, '2026-12-07', 'push', 10);
+      return setsText(setsOn(d, '2026-12-07', 'push')); })(), '5 Sätze · 50 Stück'],
+  ['G-T31: Nachtragen ändert Sätze mit Zahl nicht',
+    (() => { const d = dataOf([PUSH], { '2026-12-07': { push: { done: true, sets: [40, null] } } });
+      fillOpenSets(d, '2026-12-07', 'push', 20);
+      return setsOn(d, '2026-12-07', 'push'); })(), [40, 20]],
+  ['G-T32: Feld geleert, Tag ohne Sätze, alter Haken → nichts ändert sich',
+    (() => { const d = dataOf([PUSH], { '2026-12-07': { push: { done: true, sets: [null] } }, '2026-12-08': { push: { done: true } } });
+      const before = JSON.stringify(d.entries);
+      fillOpenSets(d, '2026-12-07', 'push', null);
+      fillOpenSets(d, '2026-12-08', 'push', 10);
+      fillOpenSets(d, '2026-12-09', 'push', 10);
+      return JSON.stringify(d.entries) === before; })(), true],
+  ['G-T33: Nachtragen gilt nur für diesen Tag; Streak und Joker gleich',
+    (() => { const d = dataOf([PUSH], { '2026-12-07': { push: { done: true, sets: [null] } }, '2026-12-08': { push: { done: true, sets: [null] } } });
+      const before = JSON.stringify(pushResult(d, '2026-12-08'));
+      fillOpenSets(d, '2026-12-08', 'push', 10);
+      return [setsOn(d, '2026-12-07', 'push'), setsOn(d, '2026-12-08', 'push'),
+        JSON.stringify(pushResult(d, '2026-12-08')) === before]; })(), [[null], [10], true]],
+  ['G-T34: gemischte Sätze nennen, wie viele ohne Zahl sind', setsText([null, null, 10, 10, 10], 'Liegestütz'),
+    '5 Sätze · 30 Liegestütz (2 ohne Zahl)'],
   ['E-T20: Zähler bei alter Gewohnheit ein- und ausschalten → Haken, Streak und Kalender gleich',
     (() => { const d = dataOf([DUO], done(T3_DAYS));
       const before = JSON.stringify(fingerprint(d));
@@ -1809,7 +1833,7 @@ const counterCases = [
       return [text, d.entries]; })(), ['', {}]],
   ['E3a: ohne Stückzahl nur Sätze; Einzahl „1 Satz“; gemischt zählt nur Bekanntes',
     [setsText([null, null]), setsText([null]), setsText([20]), setsText([null, 40])],
-    ['2 Sätze', '1 Satz', '1 Satz · 20 Stück', '2 Sätze · 40 Stück']],
+    ['2 Sätze', '1 Satz', '1 Satz · 20 Stück', '2 Sätze · 40 Stück (1 ohne Zahl)']],
   ['E3a: Stückzahl prüfen: leer, 1, 999 erlaubt; 0, 1000, 2,5, −5, Text abgelehnt',
     ['', ' 20 ', '1', '999', '0', '1000', '2.5', '-5', 'viel'].map((raw) => { const c = checkReps(raw); return c.ok ? c.reps : 'Fehler'; }),
     [null, 20, 1, 999, 'Fehler', 'Fehler', 'Fehler', 'Fehler', 'Fehler']],
@@ -1899,8 +1923,8 @@ const statsCases = [
   ['G-T20: ein Tag mit Stückzahl schlägt Tage ohne, egal in welcher Reihenfolge',
     [{ '2026-12-07': [10], '2026-12-08': [null, null] }, { '2026-12-07': [null, null], '2026-12-08': [10] }]
       .map((sets) => g2Stats(g2Data(sets)).best[0]), ['2026-12-07', '2026-12-08']],
-  ['G-T21: ein Satz ohne Stückzahl, einer mit 40 → 2 Sätze · 40',
-    g2Stats(g2Data({ '2026-12-07': [null, 40] })).month, '2 Sätze · 40 Liegestütze'],
+  ['G-T21: ein Satz ohne Stückzahl, einer mit 40 → 2 Sätze · 40 (1 ohne Zahl)',
+    g2Stats(g2Data({ '2026-12-07': [null, 40] })).month, '2 Sätze · 40 Liegestütze (1 ohne Zahl)'],
   ['G-T22: nur alte Haken oder noch kein Satz → leer',
     [dataOf([PUSHUPS], done(MO_FR, 'push')), dataOf([PUSHUPS], {})].map((d) => g2Stats(d)),
     [{ month: '', weeks: {}, best: null }, { month: '', weeks: {}, best: null }]],

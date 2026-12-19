@@ -83,18 +83,31 @@ function removeSet(data, day, habitId) {
   return data;
 }
 
+// Stückzahl nachgetragen: Sätze dieses Tages, die noch keine Zahl haben, bekommen sie.
+// Sätze mit Zahl bleiben, wie sie sind. reps = null (Feld geleert) ändert nichts.
+function fillOpenSets(data, day, habitId, reps) {
+  const sets = setsOn(data, day, habitId);
+  if (reps !== null && sets.includes(null)) {
+    data.entries[day][habitId].sets = sets.map((old) => (old === null ? reps : old));
+  }
+  return data;
+}
+
 // Summe der Stückzahlen; Sätze ohne Stückzahl zählen dabei nicht mit
 function repsTotal(sets) {
   return sets.reduce((sum, reps) => sum + (reps || 0), 0);
 }
 
-// "3 Sätze · 60 Liegestütze", ohne Stückzahlen nur "3 Sätze", ohne Sätze ""
+// "3 Sätze · 60 Liegestütze", ohne Stückzahlen nur "3 Sätze", ohne Sätze "".
+// Haben nur einige Sätze keine Zahl: "5 Sätze · 30 Liegestütze (2 ohne Zahl)"
 // unit: was gezählt wird (siehe unitOf)
 function setsText(sets, unit = 'Stück') {
   if (sets.length === 0) return '';
   const total = repsTotal(sets);
   const count = `${sets.length.toLocaleString('de-DE')} ${sets.length === 1 ? 'Satz' : 'Sätze'}`;
-  return total > 0 ? `${count} · ${total.toLocaleString('de-DE')} ${unit}` : count;
+  if (total === 0) return count;
+  const open = sets.filter((reps) => reps === null).length;
+  return `${count} · ${total.toLocaleString('de-DE')} ${unit}${open > 0 ? ` (${open} ohne Zahl)` : ''}`;
 }
 
 // Auswertung (Etappe G2) für einen Monat "JJJJ-MM", gerechnet aus allen Sätzen bis heute.
