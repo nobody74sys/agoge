@@ -1,6 +1,6 @@
 # Spec: Eigener Gewohnheiten-Tracker (Ersatz für Habitify)
 
-Stand: 06.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10) · Etappe B gebaut (Notizen, 12-Monats-Übersicht, siehe Abschnitt 11) · Etappe C gebaut (Avatar, Ränge und Abzeichen, siehe Abschnitt 12) · Etappe D1 gebaut (Neuinstallation startet leer, siehe Abschnitt 13)
+Stand: 19.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10) · Etappe B gebaut (Notizen, 12-Monats-Übersicht, siehe Abschnitt 11) · Etappe C gebaut (Avatar, Ränge und Abzeichen, siehe Abschnitt 12) · Etappe D1 gebaut (Neuinstallation startet leer, siehe Abschnitt 13) · Etappe E1 gebaut (Gesamtkalender, siehe Abschnitt 14)
 Name: *Agoge* (entschieden 06.12.2026, siehe Abschnitt 9)
 
 ---
@@ -40,7 +40,7 @@ Eine eigene Web-App (PWA) ersetzt Habitify. Sie liegt mit eigenem Icon auf dem i
 **Nicht-Ziele (Version 1)**
 - Keine Push-Erinnerungen (würden auf dem iPhone einen Server brauchen)
 - Keine Mengen- oder Dauerangaben (Minuten, Liter)
-- Kein Gesamtkalender in Prozent, keine Statistiken über den Kalender hinaus *(seit Etappe B gibt es die 12-Monats-Übersicht je Gewohnheit, Abschnitt 11)*
+- Kein Gesamtkalender in Prozent, keine Statistiken über den Kalender hinaus *(seit Etappe B gibt es die 12-Monats-Übersicht je Gewohnheit, Abschnitt 11; seit Etappe E1 den Gesamtkalender, Abschnitt 14)*
 - Kein Import aus Habitify, Neustart ohne Altdaten
 - Kein Sync. *(Geändert 06.12.2026: Backup per Export/Import gibt es seit Etappe A1, siehe Abschnitt 10. Ohne regelmäßiges Backup gilt weiter: Wird die App gelöscht, sind die Daten weg.)*
 
@@ -49,11 +49,11 @@ Eine eigene Web-App (PWA) ersetzt Habitify. Sie liegt mit eigenem Icon auf dem i
 2. Familie: mehrere Nutzer, gegenseitig sehen (Server, Login, z. B. Online-Datenbank)
 3. Backup: Export und Import als Datei (**erledigt in Etappe A1**), später automatischer Sync
 4. Mengen und Dauer (z. B. 20 Minuten)
-5. Gesamtkalender mit Erfüllungsgrad in %
+5. Gesamtkalender mit Erfüllungsgrad in % → **erledigt in Etappe E1** (Abschnitt 14)
 6. Erinnerungen
 7. Joker und Streak-Rettung auch für Wochenziele (siehe offene Frage 4)
 8. Notizen: je Gewohnheit und Tag eine kurze Notiz (z. B. „nur 10 Minuten, Knie zwickt“) → **erledigt in Etappe B**
-9. Jahres- und Monatsübersicht: Raster der letzten 12 Monate je Gewohnheit (ein Kästchen pro Tag, erledigt/Joker/verpasst) → **je Gewohnheit erledigt in Etappe B**; offen: zusammengefasst über alle Gewohnheiten. Hängt mit Punkt 5 (Gesamtkalender in %) zusammen.
+9. Jahres- und Monatsübersicht: Raster der letzten 12 Monate je Gewohnheit (ein Kästchen pro Tag, erledigt/Joker/verpasst) → **je Gewohnheit erledigt in Etappe B**; zusammengefasst über alle Gewohnheiten **erledigt in Etappe E1**
 10. Übungs-Checkliste beim Morgensport (Übungen optional, beeinflussen den Erledigt-Status nicht; Übungen noch festzulegen)
 11. Auswahl beim Krafttraining (Vorschlag: Ganzkörper · Oberkörper · Beine · Kettlebell)
 12. Avatar mit Skins, die durch Streaks freigeschaltet werden (z. B. bei 7, 30, 100 Tagen), ohne Kauf. Geht auch ohne Server. → **erledigt in Etappe C** (Abschnitt 12)
@@ -401,3 +401,29 @@ Stand: 307 von 307 grün (mit A-T24/B-T17/C-T23 aus `private/`).
 | D-T7 | Gewohnheiten vorhanden, heute nichts fällig / etwas fällig | „Heute ist nichts fällig.“ / normale Liste | automatisch ✓ |
 | D-T8 | Erste Gewohnheit nach leerem Start anlegen | Start heute, Streak 0, 1 Joker, keine roten Tage | automatisch ✓ + Browser |
 | D-T9 | Handygröße hell und dunkel | lesbar, kein seitliches Scrollen | Browser (375 Punkte) ✓ |
+
+## 14. Etappe E: Gesamtkalender, Wochenziel-Joker, Unterpunkte
+**Bauschritte:** E1 Gesamtkalender *(gebaut 19.12.2026)* · E2 Joker und Rettung für Wochenziele *(geplant, noch nicht freigegeben)* · E3 eigene Unterpunkte je Gewohnheit *(geplant, noch nicht freigegeben)*. Mengen und Dauer (Backlog Punkt 4) sind bewusst nicht dabei.
+
+### E1: Gesamtkalender *(Plan freigegeben und gebaut 19.12.2026)*
+- **Zugang:** Knopf „Gesamtkalender“ unter der Heute-Liste. Umschalter „Monat | 12 Monate“. Nur zum Ansehen, gespeichert wird nichts; Speicher- und Backup-Format bleiben unverändert.
+- **Prozent pro Tag** = erledigte / fällige Gewohnheiten (täglich und feste Wochentage). Ruhetage, archivierte Tage und Tage vor dem Start sind nicht fällig. Ist nichts fällig, gibt es keine Prozentzahl.
+- **Joker-Tage und gerettete Tage** zählen nicht als erledigt. Ein Kampftag hat trotzdem einen goldenen Rand; ein Tag kann also 75 % und Kampftag zugleich sein.
+- **Runden:** ganze Prozent. 0 % und 100 % stehen nur da, wenn gar nichts bzw. wirklich alles erledigt ist.
+- **Farbstufen:** 0 % (rot) · bis 49 % · 50–79 % · 80–99 % · 100 %. Heute mit 0 % ist grau umrandet statt rot, weil der Tag noch läuft.
+- **Wochenziele** zählen nicht in die Tagesprozente. Neben jeder Woche steht, wie viele Ziele erreicht sind (z. B. „1/2“). Eine Woche mit Archivtagen zählt nur mit, wenn das Ziel trotzdem erreicht wurde.
+- **Schnitt** (Monat bzw. 12 Monate) = alle erledigten / alle fälligen, ohne heute.
+- **Antippen** eines Tages zeigt darunter die fälligen Gewohnheiten mit Zustand, dazu an dem Tag abgehakte Wochenziele. Antippen in den 12 Monaten öffnet den Monat mit diesem Tag.
+- **Endgültig gelöschte** Gewohnheiten fehlen auch in den vergangenen Prozenten, weil ihre Einträge gelöscht sind.
+- **Code:** `overall.js` (reine Funktionen auf Basis von `calculateDayStatus` und `calculateBattleDays`), `overall-view.js` (Ansicht). Service Worker `agoge-v13`.
+
+### Testfälle Etappe E1
+Stand: 324 von 324 grün (mit A-T24/B-T17/C-T23 aus `private/`).
+
+| # | Situation | Erwartet | Prüfung |
+|---|---|---|---|
+| E-T1 | 4 fällig, 3 erledigt, 1 verpasst | 75 %, kein Kampftag | automatisch ✓ |
+| E-T2 | 4 fällig, 3 erledigt, 1 Joker-Tag | 75 % mit goldenem Rand | automatisch ✓ + Browser |
+| E-T3 | Nichts fällig | keine Prozentzahl, zählt nicht im Schnitt | automatisch ✓ |
+| E-T4 | Tag 1: 4 von 4, Tag 2: 1 von 2 | Monatsschnitt 83 % (5 von 6) | automatisch ✓ |
+| E1 | Blättern, Umschalten, Antippen, leere App, Handygröße hell und dunkel | kein seitliches Scrollen, Speicher unverändert | Browser (375 Punkte) ✓; **auf dem iPhone noch offen** |

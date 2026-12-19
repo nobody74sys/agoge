@@ -50,6 +50,7 @@
 
     <!-- Unauffälliger Zugang zur Daten-Ansicht (Backup) -->
     <p class="data-link-row">
+      <button type="button" id="open-overall" class="data-link">Gesamtkalender</button>
       <button type="button" id="open-data" class="data-link">Daten</button>
     </p>
   </main>
@@ -195,6 +196,45 @@
     <ul id="year-legend" class="cal-legend year-legend" aria-label="Legende"></ul>
   </main>
 
+  <!-- Ansicht: Gesamtkalender über alle Gewohnheiten (overall-view.js, Etappe E1) -->
+  <main id="overall-view" hidden>
+    <header class="cal-header">
+      <div>
+        <p class="label">Alle Gewohnheiten</p>
+        <h1>Gesamtkalender</h1>
+      </div>
+      <button type="button" id="overall-close" class="cal-close">Fertig</button>
+    </header>
+
+    <div class="cal-card">
+      <div class="cal-mode overall-mode" role="group" aria-label="Zeitraum">
+        <button type="button" class="overall-mode-button" data-mode="month" aria-pressed="true">Monat</button>
+        <button type="button" class="overall-mode-button" data-mode="year" aria-pressed="false">12 Monate</button>
+      </div>
+      <div id="overall-nav" class="cal-nav">
+        <button type="button" id="overall-prev" class="cal-arrow" aria-label="Vorheriger Monat">‹</button>
+        <span id="overall-month" class="cal-month"></span>
+        <button type="button" id="overall-next" class="cal-arrow" aria-label="Nächster Monat">›</button>
+      </div>
+      <div id="overall-grid" class="overall-grid"></div>
+      <div id="overall-year" class="year-grid overall-year" hidden></div>
+      <div id="overall-detail" class="overall-detail" aria-live="polite"></div>
+    </div>
+
+    <p id="overall-summary" class="cal-summary"></p>
+    <p class="cal-help">Tippe einen Tag an, um zu sehen, was erledigt war. Joker-Tage zählen hier nicht
+      als erledigt. Wochenziele stehen rechts neben der Woche. Im Schnitt fehlt der heutige Tag.</p>
+    <ul class="cal-legend year-legend" aria-label="Legende">
+      <li><span class="year-day level-0"></span>0 %</li>
+      <li><span class="year-day level-1"></span>bis 49 %</li>
+      <li><span class="year-day level-2"></span>50–79 %</li>
+      <li><span class="year-day level-3"></span>80–99 %</li>
+      <li><span class="year-day level-4"></span>100 %</li>
+      <li><span class="year-day battle"></span>Kampftag</li>
+      <li><span class="year-day neutral"></span>nichts fällig</li>
+    </ul>
+  </main>
+
   <!-- Reihenfolge wichtig: erst die Daten, dann Speicher und Berechnung, zuletzt die Steuerung -->
   <!-- Ansicht: Profil mit Rang, Kampfserie und Skin-Auswahl (profile.js, Etappe C5) -->
   <main id="profile-view" hidden>
@@ -284,6 +324,7 @@
   <script src="storage.js"></script>
   <script src="streak.js"></script>
   <script src="rank.js"></script>
+  <script src="overall.js"></script>
   <script src="avatar.js"></script>
   <script src="quotes.js"></script>
   <script src="rank-texts.js"></script>
@@ -291,6 +332,7 @@
   <script src="backup.js"></script>
   <script src="calendar.js"></script>
   <script src="year.js"></script>
+  <script src="overall-view.js"></script>
   <script src="data-view.js"></script>
   <script src="profile.js"></script>
   <script src="app.js"></script>

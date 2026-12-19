@@ -329,6 +329,7 @@ function refreshIfNewDay() {
     openPicker = null;
     render();
     if (calHabit) renderCalendar(); // offener Kalender kennt dann den neuen Tag
+    if (!overallView.hidden) renderOverall(); // ebenso der Gesamtkalender
   }
 }
 document.addEventListener('visibilitychange', () => {

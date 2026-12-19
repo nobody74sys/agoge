@@ -1479,6 +1479,81 @@ const freshCases = [
 
 for (const [name, actual, expected] of freshCases) showCase(name, actual, expected);
 
+// ---------- Etappe E1: Gesamtkalender ----------
+const OA = { id: 'oa', name: 'A', rhythm: 'daily', startDate: '2026-12-07' };
+const OB = { ...OA, id: 'ob', name: 'B' };
+const OC = { ...OA, id: 'oc', name: 'C' };
+const OD = { ...OA, id: 'od', name: 'D' };
+const FOUR = [OA, OB, OC, OD];
+const MO7 = '2026-12-07';
+const DI8 = '2026-12-08';
+const MI9 = '2026-12-09';
+const threeDone = mergeEntries(done([MO7], 'oa'), done([MO7], 'ob'), done([MO7], 'oc'));
+// Mo alle vier erledigt, Di nur A, B, C: D hat Streak 1 und 1 Joker → Joker-Tag
+const jokerDay = mergeEntries(...FOUR.map((h) => done([MO7], h.id)), ...[OA, OB, OC].map((h) => done([DI8], h.id)));
+// C und D nur montags: Mo 4 fällig, Di 2 fällig
+const MIXED = [OA, OB, { ...OC, rhythm: 'weekdays', days: [1] }, { ...OD, rhythm: 'weekdays', days: [1] }];
+const mixedEntries = mergeEntries(...MIXED.map((h) => done([MO7], h.id)), done([DI8], 'oa'));
+
+const overallCases = [
+  ['E-T1: 4 fällig, 3 erledigt, 1 verpasst → 75 %, kein Kampftag',
+    calculateOverall(FOUR, threeDone, DI8).days[MO7], { done: 3, due: 4, percent: 75, battle: false }],
+  ['E-T2: 4 fällig, 3 erledigt, 1 Joker-Tag → 75 %, trotzdem Kampftag (goldener Rand)',
+    calculateOverall(FOUR, jokerDay, MI9).days[DI8], { done: 3, due: 4, percent: 75, battle: true }],
+  ['E-T3: nichts fällig (Ruhetag) → keine Prozentzahl, kein Kampftag',
+    calculateOverall([MIXED[2]], done([MO7], 'oc'), MI9).days[DI8], { done: 0, due: 0, percent: null, battle: false }],
+  ['E-T3: Ruhetage zählen nicht im Schnitt (1 von 1 = 100 %)',
+    overallAverage(calculateOverall([MIXED[2]], done([MO7], 'oc'), MI9).days, '2026-12-01', '2026-12-31', MI9),
+    { done: 1, due: 1, percent: 100 }],
+  ['E-T4: Mo 4 von 4, Di 1 von 2 → Monatsschnitt 83 % (5 von 6), heute zählt nicht',
+    overallAverage(calculateOverall(MIXED, mixedEntries, MI9).days, '2026-12-01', '2026-12-31', MI9),
+    { done: 5, due: 6, percent: 83 }],
+  ['E1: Schnitt nur über den gewählten Zeitraum; ohne abgeschlossenen Tag → null',
+    overallAverage(calculateOverall(MIXED, mixedEntries, MI9).days, '2027-01-01', '2027-01-31', MI9),
+    { done: 0, due: 0, percent: null }],
+  ['E1: heute noch offen → Zwischenstand, kein Kampftag; alles erledigt → Kampftag',
+    [calculateOverall(FOUR, threeDone, MO7).days[MO7], calculateOverall(FOUR, jokerDay, MO7).days[MO7]],
+    [{ done: 3, due: 4, percent: 75, battle: false }, { done: 4, due: 4, percent: 100, battle: true }]],
+  ['E1: geretteter Tag zählt nicht als erledigt, ist aber Kampftag (T4a, Fr 11.12.)',
+    calculateOverall([DUO], done([...T3_DAYS, ...range('2026-12-14', '2026-12-20')]), '2026-12-20').days['2026-12-11'],
+    { done: 0, due: 1, percent: 0, battle: true }],
+  ['E1: archivierte Gewohnheit ist nicht fällig, ihre Tage vorher zählen weiter',
+    (() => { const { days } = calculateOverall([OA, withArchive(OB, [{ from: DI8, to: null }])],
+      mergeEntries(done([MO7, DI8], 'oa')), MI9); return [days[MO7].due, days[DI8].due, days[DI8].percent]; })(),
+    [2, 1, 100]],
+  ['E1: später gestartete Gewohnheit ist vorher nicht fällig',
+    (() => { const { days } = calculateOverall([OA, { ...OB, startDate: MI9 }], {}, MI9);
+      return [days[MO7].due, days[MI9].due]; })(), [1, 2]],
+  ['E1: Wochenziele zählen nicht in die Tagesprozente, stehen je Woche (T6: Kraft 3/3, Ausdauer 1/2 → 1 von 2)',
+    (() => { const o = calculateOverall(BACKUP_HABITS, BACKUP_DATA.entries, BACKUP_TODAY);
+      return [o.days[MI9].due, o.weeks[MO7]]; })(), [1, { reached: 1, total: 2 }]],
+  ['E1: Wochenziel mit Archivtagen: verfehlt zählt nicht mit, erreicht schon',
+    (() => { const paused = withArchive(KRAFT, [{ from: '2026-12-13', to: '2026-12-13' }]);
+      return [calculateOverall([paused], done([MO7], 'kraft'), '2026-12-14').weeks[MO7] || null,
+        calculateOverall([paused], done(T6_KRAFT, 'kraft'), '2026-12-14').weeks[MO7]]; })(),
+    [null, { reached: 1, total: 1 }]],
+  ['E1: 0 % und 100 % nur bei gar nichts bzw. wirklich allem',
+    [percentOf(299, 300), percentOf(1, 300), percentOf(0, 5), percentOf(5, 5), percentOf(0, 0)], [99, 1, 0, 100, null]],
+  ['E1: Farbstufen an den Grenzen (0, 1, 49, 50, 79, 80, 99, 100 %)',
+    [0, 1, 49, 50, 79, 80, 99, 100].map(percentLevel), [0, 1, 1, 2, 2, 3, 3, 4]],
+  ['E1: leere Liste bzw. Start in der Zukunft → kein Fehler, keine Tage',
+    [calculateOverall([], {}, MI9), calculateOverall([{ ...OA, startDate: '2026-12-20' }], {}, MI9)],
+    [{ first: null, days: {}, weeks: {} }, { first: null, days: {}, weeks: {} }]],
+  ['E1: Tagesliste: fällige mit Zustand, Wochenziel nur wenn abgehakt, Ruhetag fehlt',
+    [overallDayDetails([...MIXED, KRAFT], mergeEntries(mixedEntries, done([DI8], 'kraft')), DI8, MI9),
+      overallDayDetails([OA, KRAFT], done([MO7], 'oa'), MO7, MI9)],
+    [[{ name: 'A', status: 'done', weekly: false }, { name: 'B', status: 'joker', weekly: false },
+      { name: 'Krafttraining', status: 'done', weekly: true }],
+    [{ name: 'A', status: 'done', weekly: false }]]],
+  ['E1: Kampftage im Gesamtkalender = calculateBattleDays (BACKUP-Daten)',
+    Object.entries(calculateOverall(BACKUP_HABITS, BACKUP_DATA.entries, BACKUP_TODAY).days)
+      .filter(([, s]) => s.battle).map(([day]) => day),
+    Object.entries(calculateBattleDays(BACKUP_HABITS, BACKUP_DATA.entries, BACKUP_TODAY).days)
+      .filter(([, kind]) => kind === 'battle').map(([day]) => day)],
+];
+
+for (const [name, actual, expected] of overallCases) showCase(name, actual, expected);
+
 // C-T28: Die Vorschau kann keine echten Daten lesen oder speichern
 async function runPreviewSafetyTest() {
   const get = async (path) => (await fetch(path, { cache: 'no-store' })).text();

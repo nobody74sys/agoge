@@ -11,6 +11,10 @@
   --rescue: #c56a00;
   --missed: #b3261e;
   --missed-bg: #fbe3e1;
+  --gold: #b07d00;        /* Kampftag im Gesamtkalender (Etappe E1) */
+  --level-1: rgba(46, 157, 91, 0.2);
+  --level-2: rgba(46, 157, 91, 0.42);
+  --level-3: rgba(46, 157, 91, 0.65);
   --avatar-bg: #efe6d6;   /* Hintergrund des Avatars (Etappe C) */
 }
 
@@ -26,6 +30,10 @@
     --rescue: #ffa53d;
     --missed: #ff8a80;
     --missed-bg: #3a1d1b;
+    --gold: #ffd24a;
+    --level-1: rgba(52, 194, 111, 0.2);
+    --level-2: rgba(52, 194, 111, 0.38);
+    --level-3: rgba(52, 194, 111, 0.58);
     --avatar-bg: #3a3128;
   }
 }
@@ -499,7 +507,8 @@ button.cal-day {
   background: var(--bg);
 }
 
-.cal-mode-button {
+.cal-mode-button,
+.overall-mode-button {
   flex: 1;
   min-height: 36px;
   border: 0;
@@ -511,7 +520,8 @@ button.cal-day {
   cursor: pointer;
 }
 
-.cal-mode-button[aria-pressed="true"] {
+.cal-mode-button[aria-pressed="true"],
+.overall-mode-button[aria-pressed="true"] {
   background: var(--card);
   font-weight: 600;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
@@ -1377,3 +1387,111 @@ a.cal-close {
   font-size: 14px;
   font-style: italic;
 }
+
+/* ---------- Gesamtkalender (Etappe E1) ---------- */
+.overall-mode {
+  margin-top: 6px;
+}
+
+.overall-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  align-items: center;
+  text-align: center;
+}
+
+.overall-grid.weekly {
+  grid-template-columns: repeat(7, minmax(0, 1fr)) 36px;
+}
+
+/* Tag: Zahl, darunter die Prozent */
+.overall-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 44px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button.overall-day {
+  cursor: pointer;
+}
+
+.overall-day small {
+  font-size: 10px;
+}
+
+/* Farbstufen, gleich für Monat (.overall-day) und 12 Monate (.year-day) */
+.year-day.level-0 { background: var(--missed-bg); border-color: var(--missed); }
+.overall-day.level-1, .year-day.level-1 { background: var(--level-1); }
+.overall-day.level-2, .year-day.level-2 { background: var(--level-2); }
+.overall-day.level-3, .year-day.level-3 { background: var(--level-3); }
+.overall-day.level-4, .year-day.level-4 { background: var(--accent); }
+.overall-day.level-4 { color: #ffffff; font-weight: 600; }
+.overall-day.level-0 { background: var(--missed-bg); color: var(--missed); }
+.overall-day.open { border-color: var(--muted); }
+.overall-day.neutral { background: var(--bg); color: var(--muted); }
+.year-day.neutral { background: var(--border); }
+.overall-day.before, .overall-day.future { color: var(--muted); opacity: 0.45; }
+
+/* Kampftag: goldener Rand */
+.overall-day.battle, .year-day.battle { border-color: var(--gold); }
+
+.overall-day.today {
+  box-shadow: 0 0 0 2px var(--text);
+}
+
+.overall-day.selected {
+  outline: 2px dashed var(--accent);
+  outline-offset: 2px;
+}
+
+.overall-year {
+  padding: 4px 0 0;
+}
+
+.overall-detail-title {
+  margin: 16px 4px 4px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.overall-detail-list {
+  margin: 0 4px;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+}
+
+.overall-detail-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  overflow-wrap: anywhere;
+}
+
+.overall-detail-list li + li {
+  border-top: 1px solid var(--border);
+}
+
+.overall-status {
+  flex: none;
+  color: var(--muted);
+}
+
+.overall-status.done, .overall-status.joker { color: var(--accent); }
+.overall-status.rescued { color: var(--rescue); }
+.overall-status.missed { color: var(--missed); }
