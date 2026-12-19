@@ -291,6 +291,13 @@ function activeRow(habit, index, count) {
     actionButton('rename', habit.id, 'Umbenennen'),
     actionButton('archive', habit.id, 'Archivieren'),
   );
+  // Gewohnheiten mit fester Auswahl (Ausdauer) haben keinen Zähler
+  if (!(habit.options && habit.options.length)) {
+    const counter = actionButton('counter', habit.id, `Mehrmals am Tag zählen: ${isCounter(habit) ? 'an' : 'aus'}`,
+      null, isCounter(habit) ? 'primary' : '');
+    counter.setAttribute('aria-pressed', String(isCounter(habit)));
+    actions.appendChild(counter);
+  }
   item.append(nameBlock(habit, `${rhythmText(habit)} · seit ${germanDate(habit.startDate)}`), actions);
   return item;
 }
@@ -400,6 +407,12 @@ function handleManageClick(event) {
       afterChange(`Umbenannt in „${result.habit.name}“. Historie und Streak bleiben.`);
       return;
     }
+    case 'counter':
+      setCounter(habit, !isCounter(habit));
+      afterChange(isCounter(habit)
+        ? `„${habit.name}“: Jeder Tipp auf den Kreis zählt jetzt einen Satz. Historie und Streak bleiben.`
+        : `„${habit.name}“: wieder einfach abhaken. Gezählte Sätze bleiben gespeichert.`);
+      return;
     case 'archive':
       archiveHabit(data, habitId, today);
       renamingId = null;
@@ -488,6 +501,7 @@ addForm.addEventListener('submit', (event) => {
     rhythm: chosenRhythm(),
     days,
     target: Number(newTarget.value),
+    counter: document.getElementById('new-counter').checked,
   }, todayKey(), new Date());
   if (!result.ok) {
     addError.textContent = result.error;

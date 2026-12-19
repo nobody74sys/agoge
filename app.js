@@ -14,13 +14,14 @@ function getToday() {
 }
 
 // Text der grauen Hinweiszeile. Eine laufende Rettung hat Vorrang vor den Jokern.
+// detail = gewählte Option (z. B. "Laufen") oder Zählerstand (z. B. "3 Sätze · 60 Stück"), sonst leer.
 // Tägliche Gewohnheit / Wochentage: "Rettung läuft bis Fr 18.12." · "1 Joker"
-// Wochenziel: gewählte Option (falls heute erledigt), Wochenstand, dann Rettung oder Joker.
+// Wochenziel: zusätzlich der Wochenstand.
 //   Beispiele: "1/3 diese Woche · 2 Joker" · "Laufen · 1/2 diese Woche · 1 Joker"
-function hintText(habit, result, option) {
+function hintText(habit, result, detail) {
   const parts = [];
+  if (detail) parts.push(detail);
   if (habit.rhythm === 'weekly') {
-    if (option) parts.push(option);
     parts.push(`${result.weekCount}/${result.weekTarget} diese Woche`);
   }
   if (result.rescueUntil) {
@@ -193,6 +194,17 @@ function render() {
 
     const check = document.createElement('span');
     check.className = 'check';
+    const sets = isCounter(habit) ? setsOn(data, day, habit.id) : [];
+    if (isCounter(habit)) {
+      // Zähler: Anzahl der Sätze im Kreis, vor dem ersten Satz ein Plus.
+      // Ein Haken aus der Zeit vor dem Zähler bleibt ein Haken.
+      checkButton.removeAttribute('aria-pressed');
+      checkButton.setAttribute('aria-label', `${habit.name}: einen Satz zählen, heute ${sets.length}`);
+      if (sets.length > 0 || !done) {
+        check.classList.add('count');
+        check.textContent = sets.length > 0 ? sets.length : '+';
+      }
+    }
     check.setAttribute('aria-hidden', 'true');
     checkButton.appendChild(check);
 
@@ -210,7 +222,7 @@ function render() {
     name.textContent = habit.name;
     text.appendChild(name);
 
-    const hint = hintText(habit, result, chosenOption(data, day, habit.id));
+    const hint = hintText(habit, result, isCounter(habit) ? setsText(sets) : chosenOption(data, day, habit.id));
     if (hint) {
       const hintElement = document.createElement('span');
       hintElement.className = 'hint' + (result.rescueUntil ? ' rescue' : '');
@@ -232,6 +244,7 @@ function render() {
     calendarButton.append(text, streakElement);
     row.append(checkButton, calendarButton);
     item.appendChild(row);
+    if (isCounter(habit)) item.appendChild(buildCounterBar(habit.counter.reps, done));
 
     // Aufgeklappte Auswahl (nur bei Gewohnheiten mit options, z. B. Ausdauer)
     if (openPicker === habit.id && !done) {
@@ -240,6 +253,31 @@ function render() {
 
     listElement.appendChild(item);
   }
+}
+
+// Zeile unter einer Gewohnheit mit Zähler: "−" nimmt den letzten Satz zurück,
+// das Feld bestimmt die Stückzahl für die nächsten Sätze (leer = nur Sätze zählen).
+// Wird auch im Monatskalender benutzt (calendar.js).
+function buildCounterBar(reps, canRemove) {
+  const bar = document.createElement('div');
+  bar.className = 'counter-bar';
+  const minus = document.createElement('button');
+  minus.type = 'button';
+  minus.className = 'set-remove';
+  minus.textContent = '−';
+  minus.disabled = !canRemove;
+  minus.setAttribute('aria-label', 'Letzten Satz zurücknehmen');
+  const label = document.createElement('label');
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.inputMode = 'numeric'; // Zifferntastatur auf dem iPhone
+  input.className = 'reps-input';
+  input.maxLength = 3;
+  input.placeholder = 'Zahl';
+  input.value = reps === null ? '' : reps;
+  label.append(input, ' Stück pro Satz');
+  bar.append(minus, label);
+  return bar;
 }
 
 // Baut die Knopfreihe "Laufen · Radfahren · Schwimmen · Abbrechen".
@@ -270,6 +308,7 @@ listElement.addEventListener('click', (event) => {
   const cancelButton = event.target.closest('button.cancel');
   const habitButton = event.target.closest('button.check-button');
   const calendarButton = event.target.closest('button.open-calendar');
+  const removeButton = event.target.closest('button.set-remove');
 
   // Leere Liste: "Gewohnheit anlegen" öffnet die Daten-Ansicht mit dem Formular (data-view.js)
   if (event.target.closest('button.start-add')) {
@@ -294,12 +333,19 @@ listElement.addEventListener('click', (event) => {
     openPicker = null;
   } else if (cancelButton) {
     openPicker = null;
+  } else if (removeButton) {
+    removeSet(data, shownDay, habitIdOfRow(removeButton));
+    saveData(data);
   } else if (habitButton) {
     const habitId = habitButton.dataset.habitId;
     const habit = findHabit(data, habitId);
     const hasOptions = Boolean(habit.options && habit.options.length);
 
-    if (hasOptions && !isDone(data, shownDay, habitId)) {
+    if (isCounter(habit)) {
+      addSet(data, shownDay, habitId, habit.counter.reps);
+      saveData(data);
+      openPicker = null;
+    } else if (hasOptions && !isDone(data, shownDay, habitId)) {
       // Noch nicht erledigt: Auswahl auf- bzw. zuklappen, noch nichts speichern
       openPicker = openPicker === habitId ? null : habitId;
     } else {
@@ -321,6 +367,29 @@ listElement.addEventListener('click', (event) => {
     showOverlay(shownDay, calculateProgress(data.habits, data.entries, shownDay));
   }
   render();
+});
+
+// Zu welcher Gewohnheit gehört dieses Element in der Liste?
+function habitIdOfRow(element) {
+  return element.closest('.habit-row').querySelector('.check-button').dataset.habitId;
+}
+
+// Stückzahl geändert: gilt ab dem nächsten Satz. Hier absichtlich kein render():
+// Tippt man direkt vom Feld auf den Kreis, würde der Kreis sonst unter dem Finger ersetzt.
+listElement.addEventListener('change', (event) => {
+  if (!event.target.classList.contains('reps-input')) return;
+  const { counter } = findHabit(data, habitIdOfRow(event.target));
+  const checked = checkReps(event.target.value);
+  if (checked.ok) {
+    counter.reps = checked.reps;
+    saveData(data);
+  }
+  event.target.value = counter.reps === null ? '' : counter.reps; // Ungültiges zurücksetzen
+});
+
+// Enter/„Fertig“ im Stückzahl-Feld schließt die Tastatur
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter' && event.target.classList.contains('reps-input')) event.target.blur();
 });
 
 // Wenn die App aus dem Hintergrund zurückkommt (z. B. am nächsten Morgen)

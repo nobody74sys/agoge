@@ -1502,3 +1502,86 @@ button.overall-day {
 .overall-status.done, .overall-status.joker { color: var(--accent); }
 .overall-status.rescued { color: var(--rescue); }
 .overall-status.missed { color: var(--missed); }
+
+/* ---------- Zähler (Etappe E3a) ---------- */
+
+/* schnelles mehrfaches Tippen soll auf dem iPhone nicht hineinzoomen */
+.check-button,
+.set-remove,
+.set-add {
+  touch-action: manipulation;
+}
+
+/* Kreis mit Anzahl der Sätze statt Häkchen */
+.check.count {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.habit-row.done .check.count {
+  color: #ffffff;
+}
+
+.habit-row.done .check.count::after {
+  content: none;
+}
+
+.counter-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px 12px 62px; /* bündig unter dem Namen */
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.counter-bar.cal-counter {
+  flex-wrap: wrap;
+  padding: 0 4px;
+}
+
+.set-remove,
+.set-add {
+  min-width: 44px;
+  min-height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.set-remove:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.set-add {
+  padding: 6px 14px;
+  border-color: var(--accent);
+  color: var(--accent);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.reps-input {
+  width: 58px;
+  min-height: 40px;
+  margin-right: 4px;
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 17px; /* ab 16px zoomt das iPhone beim Antippen nicht hinein */
+  text-align: center;
+}

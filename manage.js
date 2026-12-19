@@ -53,7 +53,8 @@ function newHabitId(data, now) {
 
 // Neue Gewohnheit anlegen. Startdatum ist heute. Rhythmus und Startdatum sind
 // danach nicht mehr änderbar.
-// input: { name, rhythm: "daily" | "weekdays" | "weekly", days: [1..7], target: 1..7 }
+// input: { name, rhythm: "daily" | "weekdays" | "weekly", days: [1..7], target: 1..7,
+//          counter: true = mehrmals am Tag zählen (counter.js) }
 // Ergebnis: { ok: true, habit } oder Fehler
 function addHabit(data, input, today, now) {
   const checked = checkName(input.name);
@@ -77,6 +78,7 @@ function addHabit(data, input, today, now) {
   }
   habit.startDate = today;
   habit.archived = [];
+  if (input.counter) setCounter(habit, true);
 
   data.habits.push(habit);
   return { ok: true, habit };

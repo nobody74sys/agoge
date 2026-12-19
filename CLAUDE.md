@@ -8,9 +8,10 @@
 
 ## Dateien
 - `streak.js` – reine Rechenfunktionen: Fälligkeit, Streak, Joker, Rettung, Tageszustände (`calculateDayStatus`). Liste und Kalender nutzen dieselbe Rechnung.
-- `storage.js` – Speichern im localStorage (`agoge-data-v4`), Migration alter Speicherformate, Notizen, Avatar-Wahl, Anzeige-Zustand (`agoge-ui`).
+- `storage.js` – Speichern im localStorage (`agoge-data-v5`), Migration alter Speicherformate, Notizen, Avatar-Wahl, Anzeige-Zustand (`agoge-ui`).
 - `backup.js` – Export/Import (reine Funktionen), `data-view.js` – Ansicht „Daten“.
 - `manage.js` – Gewohnheiten anlegen, umbenennen, archivieren, löschen.
+- `counter.js` – Zähler „mehrmals am Tag“: Sätze und Stückzahl (reine Funktionen).
 - `rank.js` – Kampftage, Rang, Abzeichen, Avatar-Wahl (reine Funktionen auf Basis von `calculateDayStatus`).
 - `rank-texts.js` – Texte zu Rängen, Abzeichen und Kampftagen (Sprüche, Erklärungen, neue Elemente).
 - `profile.js` – Profil mit Skin-Auswahl und Ansicht „Ränge“.

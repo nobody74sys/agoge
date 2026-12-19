@@ -38,7 +38,8 @@ const STATUS_LABELS = {
 
 let calHabit = null;      // Gewohnheit, deren Kalender offen ist
 let calMonth = null;      // angezeigter Monat als "JJJJ-MM"
-let calPickerDay = null;  // Tag, für den gerade die Auswahl (z. B. Laufen) offen ist
+let calPickerDay = null;  // Tag, für den gerade die Auswahl (z. B. Laufen) oder der Zähler offen ist
+let calReps = null;       // Stückzahl für den nächsten Satz an diesem Tag (Zähler)
 let calReturnView = null; // Ansicht, zu der "Fertig" zurückführt
 let calMode = 'check';    // "check" = Abhaken, "note" = Notiz
 let calNoteDay = null;    // Tag, dessen Notiz gerade offen ist
@@ -173,6 +174,9 @@ function helpText(habit) {
       ? 'Archiviert – Notizen nur zum Lesen. Tippe einen Tag mit Punkt an.'
       : 'Tippe einen Tag an, um eine Notiz zu schreiben, zu ändern oder zu löschen. Der Haken bleibt, wie er ist.';
   }
+  if (isCounter(habit) && !calendarReadOnly(habit)) {
+    return 'Tippe einen Tag an, um Sätze nachzutragen oder zurückzunehmen.';
+  }
   return calendarReadOnly(habit)
     ? 'Archiviert – nur zum Ansehen. Zum Bearbeiten erst wiederherstellen.'
     : 'Tippe einen Tag an, um ihn nachträglich abzuhaken oder den Haken zu entfernen.';
@@ -239,6 +243,21 @@ function renderCalendarPicker(habit) {
   label.className = 'cal-picker-label';
   label.textContent = `${longDate(calPickerDay)}:`;
   calPicker.appendChild(label);
+
+  if (isCounter(habit)) {
+    const sets = setsOn(data, calPickerDay, habit.id);
+    const done = isDone(data, calPickerDay, habit.id);
+    label.textContent += ` ${setsText(sets) || (done ? 'erledigt' : 'kein Satz')}`;
+    const add = document.createElement('button');
+    add.type = 'button';
+    add.className = 'set-add';
+    add.textContent = '+ Satz';
+    const bar = buildCounterBar(calReps, done); // aus app.js
+    bar.classList.add('cal-counter');
+    bar.appendChild(add);
+    calPicker.appendChild(bar);
+    return;
+  }
 
   const picker = buildPicker(habit); // aus app.js, dieselben Knöpfe wie in der Liste
   picker.classList.add('cal-options');
@@ -354,7 +373,12 @@ calGrid.addEventListener('click', (event) => {
     return;
   }
 
-  if (hasOptions && !isDone(data, day, calHabit.id)) {
+  if (isCounter(calHabit)) {
+    // Zähler: Sätze unter dem Kalender nachtragen (nochmal tippen klappt ihn wieder zu)
+    calPickerDay = calPickerDay === day ? null : day;
+    const sets = setsOn(data, day, calHabit.id);
+    calReps = sets.length > 0 ? sets[sets.length - 1] : calHabit.counter.reps;
+  } else if (hasOptions && !isDone(data, day, calHabit.id)) {
     // Ausdauer: erst die Auswahl zeigen (nochmal tippen klappt sie wieder zu)
     calPickerDay = calPickerDay === day ? null : day;
   } else {
@@ -368,7 +392,13 @@ calGrid.addEventListener('click', (event) => {
 calPicker.addEventListener('click', (event) => {
   const optionButton = event.target.closest('button.option');
   const cancelButton = event.target.closest('button.cancel');
-  if (optionButton) {
+  if (event.target.closest('button.set-add')) {
+    addSet(data, calPickerDay, calHabit.id, calReps);
+    saveData(data);
+  } else if (event.target.closest('button.set-remove')) {
+    removeSet(data, calPickerDay, calHabit.id);
+    saveData(data);
+  } else if (optionButton) {
     setDoneWithOption(data, calPickerDay, calHabit.id, optionButton.dataset.option);
     saveData(data);
     calPickerDay = null;
@@ -378,6 +408,14 @@ calPicker.addEventListener('click', (event) => {
     return;
   }
   renderCalendar();
+});
+
+// Stückzahl nur für diesen Tag; der Vorschlag in der Heute-Liste bleibt, wie er ist
+calPicker.addEventListener('change', (event) => {
+  if (!event.target.classList.contains('reps-input')) return;
+  const checked = checkReps(event.target.value);
+  if (checked.ok) calReps = checked.reps;
+  event.target.value = calReps === null ? '' : calReps;
 });
 
 calNote.addEventListener('click', (event) => {

@@ -1,6 +1,6 @@
 # Spec: Eigener Gewohnheiten-Tracker (Ersatz für Habitify)
 
-Stand: 19.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10) · Etappe B gebaut (Notizen, 12-Monats-Übersicht, siehe Abschnitt 11) · Etappe C gebaut (Avatar, Ränge und Abzeichen, siehe Abschnitt 12) · Etappe D1 gebaut (Neuinstallation startet leer, siehe Abschnitt 13) · Etappe E1 und E2 gebaut (Gesamtkalender, Joker und Rettung für Wochenziele, siehe Abschnitt 14)
+Stand: 19.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10) · Etappe B gebaut (Notizen, 12-Monats-Übersicht, siehe Abschnitt 11) · Etappe C gebaut (Avatar, Ränge und Abzeichen, siehe Abschnitt 12) · Etappe D1 gebaut (Neuinstallation startet leer, siehe Abschnitt 13) · Etappe E1, E2 und E3a gebaut (Gesamtkalender, Joker und Rettung für Wochenziele, Zähler, siehe Abschnitt 14)
 Name: *Agoge* (entschieden 06.12.2026, siehe Abschnitt 9)
 
 ---
@@ -58,7 +58,7 @@ Eine eigene Web-App (PWA) ersetzt Habitify. Sie liegt mit eigenem Icon auf dem i
 11. Auswahl beim Krafttraining (Vorschlag: Ganzkörper · Oberkörper · Beine · Kettlebell)
 12. Avatar mit Skins, die durch Streaks freigeschaltet werden (z. B. bei 7, 30, 100 Tagen), ohne Kauf. Geht auch ohne Server. → **erledigt in Etappe C** (Abschnitt 12)
 13. High Five: anderen Familienmitgliedern ein Daumen-hoch schicken. Braucht die Familienstufe mit Server (Punkt 2).
-14. Zähler pro Tag: eine Übung mehrmals am Tag machen und jedes Mal antippen (z. B. Liegestütz, 5–6× am Tag 20 Stück). *(Idee vom 19.12.2026. Vorschlag: zusammen mit Etappe E3 bauen, weil beides ein neues Speicherformat braucht; noch nicht entschieden. Deckt einen Teil von Punkt 4 ab.)*
+14. Zähler pro Tag: eine Übung mehrmals am Tag machen und jedes Mal antippen (z. B. Liegestütz, 5–6× am Tag 20 Stück). → **erledigt in Etappe E3a** (Abschnitt 14). Deckt einen Teil von Punkt 4 ab.
 15. Avatar überarbeiten: feinere Zeichnung, männlich/weiblich, mehr Auswahl beim Aussehen schon ab dem ersten Rang (z. B. Hautton, Frisur, Haarfarbe, Bart, Kleidung). *(Idee vom 19.12.2026. Vorschlag: eigene Etappe F nach E3; noch nicht entschieden.)*
 
 ## 5. Daten
@@ -77,11 +77,11 @@ Eine eigene Web-App (PWA) ersetzt Habitify. Sie liegt mit eigenem Icon auf dem i
 
 **Speicherung:** im Browserspeicher des iPhones (localStorage), also nur auf diesem einen Gerät.
 
-**Was gespeichert wird:** nur die **Rohdaten**, also je Gewohnheit und Datum: erledigt ja/nein und bei Ausdauer die gewählte Option. Dazu `userId` und das Startdatum je Gewohnheit. Seit Etappe B zusätzlich je Gewohnheit und Tag eine optionale Notiz (getrennt von den Haken gespeichert).
+**Was gespeichert wird:** nur die **Rohdaten**, also je Gewohnheit und Datum: erledigt ja/nein und bei Ausdauer die gewählte Option. Dazu `userId` und das Startdatum je Gewohnheit. Seit Etappe B zusätzlich je Gewohnheit und Tag eine optionale Notiz (getrennt von den Haken gespeichert). Seit Etappe E3a bei Gewohnheiten mit Zähler die Sätze des Tages.
 
 **Namen in der Startliste** sind seit 06.12.2026 neutral formuliert, weil das Repository öffentlich ist. Gespeichert und gerechnet wird nur mit den Kennungen (`id`); die Namen auf dem Gerät stehen im Speicher und werden durch eine Änderung der Startliste nicht berührt.
 
-**Speicherschlüssel:** `agoge-data-v4` (die Daten, seit Etappe C mit Avatar-Wahl), `agoge-data-v3` (Stand nach Etappe B, seit der Migration zu v4 eingefroren, nur Sicherung), `agoge-data-v2` (Stand nach A2, seit der Migration zu v3 eingefroren, nur Sicherung), `agoge-data-v1` (Stand von Version 1, eingefroren, nur Sicherung), `agoge-before-import` (Stand vor dem letzten Import), `agoge-data-v4-defekt` (nur falls der Speicher je unlesbar wäre; vorher `agoge-data-v3-defekt` bzw. `agoge-data-v2-defekt`), `agoge-ui` (seit Etappe C: nur Anzeige-Zustand, kein Backup). Siehe Abschnitte 10 bis 12.
+**Speicherschlüssel:** `agoge-data-v5` (die Daten, seit Etappe E3 mit Zählern), `agoge-data-v4` (Stand nach Etappe E2, seit der Migration zu v5 eingefroren, nur Sicherung), `agoge-data-v3` (Stand nach Etappe B, seit der Migration zu v4 eingefroren, nur Sicherung), `agoge-data-v2` (Stand nach A2, seit der Migration zu v3 eingefroren, nur Sicherung), `agoge-data-v1` (Stand von Version 1, eingefroren, nur Sicherung), `agoge-before-import` (Stand vor dem letzten Import), `agoge-data-v5-defekt` (nur falls der Speicher je unlesbar wäre; vorher `agoge-data-v4-defekt`, `agoge-data-v3-defekt` bzw. `agoge-data-v2-defekt`), `agoge-ui` (seit Etappe C: nur Anzeige-Zustand, kein Backup). Siehe Abschnitte 10 bis 12 und 14.
 
 **Was nicht gespeichert wird:** Streaks und Joker. Sie werden bei jedem Öffnen und nach jeder Änderung **aus der Historie neu berechnet**. Nur so bleiben sie richtig, wenn vergangene Tage nachträglich geändert werden. Das ist wie eine Excel-Formel statt eines fest eingetragenen Werts.
 
@@ -410,7 +410,7 @@ Stand: 307 von 307 grün (mit A-T24/B-T17/C-T23 aus `private/`).
 | D-T9 | Handygröße hell und dunkel | lesbar, kein seitliches Scrollen | Browser (375 Punkte) ✓ |
 
 ## 14. Etappe E: Gesamtkalender, Wochenziel-Joker, Unterpunkte
-**Bauschritte:** E1 Gesamtkalender *(gebaut 19.12.2026)* · E2 Joker und Rettung für Wochenziele *(gebaut 19.12.2026)* · E3 eigene Unterpunkte je Gewohnheit *(geplant, noch nicht freigegeben)*. Mengen und Dauer (Backlog Punkt 4) sind bewusst nicht dabei.
+**Bauschritte:** E1 Gesamtkalender *(gebaut 19.12.2026)* · E2 Joker und Rettung für Wochenziele *(gebaut 19.12.2026)* · E3a Zähler „mehrmals am Tag“ *(gebaut 19.12.2026)* · E3b eigene Unterpunkte je Gewohnheit *(freigegeben 19.12.2026, noch nicht gebaut)*. Dauer und Mengen mit Einheiten wie Minuten oder Liter (Backlog Punkt 4) sind bewusst nicht dabei.
 
 ### E1: Gesamtkalender *(Plan freigegeben und gebaut 19.12.2026)*
 - **Zugang:** Knopf „Gesamtkalender“ unter der Heute-Liste. Umschalter „Monat | 12 Monate“. Nur zum Ansehen, gespeichert wird nichts; Speicher- und Backup-Format bleiben unverändert.
@@ -456,3 +456,32 @@ Stand: 344 von 344 grün (mit A-T24/B-T17/C-T23 aus `private/`). Kraft 3×, Star
 | E-T15 | jede Woche geschafft | 04.01.: 2 Joker · 01.02.: 3 · 01.03.: weiter 3 | automatisch ✓ |
 | E2 | Archivwoche im Fenster, zweiter Bruch, nachträglich abhaken, Streak 0, Abzeichen | wie W7–W10 | automatisch ✓ |
 | E2 | Heute-Liste und Kalender in Handygröße hell und dunkel | lesbar, kein seitliches Scrollen | Browser (375 Punkte) ✓; **auf dem iPhone noch offen** |
+
+### E3a: Zähler „mehrmals am Tag“, Speicherformat v5, Backup-Format 5 *(Plan freigegeben und gebaut 19.12.2026)*
+Anlass: Übungen, die über den Tag verteilt mehrmals gemacht werden (z. B. Liegestütz).
+
+- **Einschalten:** Ansicht „Daten“, Knopf „Mehrmals am Tag zählen: an/aus“ je Gewohnheit, oder gleich beim Anlegen. Gewohnheiten mit fester Auswahl (Ausdauer) haben keinen Zähler. Ein- und Ausschalten ändert weder Haken noch Streak; gezählte Sätze bleiben gespeichert.
+- **Zählen:** Jeder Tipp auf den Kreis ist ein Satz (höchstens 99 am Tag). Der Kreis zeigt die Anzahl, darunter steht z. B. „3 Sätze · 80 Stück“.
+- **Kein Tagesziel:** Schon der **erste Satz** macht den Tag erledigt. Streak, Joker, Kampftage und Gesamtkalender rechnen unverändert. Bei Wochenzielen zählt ein Tag mit mehreren Sätzen einmal.
+- **Stückzahl:** Feld „Stück pro Satz“ (1–999, leer = nur Sätze zählen). Eine Änderung gilt ab dem nächsten Satz, bereits gezählte Sätze behalten ihre Zahl. Am nächsten Tag wird die letzte Zahl vorgeschlagen. Ungültige Eingaben werden zurückgesetzt.
+- **„−“** nimmt den letzten Satz zurück; ohne Satz ist der Tag wieder offen.
+- **Alte Haken** (vor dem Einschalten) haben keine Sätze und bleiben erledigt.
+- **Vergangene Tage:** im Monatskalender antippen, dann „+ Satz“ oder „−“. Eine dort geänderte Stückzahl gilt nur für diesen Tag.
+- **Speicherformat v5** unter `agoge-data-v5`: wie v4, dazu an der Gewohnheit `counter: { reps }` und am Tag `sets: [40, 20, 20]` (Stückzahl je Satz oder `null`). Beim ersten Start wird `agoge-data-v4` übernommen und nur gelesen; ältere Stände laufen über die Zwischenstufen.
+- **Backup-Format 5** (Datei `agoge-backup-v5-JJJJ-MM-TT-HHMM.json`). Formate 1–4 bleiben importierbar. Kaputte Sätze oder Zähler werden mit Fehlermeldung abgelehnt.
+- **Code:** `counter.js` (reine Funktionen), Anzeige in `app.js` und `calendar.js`. Service Worker `agoge-v15`.
+- **Bewusst geänderte ältere Tests:** nur Erwartungen, die die Formatnummer nennen (Dateiname v5, Datenversion 5, „neuer als diese App“ ab Format 6).
+
+### Testfälle Etappe E3a
+Stand: 368 von 368 grün (mit den Tests zum echten Backup aus `private/`).
+
+| # | Situation | Erwartet | Prüfung |
+|---|---|---|---|
+| E-T13 | Update Speicher v4 → v5, auch mit echtem Backup | gleiche Daten, Streaks, Joker und Kalendertage; v4 unverändert | automatisch ✓ + Browser |
+| E-T14 | Backup mit Zähler hin und zurück; Format 4 importieren; kaputte Sätze | ohne Verlust; Fehlermeldung bei kaputten Sätzen | automatisch ✓ |
+| E-T16 | 3 Tipps mit 20 pro Satz | „3 Sätze · 60 Stück“, erledigt, Kampftag ab dem ersten Satz | automatisch ✓ |
+| E-T17 | 1 Satz mit 40, dann 5 mit 20 | „6 Sätze · 140 Stück“ | automatisch ✓ |
+| E-T18 | Nächster Tag | 0 Sätze, offen, Vorschlag 20 | automatisch ✓ + Browser |
+| E-T19 | 1 Satz, dann „−“ | wieder offen, Streak wie vorher | automatisch ✓ |
+| E-T20 | Zähler bei alter Gewohnheit ein- und ausschalten | Haken, Streak und Kalender gleich | automatisch ✓ + Browser |
+| E3a | Zahl eingeben und direkt auf den Kreis tippen; im Kalender nachtragen; Handygröße hell und dunkel | neue Zahl gilt, kein seitliches Scrollen | Browser (375 Punkte) ✓; **auf dem iPhone noch offen** |
