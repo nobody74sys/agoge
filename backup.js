@@ -18,7 +18,7 @@
 //   Format 1 (Etappe A1): ohne Gewohnheitsliste und ohne Notizen
 //   Format 2 (Etappe A2): mit Gewohnheitsliste, ohne Notizen
 //   Format 3 (Etappe B):  mit Notizen, ohne Avatar-Wahl
-//   Format 4 (Etappe C):  mit Avatar-Wahl, ohne Zähler
+//   Format 4 (Etappe C):  mit Avatar-Wahl, ohne Zähler und Unterpunkte
 // Fehlt die Avatar-Wahl oder enthält sie Unbekanntes, gilt der Standard. Eine
 // Skin-Angabe darf nie verhindern, dass echte Daten zurückkommen.
 
@@ -146,6 +146,10 @@ function cleanHabit(habit, usedIds) {
     if (reps !== null && (typeof reps !== 'number' || !checkReps(reps).ok)) return `${label}: ungültiger Zähler`;
     clean.counter = { reps };
   }
+  if (habit.steps !== undefined) { // Unterpunkte (Format 5, siehe steps.js)
+    clean.steps = cleanSteps(habit.steps);
+    if (clean.steps === null) return `${label}: ungültige Unterpunkte`;
+  }
   return clean;
 }
 
@@ -183,7 +187,7 @@ function parseImport(text, defaults = DEFAULT_HABITS) {
 
   // Formatversion der Datei = Version des Datenteils:
   // 1 (ohne Gewohnheiten), 2 (mit Gewohnheiten), 3 (zusätzlich Notizen), 4 (zusätzlich Avatar-Wahl),
-  // 5 (zusätzlich Zähler)
+  // 5 (zusätzlich Zähler und Unterpunkte)
   const source = backup.data;
   const dataVersion = backup.formatVersion;
   if (!isPlainObject(source) || source.version !== dataVersion || !isPlainObject(source.entries)
@@ -252,12 +256,26 @@ function parseImport(text, defaults = DEFAULT_HABITS) {
     }
   }
 
+  // Abgehakte Unterpunkte prüfen (ab Format 5, darf fehlen)
+  const checks = {};
+  if (dataVersion >= 5 && source.checks !== undefined) {
+    if (!isPlainObject(source.checks)) return importError('Die Datei ist beschädigt (Unterpunkte).');
+    for (const [day, dayChecks] of Object.entries(source.checks)) {
+      if (!isRealDay(day) || !isPlainObject(dayChecks)
+        || !Object.entries(dayChecks).every(([habitId, list]) => habitId !== '' && areValidChecks(list))) {
+        return importError(`Die Datei ist beschädigt (Unterpunkte vom „${day}“).`);
+      }
+      if (Object.keys(dayChecks).length > 0) checks[day] = JSON.parse(JSON.stringify(dayChecks));
+    }
+  }
+
   const userId = typeof source.userId === 'string' && source.userId ? source.userId : 'owner';
   let data;
   if (dataVersion === 1) data = migrateV4(migrateV3(migrateV2(migrateV1({ userId, entries }, defaults))));
   else if (dataVersion === 2) data = migrateV4(migrateV3(migrateV2({ userId, habits, entries })));
   else if (dataVersion === 3) data = migrateV4(migrateV3({ userId, habits, entries, notes }));
   else data = { version: DATA_VERSION, userId, habits, entries, notes, avatar: cleanAvatar(source.avatar) };
+  if (Object.keys(checks).length > 0) data.checks = checks;
   const exportedAt = typeof backup.exportedAt === 'string' ? backup.exportedAt : null;
   return { ok: true, data, summary: backupSummary(data), exportedAt,
     migrated: dataVersion < BACKUP_FORMAT_VERSION };

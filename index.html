@@ -164,6 +164,7 @@
       <div class="cal-mode" role="group" aria-label="Was passiert beim Antippen eines Tages">
         <button type="button" class="cal-mode-button" data-mode="check" aria-pressed="true">Abhaken</button>
         <button type="button" class="cal-mode-button" data-mode="note" aria-pressed="false">Notiz</button>
+        <button type="button" class="cal-mode-button" data-mode="steps" aria-pressed="false" hidden>Punkte</button>
       </div>
       <div id="cal-grid" class="cal-grid"></div>
       <div id="cal-picker"></div>
@@ -181,7 +182,7 @@
       <li><span class="cal-dot missed"></span>verpasst</li>
       <li class="legend-off"><span class="cal-dot off"></span>nicht fällig</li>
       <li class="legend-paused"><span class="cal-dot paused"></span>archiviert</li>
-      <li><span class="cal-dot note"></span>mit Notiz</li>
+      <li><span class="cal-dot note"></span><span id="cal-legend-dot">mit Notiz</span></li>
       <li class="legend-week"><span class="cal-week reached">J</span>Joker-Woche</li>
       <li class="legend-week"><span class="cal-week rescued">1/3</span>gerettete Woche</li>
     </ul>
@@ -336,6 +337,7 @@
   <script src="rank-texts.js"></script>
   <script src="manage.js"></script>
   <script src="counter.js"></script>
+  <script src="steps.js"></script>
   <script src="backup.js"></script>
   <script src="calendar.js"></script>
   <script src="year.js"></script>

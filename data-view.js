@@ -209,6 +209,7 @@ const newTarget = document.getElementById('new-target');
 
 let renamingId = null; // Gewohnheit, die gerade umbenannt wird
 let deletingId = null; // Gewohnheit, deren Löschen gerade nachgefragt wird
+let stepsId = null;    // Gewohnheit, deren Unterpunkte gerade bearbeitet werden
 
 function todayKey() {
   return dateKey(getToday());
@@ -222,6 +223,7 @@ function showManageStatus(message, isError = false) {
 function resetManager() {
   renamingId = null;
   deletingId = null;
+  stepsId = null;
   closeAddForm();
   showManageStatus('');
 }
@@ -298,8 +300,55 @@ function activeRow(habit, index, count) {
     counter.setAttribute('aria-pressed', String(isCounter(habit)));
     actions.appendChild(counter);
   }
+  const stepTotal = activeSteps(habit).length;
+  const stepsButton = actionButton('steps', habit.id, `Unterpunkte${stepTotal ? ` (${stepTotal})` : ''}`,
+    null, habit.id === stepsId ? 'primary' : '');
+  stepsButton.setAttribute('aria-expanded', String(habit.id === stepsId));
+  actions.appendChild(stepsButton);
   item.append(nameBlock(habit, `${rhythmText(habit)} · seit ${germanDate(habit.startDate)}`), actions);
+  if (habit.id === stepsId) item.appendChild(stepsEditor(habit));
   return item;
+}
+
+// Unterpunkte bearbeiten (Etappe E3b): je Punkt ein Namensfeld mit ↑ ↓ ✕, darunter "Hinzufügen"
+function stepsEditor(habit) {
+  const editor = document.createElement('div');
+  editor.className = 'steps-editor';
+  const steps = activeSteps(habit);
+  const stepInput = (className, label) => {
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = `text-input ${className}`;
+    input.maxLength = MAX_NAME_LENGTH;
+    input.autocomplete = 'off';
+    input.dataset.habitId = habit.id;
+    input.setAttribute('aria-label', label);
+    return input;
+  };
+  steps.forEach((step, index) => {
+    const line = document.createElement('div');
+    line.className = 'steps-line';
+    const input = stepInput('step-rename', 'Name des Unterpunkts');
+    input.value = step.name;
+    const up = actionButton('step-up', habit.id, '↑', `${step.name} nach oben`, 'arrow');
+    const down = actionButton('step-down', habit.id, '↓', `${step.name} nach unten`, 'arrow');
+    const remove = actionButton('step-remove', habit.id, '✕', `${step.name} entfernen`, 'arrow danger-text');
+    up.disabled = index === 0;
+    down.disabled = index === steps.length - 1;
+    for (const element of [input, up, down, remove]) element.dataset.stepId = step.id;
+    line.append(input, up, down, remove);
+    editor.appendChild(line);
+  });
+  const addLine = document.createElement('div');
+  addLine.className = 'steps-line';
+  const newInput = stepInput('step-new', 'Neuer Unterpunkt');
+  newInput.placeholder = 'Neuer Unterpunkt';
+  addLine.append(newInput, actionButton('step-add', habit.id, 'Hinzufügen', null, 'primary'));
+  const help = document.createElement('p');
+  help.className = 'data-help';
+  help.textContent = 'Freiwillig zum Abhaken in der Heute-Liste. Haken und Streak der Gewohnheit ändern sich dadurch nicht.';
+  editor.append(addLine, help);
+  return editor;
 }
 
 function archivedRow(habit) {
@@ -407,6 +456,33 @@ function handleManageClick(event) {
       afterChange(`Umbenannt in „${result.habit.name}“. Historie und Streak bleiben.`);
       return;
     }
+    case 'steps':
+      stepsId = stepsId === habitId ? null : habitId;
+      showManageStatus('');
+      renderHabitManager();
+      return;
+    case 'step-add':
+      result = addStep(habit, activeList.querySelector('.step-new').value);
+      if (!result.ok) {
+        showManageStatus(result.error, true);
+        return;
+      }
+      afterChange(`„${result.step.name}“ hinzugefügt.`);
+      activeList.querySelector('.step-new')?.focus(); // gleich den nächsten eintippen
+      return;
+    case 'step-up':
+    case 'step-down':
+      moveStep(habit, button.dataset.stepId, button.dataset.action === 'step-up' ? -1 : 1);
+      afterChange('');
+      activeList.querySelector(`button[data-action="${button.dataset.action}"][data-step-id="${button.dataset.stepId}"]`)
+        ?.focus();
+      return;
+    case 'step-remove': {
+      const { name } = habit.steps.find((step) => step.id === button.dataset.stepId);
+      removeStep(data, habitId, button.dataset.stepId);
+      afterChange(`„${name}“ entfernt. Frühere Häkchen bleiben im Kalender sichtbar.`);
+      return;
+    }
     case 'counter':
       setCounter(habit, !isCounter(habit));
       afterChange(isCounter(habit)
@@ -453,8 +529,29 @@ function handleManageClick(event) {
 activeList.addEventListener('click', handleManageClick);
 archivedList.addEventListener('click', handleManageClick);
 
-// Enter im Umbenennen-Feld = Sichern
+// Unterpunkt umbenannt: sofort speichern. Hier kein Neuzeichnen, sonst ginge ein Tipp
+// vom Feld direkt auf einen Knopf verloren.
+activeList.addEventListener('change', (event) => {
+  if (!event.target.classList.contains('step-rename')) return;
+  const { habitId, stepId } = event.target.dataset;
+  const habit = findHabit(data, habitId);
+  const result = renameStep(habit, stepId, event.target.value);
+  if (result.ok) {
+    saveData(data);
+    render();
+  }
+  showManageStatus(result.ok ? 'Unterpunkt umbenannt.' : result.error, !result.ok);
+  event.target.value = activeSteps(habit).find((step) => step.id === stepId).name;
+});
+
+// Enter im Umbenennen-Feld = Sichern, bei Unterpunkten = Hinzufügen bzw. Übernehmen
 activeList.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter' && event.target.classList.contains('step-new')) {
+    event.preventDefault();
+    activeList.querySelector('button[data-action="step-add"]').click();
+    return;
+  }
+  if (event.key === 'Enter' && event.target.classList.contains('step-rename')) event.target.blur();
   if (event.key !== 'Enter' || !event.target.classList.contains('rename-input')) return;
   event.preventDefault();
   activeList.querySelector('button[data-action="rename-save"]').click();

@@ -1,6 +1,6 @@
 # Spec: Eigener Gewohnheiten-Tracker (Ersatz für Habitify)
 
-Stand: 19.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10) · Etappe B gebaut (Notizen, 12-Monats-Übersicht, siehe Abschnitt 11) · Etappe C gebaut (Avatar, Ränge und Abzeichen, siehe Abschnitt 12) · Etappe D1 gebaut (Neuinstallation startet leer, siehe Abschnitt 13) · Etappe E1, E2 und E3a gebaut (Gesamtkalender, Joker und Rettung für Wochenziele, Zähler, siehe Abschnitt 14)
+Stand: 19.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10) · Etappe B gebaut (Notizen, 12-Monats-Übersicht, siehe Abschnitt 11) · Etappe C gebaut (Avatar, Ränge und Abzeichen, siehe Abschnitt 12) · Etappe D1 gebaut (Neuinstallation startet leer, siehe Abschnitt 13) · Etappe E gebaut (Gesamtkalender, Joker und Rettung für Wochenziele, Zähler, eigene Unterpunkte, siehe Abschnitt 14)
 Name: *Agoge* (entschieden 06.12.2026, siehe Abschnitt 9)
 
 ---
@@ -54,8 +54,8 @@ Eine eigene Web-App (PWA) ersetzt Habitify. Sie liegt mit eigenem Icon auf dem i
 7. Joker und Streak-Rettung auch für Wochenziele → **erledigt in Etappe E2** (Abschnitt 6, W6–W11)
 8. Notizen: je Gewohnheit und Tag eine kurze Notiz (z. B. „nur 10 Minuten, Knie zwickt“) → **erledigt in Etappe B**
 9. Jahres- und Monatsübersicht: Raster der letzten 12 Monate je Gewohnheit (ein Kästchen pro Tag, erledigt/Joker/verpasst) → **je Gewohnheit erledigt in Etappe B**; zusammengefasst über alle Gewohnheiten **erledigt in Etappe E1**
-10. Übungs-Checkliste beim Morgensport (Übungen optional, beeinflussen den Erledigt-Status nicht; Übungen noch festzulegen)
-11. Auswahl beim Krafttraining (Vorschlag: Ganzkörper · Oberkörper · Beine · Kettlebell)
+10. Übungs-Checkliste beim Morgensport (Übungen optional, beeinflussen den Erledigt-Status nicht; Übungen noch festzulegen) → **erledigt in Etappe E3b** als eigene Unterpunkte (Abschnitt 14)
+11. Auswahl beim Krafttraining (Vorschlag: Ganzkörper · Oberkörper · Beine · Kettlebell) → **erledigt in Etappe E3b** als eigene Unterpunkte statt fester Auswahl (Abschnitt 14)
 12. Avatar mit Skins, die durch Streaks freigeschaltet werden (z. B. bei 7, 30, 100 Tagen), ohne Kauf. Geht auch ohne Server. → **erledigt in Etappe C** (Abschnitt 12)
 13. High Five: anderen Familienmitgliedern ein Daumen-hoch schicken. Braucht die Familienstufe mit Server (Punkt 2).
 14. Zähler pro Tag: eine Übung mehrmals am Tag machen und jedes Mal antippen (z. B. Liegestütz, 5–6× am Tag 20 Stück). → **erledigt in Etappe E3a** (Abschnitt 14). Deckt einen Teil von Punkt 4 ab.
@@ -77,7 +77,7 @@ Eine eigene Web-App (PWA) ersetzt Habitify. Sie liegt mit eigenem Icon auf dem i
 
 **Speicherung:** im Browserspeicher des iPhones (localStorage), also nur auf diesem einen Gerät.
 
-**Was gespeichert wird:** nur die **Rohdaten**, also je Gewohnheit und Datum: erledigt ja/nein und bei Ausdauer die gewählte Option. Dazu `userId` und das Startdatum je Gewohnheit. Seit Etappe B zusätzlich je Gewohnheit und Tag eine optionale Notiz (getrennt von den Haken gespeichert). Seit Etappe E3a bei Gewohnheiten mit Zähler die Sätze des Tages.
+**Was gespeichert wird:** nur die **Rohdaten**, also je Gewohnheit und Datum: erledigt ja/nein und bei Ausdauer die gewählte Option. Dazu `userId` und das Startdatum je Gewohnheit. Seit Etappe B zusätzlich je Gewohnheit und Tag eine optionale Notiz (getrennt von den Haken gespeichert). Seit Etappe E3a bei Gewohnheiten mit Zähler die Sätze des Tages, seit E3b die abgehakten Unterpunkte (getrennt von den Haken).
 
 **Namen in der Startliste** sind seit 06.12.2026 neutral formuliert, weil das Repository öffentlich ist. Gespeichert und gerechnet wird nur mit den Kennungen (`id`); die Namen auf dem Gerät stehen im Speicher und werden durch eine Änderung der Startliste nicht berührt.
 
@@ -410,7 +410,7 @@ Stand: 307 von 307 grün (mit A-T24/B-T17/C-T23 aus `private/`).
 | D-T9 | Handygröße hell und dunkel | lesbar, kein seitliches Scrollen | Browser (375 Punkte) ✓ |
 
 ## 14. Etappe E: Gesamtkalender, Wochenziel-Joker, Unterpunkte
-**Bauschritte:** E1 Gesamtkalender *(gebaut 19.12.2026)* · E2 Joker und Rettung für Wochenziele *(gebaut 19.12.2026)* · E3a Zähler „mehrmals am Tag“ *(gebaut 19.12.2026)* · E3b eigene Unterpunkte je Gewohnheit *(freigegeben 19.12.2026, noch nicht gebaut)*. Dauer und Mengen mit Einheiten wie Minuten oder Liter (Backlog Punkt 4) sind bewusst nicht dabei.
+**Bauschritte:** E1 Gesamtkalender *(gebaut 19.12.2026)* · E2 Joker und Rettung für Wochenziele *(gebaut 19.12.2026)* · E3a Zähler „mehrmals am Tag“ *(gebaut 19.12.2026)* · E3b eigene Unterpunkte je Gewohnheit *(gebaut 19.12.2026)*. Dauer und Mengen mit Einheiten wie Minuten oder Liter (Backlog Punkt 4) sind bewusst nicht dabei.
 
 ### E1: Gesamtkalender *(Plan freigegeben und gebaut 19.12.2026)*
 - **Zugang:** Knopf „Gesamtkalender“ unter der Heute-Liste. Umschalter „Monat | 12 Monate“. Nur zum Ansehen, gespeichert wird nichts; Speicher- und Backup-Format bleiben unverändert.
@@ -485,3 +485,26 @@ Stand: 368 von 368 grün (mit den Tests zum echten Backup aus `private/`).
 | E-T19 | 1 Satz, dann „−“ | wieder offen, Streak wie vorher | automatisch ✓ |
 | E-T20 | Zähler bei alter Gewohnheit ein- und ausschalten | Haken, Streak und Kalender gleich | automatisch ✓ + Browser |
 | E3a | Zahl eingeben und direkt auf den Kreis tippen; im Kalender nachtragen; Handygröße hell und dunkel | neue Zahl gilt, kein seitliches Scrollen | Browser (375 Punkte) ✓; **auf dem iPhone noch offen** |
+
+### E3b: Eigene Unterpunkte *(Plan freigegeben und gebaut 19.12.2026)*
+Anlass: Übungen beim Morgensport oder Krafttraining einzeln abhaken können.
+
+- **Verwalten:** Ansicht „Daten“, Knopf „Unterpunkte“ bei jeder Gewohnheit: anlegen, umbenennen (direkt im Feld), verschieben, entfernen. Höchstens 20 je Gewohnheit, Namen bis 40 Zeichen und nicht doppelt.
+- **Heute-Liste:** Unter der Gewohnheit steht „Unterpunkte 2/5“. Antippen klappt die Liste auf. Jeden Tag beginnen die Punkte leer.
+- **Freiwillig:** Unterpunkte ändern weder Haken noch Streak, Joker oder Kampftage, auch nicht, wenn alle abgehakt sind. Umgekehrt ändert der Haken der Gewohnheit keine Unterpunkte.
+- **Vergangene Tage:** im Monatskalender dritter Modus „Punkte“ (nur sichtbar, wenn die Gewohnheit Unterpunkte hat oder hatte). Tage mit abgehakten Punkten tragen dort einen kleinen Punkt. Bei archivierten Gewohnheiten nur zum Ansehen.
+- **Entfernen:** Der Punkt verschwindet aus der Heute-Liste. War er schon einmal abgehakt, bleiben diese Häkchen gespeichert und am alten Tag sichtbar. Wird später ein Punkt mit gleichem Namen angelegt, gehören die alten Häkchen wieder dazu *(Annahme)*.
+- **Ausdauer** behält die Auswahl Laufen/Radfahren/Schwimmen und kann zusätzlich Unterpunkte haben.
+- **Speicher:** weiterhin Format v5, um zwei freiwillige Felder ergänzt: an der Gewohnheit `steps: [{ id, name }]` (entfernte mit `removed: true`), getrennt davon `checks: { Tag: { Gewohnheit: [ids] } }`. Keine neue Migration. Backup-Format bleibt 5; kaputte Unterpunkte werden mit Fehlermeldung abgelehnt.
+- **Code:** `steps.js` (reine Funktionen), Anzeige in `app.js`, `calendar.js` und `data-view.js`. Service Worker `agoge-v16`.
+
+### Testfälle Etappe E3b
+Stand: 384 von 384 grün (mit den Tests zum echten Backup aus `private/`).
+
+| # | Situation | Erwartet | Prüfung |
+|---|---|---|---|
+| E-T10 | 2 von 5 Unterpunkten abhaken; alle abhaken | „2/5“ bzw. „5/5“, Gewohnheit bleibt offen, Streak gleich | automatisch ✓ + Browser |
+| E-T11 | Haken der Gewohnheit entfernen | Unterpunkte bleiben abgehakt | automatisch ✓ + Browser |
+| E-T12 | Unterpunkt entfernen | aus der Liste weg, frühere Häkchen bleiben | automatisch ✓ + Browser |
+| E-T14 | Backup mit Unterpunkten hin und zurück; kaputte Unterpunkte | ohne Verlust; Fehlermeldung | automatisch ✓ |
+| E3b | Anlegen, umbenennen, verschieben; im Kalender nachtragen; Handygröße hell und dunkel | alles bedienbar, kein seitliches Scrollen | Browser (375 Punkte) ✓; **auf dem iPhone noch offen** |

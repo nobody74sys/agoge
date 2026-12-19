@@ -6,6 +6,8 @@
 // Seit Etappe B gibt es zwei Modi (Umschalter über dem Kalender):
 //   "Abhaken" – Antippen hakt ab bzw. entfernt den Haken (wie bisher)
 //   "Notiz"   – Antippen öffnet unter dem Kalender die Notiz zu diesem Tag.
+//   "Punkte"  – (Etappe E3b, nur bei Gewohnheiten mit Unterpunkten) Antippen öffnet
+//               die Unterpunkte dieses Tages.
 // Eine Notiz ändert den Erledigt-Status nie (sie steht getrennt in data.notes).
 //
 // Nutzt aus app.js: data, shownDay (heute), render(), hintText()
@@ -41,8 +43,8 @@ let calMonth = null;      // angezeigter Monat als "JJJJ-MM"
 let calPickerDay = null;  // Tag, für den gerade die Auswahl (z. B. Laufen) oder der Zähler offen ist
 let calReps = null;       // Stückzahl für den nächsten Satz an diesem Tag (Zähler)
 let calReturnView = null; // Ansicht, zu der "Fertig" zurückführt
-let calMode = 'check';    // "check" = Abhaken, "note" = Notiz
-let calNoteDay = null;    // Tag, dessen Notiz gerade offen ist
+let calMode = 'check';    // "check" = Abhaken, "note" = Notiz, "steps" = Unterpunkte
+let calNoteDay = null;    // Tag, dessen Notiz bzw. Unterpunkte gerade offen sind
 let calFocusDay = null;   // Tag, der aus der 12-Monats-Übersicht angetippt wurde (markiert)
 const calHelp = document.querySelector('.cal-help');
 
@@ -129,7 +131,10 @@ function renderCalendar() {
   calHelp.textContent = helpText(habit);
   for (const button of calModeButtons) {
     button.setAttribute('aria-pressed', String(button.dataset.mode === calMode));
+    if (button.dataset.mode === 'steps') button.hidden = !(habit.steps && habit.steps.length);
   }
+  document.getElementById('cal-legend-dot').textContent =
+    calMode === 'steps' ? 'Unterpunkte abgehakt' : 'mit Notiz';
 
   // Kopfzeile Mo–So (bei Wochenzielen plus Spalte "Woche")
   const headers = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
@@ -153,7 +158,11 @@ function renderCalendar() {
       blank.className = 'cal-blank';
       calGrid.appendChild(blank);
     } else {
-      calGrid.appendChild(buildDayCell(habit, day, days[day], today, noteFor(data, day, habit.id)));
+      // Kleiner Punkt am Tag: Notiz vorhanden bzw. im Modus "Punkte" etwas abgehakt
+      const marked = calMode === 'steps'
+        ? checkedSteps(data, day, habit.id).length > 0
+        : noteFor(data, day, habit.id) !== null;
+      calGrid.appendChild(buildDayCell(habit, day, days[day], today, marked));
     }
 
     // Am Sonntag: bei Wochenzielen den Wochenstand anhängen
@@ -163,12 +172,18 @@ function renderCalendar() {
   }
 
   renderCalendarPicker(habit);
-  renderCalendarNote(habit);
+  if (calMode === 'steps') renderCalendarSteps(habit, today);
+  else renderCalendarNote(habit);
   renderCalendarSummary(habit, today);
   renderMonthNotes(habit);
 }
 
 function helpText(habit) {
+  if (calMode === 'steps') {
+    return calendarReadOnly(habit)
+      ? 'Archiviert – Unterpunkte nur zum Ansehen. Tippe einen Tag mit Punkt an.'
+      : 'Tippe einen Tag an, um Unterpunkte nachzutragen. Der Haken bleibt, wie er ist.';
+  }
   if (calMode === 'note') {
     return calendarReadOnly(habit)
       ? 'Archiviert – Notizen nur zum Lesen. Tippe einen Tag mit Punkt an.'
@@ -184,11 +199,11 @@ function helpText(habit) {
 
 // Darf dieser Tag im aktuellen Modus angetippt werden?
 //   Abhaken: fällige Tage vom Starttag bis heute, Gewohnheit nicht archiviert
-//   Notiz:   alle Tage vom Starttag bis heute (auch Ruhetage und archivierte Tage);
-//            bei archivierten Gewohnheiten nur Tage mit Notiz (zum Lesen)
-function isTappable(habit, day, status, today, note) {
+//   Notiz und Punkte: alle Tage vom Starttag bis heute (auch Ruhetage und archivierte Tage);
+//            bei archivierten Gewohnheiten nur markierte Tage (zum Lesen)
+function isTappable(habit, day, status, today, marked) {
   if (day < habit.startDate || day > today) return false;
-  if (calMode === 'note') return !calendarReadOnly(habit) || note !== null;
+  if (calMode !== 'check') return !calendarReadOnly(habit) || marked;
   return status !== 'off' && status !== 'paused' && !calendarReadOnly(habit);
 }
 
@@ -197,22 +212,22 @@ function longDate(day) {
   return new Date(y, m - 1, d).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
-// Eine Tageszelle. Tage mit Notiz bekommen einen kleinen Punkt (Klasse has-note).
-function buildDayCell(habit, day, status, today, note) {
-  const tappable = isTappable(habit, day, status, today, note);
+// Eine Tageszelle. Markierte Tage bekommen einen kleinen Punkt (Klasse has-note).
+function buildDayCell(habit, day, status, today, marked) {
+  const tappable = isTappable(habit, day, status, today, marked);
   const cell = document.createElement(tappable ? 'button' : 'div');
   const dayNumber = Number(day.slice(8, 10));
 
   cell.className = 'cal-day' + (status ? ` ${status}` : ' outside');
   if (day === today) cell.classList.add('today');
   if (day === calPickerDay || day === calNoteDay || day === calFocusDay) cell.classList.add('selected');
-  if (note !== null) cell.classList.add('has-note');
+  if (marked) cell.classList.add('has-note');
   cell.textContent = dayNumber;
 
   if (tappable) {
     cell.type = 'button';
     cell.dataset.day = day;
-    const noteText = note !== null ? ', mit Notiz' : '';
+    const noteText = marked ? (calMode === 'steps' ? ', Unterpunkte abgehakt' : ', mit Notiz') : '';
     cell.setAttribute('aria-label', `${longDate(day)}: ${STATUS_LABELS[status] || ''}${noteText}`);
   }
   return cell;
@@ -323,6 +338,19 @@ function renderCalendarNote(habit) {
   calNote.appendChild(box);
 }
 
+// Unterpunkte des gewählten Tages zum Nachtragen (steps.js, Liste aus app.js)
+function renderCalendarSteps(habit, today) {
+  calNote.innerHTML = '';
+  if (!calNoteDay) return;
+  const steps = stepsForDay(data, habit, calNoteDay, today);
+  const label = document.createElement('p');
+  label.className = 'cal-picker-label';
+  label.textContent = `${longDate(calNoteDay)}: ${stepsCount(steps)} Unterpunkte`;
+  const list = buildStepList(steps, calendarReadOnly(habit));
+  list.classList.add('cal-steps');
+  calNote.append(label, list);
+}
+
 // Liste der Notizen im angezeigten Monat (zum Lesen, auch im Modus "Abhaken")
 function renderMonthNotes(habit) {
   calNotes.innerHTML = '';
@@ -364,8 +392,8 @@ calGrid.addEventListener('click', (event) => {
   const hasOptions = Boolean(calHabit.options && calHabit.options.length);
   calFocusDay = null;
 
-  if (calMode === 'note') {
-    // Notiz öffnen (nochmal tippen klappt sie wieder zu). Der Haken bleibt unberührt.
+  if (calMode !== 'check') {
+    // Notiz bzw. Unterpunkte öffnen (nochmal tippen klappt sie wieder zu). Der Haken bleibt unberührt.
     calNoteDay = calNoteDay === day ? null : day;
     renderCalendar();
     const input = document.getElementById('cal-note-input');
@@ -419,6 +447,13 @@ calPicker.addEventListener('change', (event) => {
 });
 
 calNote.addEventListener('click', (event) => {
+  const stepButton = event.target.closest('button.step');
+  if (stepButton) {
+    toggleStep(data, calNoteDay, calHabit.id, stepButton.dataset.stepId);
+    saveData(data);
+    renderCalendar();
+    return;
+  }
   const button = event.target.closest('button[data-note-action]');
   if (!button) return;
   const action = button.dataset.noteAction;

@@ -27,8 +27,9 @@
 // löscht toggleDone den ganzen Eintrag – die Notiz bleibt davon unberührt. Und die
 // Streak-Berechnung liest nur "entries", eine Notiz kann den Streak also nie ändern.
 //
-// Seit Etappe E3 kann eine Gewohnheit einen Zähler haben ("counter", siehe counter.js).
-// Version 4 (Schlüssel "agoge-data-v4", Etappe C) war genauso, nur ohne Zähler.
+// Seit Etappe E3 kann eine Gewohnheit einen Zähler ("counter", siehe counter.js) und eigene
+// Unterpunkte haben ("steps"); deren Häkchen stehen getrennt in "checks" (siehe steps.js).
+// Version 4 (Schlüssel "agoge-data-v4", Etappe C) war genauso, nur ohne Zähler und Unterpunkte.
 // Version 3 (Schlüssel "agoge-data-v3", Etappe B) zusätzlich ohne "avatar".
 // Version 2 (Schlüssel "agoge-data-v2", Etappe A2) zusätzlich ohne "notes".
 // Version 1 (Schlüssel "agoge-data-v1") hatte nur userId und entries; die

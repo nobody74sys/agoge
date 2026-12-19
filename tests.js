@@ -1719,6 +1719,88 @@ const counterCases = [
 
 for (const [name, actual, expected] of counterCases) showCase(name, actual, expected);
 
+// ---------- Etappe E3b: eigene Unterpunkte ----------
+const STEP_DAY = '2026-12-13';
+// Duolingo (T3) mit fünf Unterpunkten s-1 … s-5
+function withSteps(names = ['Eins', 'Zwei', 'Drei', 'Vier', 'Fünf']) {
+  const data = dataOf([DUO, KRAFT], done(T3_DAYS));
+  names.forEach((name) => addStep(data.habits[0], name));
+  return data;
+}
+const tickSteps = (data, day, ...stepIds) => {
+  stepIds.forEach((id) => toggleStep(data, day, 'duolingo', id));
+  return data;
+};
+const stepNames = (data) => activeSteps(data.habits[0]).map((step) => step.name);
+const STEPS_DATA = tickSteps(withSteps(), STEP_DAY, 's-1', 's-3');
+const stepsBackup = (change) => {
+  const copy = JSON.parse(JSON.stringify(STEPS_DATA));
+  change(copy);
+  return parseImport(buildExportText(copy, BACKUP_NOW)).ok;
+};
+
+const stepCases = [
+  ['E-T10: 2 von 5 Unterpunkten abhaken → „2/5“, Gewohnheit bleibt offen, Streak gleich',
+    (() => { const d = withSteps(); const before = JSON.stringify(fingerprint(d, '2026-12-14'));
+      tickSteps(d, '2026-12-14', 's-1', 's-3');
+      return [stepsCount(stepsForDay(d, d.habits[0], '2026-12-14', '2026-12-14')), isDone(d, '2026-12-14', 'duolingo'),
+        JSON.stringify(fingerprint(d, '2026-12-14')) === before]; })(), ['2/5', false, true]],
+  ['E-T10: alle abhaken → Gewohnheit bleibt trotzdem offen, kein Kampftag',
+    (() => { const d = tickSteps(withSteps(), '2026-12-14', 's-1', 's-2', 's-3', 's-4', 's-5');
+      return [stepsCount(stepsForDay(d, d.habits[0], '2026-12-14', '2026-12-14')), isDone(d, '2026-12-14', 'duolingo'),
+        calculateBattleDays(d.habits, d.entries, '2026-12-14').days['2026-12-14']]; })(), ['5/5', false, 'open']],
+  ['E-T11: Haken der Gewohnheit entfernen → Unterpunkte bleiben abgehakt',
+    (() => { const d = JSON.parse(JSON.stringify(STEPS_DATA)); toggleDone(d, STEP_DAY, 'duolingo');
+      return [isDone(d, STEP_DAY, 'duolingo'), checkedSteps(d, STEP_DAY, 'duolingo')]; })(), [false, ['s-1', 's-3']]],
+  ['E3b: jeden Tag beginnen sie leer',
+    stepsCount(stepsForDay(STEPS_DATA, STEPS_DATA.habits[0], '2026-12-14', '2026-12-14')), '0/5'],
+  ['E3b: nochmal tippen entfernt das Häkchen; danach bleibt nichts Leeres im Speicher',
+    'checks' in tickSteps(withSteps(), STEP_DAY, 's-1', 's-1'), false],
+  ['E-T12: abgehakten Punkt entfernen → heute weg, am alten Tag weiter sichtbar',
+    (() => { const d = JSON.parse(JSON.stringify(STEPS_DATA)); removeStep(d, 'duolingo', 's-3');
+      return [stepNames(d), stepsForDay(d, d.habits[0], STEP_DAY, '2026-12-14').filter((s) => s.checked).map((s) => s.name),
+        stepsForDay(d, d.habits[0], '2026-12-14', '2026-12-14').length, checkedSteps(d, STEP_DAY, 'duolingo')]; })(),
+    [['Eins', 'Zwei', 'Vier', 'Fünf'], ['Eins', 'Drei'], 4, ['s-1', 's-3']]],
+  ['E-T12: entfernten Punkt mit gleichem Namen neu anlegen → alte Häkchen gehören wieder dazu',
+    (() => { const d = JSON.parse(JSON.stringify(STEPS_DATA)); removeStep(d, 'duolingo', 's-3'); addStep(d.habits[0], 'Drei');
+      return [stepNames(d), d.habits[0].steps.length, d.habits[0].steps[4]]; })(),
+    [['Eins', 'Zwei', 'Vier', 'Fünf', 'Drei'], 5, { id: 's-3', name: 'Drei' }]],
+  ['E3b: nie abgehakter Punkt wird ganz entfernt; ohne Punkte kein leeres Feld',
+    (() => { const d = withSteps(['Nur einer']); removeStep(d, 'duolingo', 's-1'); return 'steps' in d.habits[0]; })(), false],
+  ['E3b: neue Kennung kollidiert nie mit einer alten',
+    (() => { const d = tickSteps(withSteps(['A', 'B']), STEP_DAY, 's-2'); removeStep(d, 'duolingo', 's-1'); removeStep(d, 'duolingo', 's-2');
+      addStep(d.habits[0], 'C'); return new Set(d.habits[0].steps.map((s) => s.id)).size === d.habits[0].steps.length
+        && !checkedSteps(d, STEP_DAY, 'duolingo').includes(activeSteps(d.habits[0])[0].id); })(), true],
+  ['E3b: Namen prüfen: Leerzeichen weg; leer, doppelt, 41 Zeichen und der 21. Punkt abgelehnt',
+    (() => { const h = withSteps(['Eins']).habits[0];
+      const full = withSteps(Array.from({ length: 20 }, (_, i) => `P${i}`)).habits[0];
+      return [addStep(h, '  Zwei ').step.name, addStep(h, ' ').ok, addStep(h, 'Eins').ok, addStep(h, 'x'.repeat(41)).ok,
+        activeSteps(full).length, addStep(full, 'zu viel').ok]; })(), ['Zwei', false, false, false, 20, false]],
+  ['E3b: umbenennen behält die Häkchen; doppelter Name wird abgelehnt',
+    (() => { const d = JSON.parse(JSON.stringify(STEPS_DATA));
+      const ok = renameStep(d.habits[0], 's-1', 'Neu').ok; const twice = renameStep(d.habits[0], 's-1', 'Zwei').ok;
+      return [ok, twice, stepsForDay(d, d.habits[0], STEP_DAY, STEP_DAY)[0]]; })(), [true, false, { id: 's-1', name: 'Neu', checked: true }]],
+  ['E3b: verschieben überspringt entfernte Punkte; am Rand passiert nichts',
+    (() => { const d = JSON.parse(JSON.stringify(STEPS_DATA)); removeStep(d, 'duolingo', 's-3');
+      moveStep(d.habits[0], 's-4', -1); const first = stepNames(d); moveStep(d.habits[0], 's-1', -1);
+      return [first, stepNames(d)]; })(), [['Eins', 'Vier', 'Zwei', 'Fünf'], ['Eins', 'Vier', 'Zwei', 'Fünf']]],
+  ['E3b: Gewohnheit endgültig löschen → ihre Häkchen weg, andere bleiben',
+    (() => { const d = JSON.parse(JSON.stringify(STEPS_DATA)); toggleStep(d, STEP_DAY, 'kraft', 's-1');
+      archiveHabit(d, 'duolingo', '2026-12-14'); deleteHabit(d, 'duolingo'); return d.checks; })(), { [STEP_DAY]: { kraft: ['s-1'] } }],
+  ['E-T14: Backup mit Unterpunkten (auch entfernten) exportieren und importieren → alles gleich',
+    (() => { const d = JSON.parse(JSON.stringify(STEPS_DATA)); removeStep(d, 'duolingo', 's-3');
+      return JSON.stringify(importIntoEmptyApp(buildExportText(d, BACKUP_NOW)).loaded) === JSON.stringify(d); })(), true],
+  ['E-T14: speichern und neu laden → Unterpunkte und Häkchen gleich',
+    (() => { const store = fakeStore(); saveData(STEPS_DATA, store); return loadData(store); })(), STEPS_DATA],
+  ['E-T14: kaputte Unterpunkte im Backup → abgelehnt',
+    [(d) => { d.habits[0].steps = 'x'; }, (d) => { d.habits[0].steps = [{ id: 's-1' }]; },
+      (d) => { d.habits[0].steps[1].id = 's-1'; }, (d) => { d.checks = []; }, (d) => { d.checks['2026-02-30'] = {}; },
+      (d) => { d.checks[STEP_DAY].duolingo = 's-1'; }, (d) => { d.checks[STEP_DAY].duolingo = ['s-1', 's-1']; }].map(stepsBackup),
+    [false, false, false, false, false, false, false]],
+];
+
+for (const [name, actual, expected] of stepCases) showCase(name, actual, expected);
+
 // C-T28: Die Vorschau kann keine echten Daten lesen oder speichern
 async function runPreviewSafetyTest() {
   const get = async (path) => (await fetch(path, { cache: 'no-store' })).text();

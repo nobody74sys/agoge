@@ -42,6 +42,7 @@ const quoteElement = document.getElementById('quote-text');
 let data = loadData();
 let shownDay = null;    // welcher Tag gerade angezeigt wird
 let openPicker = null;  // id der Gewohnheit, deren Auswahl gerade aufgeklappt ist
+let openSteps = null;   // id der Gewohnheit, deren Unterpunkte gerade aufgeklappt sind
 let ui = loadUiState(); // was schon gezeigt wurde (Vollbild heute, zuletzt gemeldeter Rang)
 
 // ---------- Avatar, Hinweis, Vollbild und Rang-Meldung (Etappe C4) ----------
@@ -245,6 +246,17 @@ function render() {
     row.append(checkButton, calendarButton);
     item.appendChild(row);
     if (isCounter(habit)) item.appendChild(buildCounterBar(habit.counter.reps, done));
+    if (activeSteps(habit).length > 0) {
+      const steps = stepsForDay(data, habit, day, day);
+      const open = openSteps === habit.id;
+      const toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'steps-toggle';
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.textContent = `${open ? '▾' : '▸'} Unterpunkte ${stepsCount(steps)}`;
+      item.appendChild(toggle);
+      if (open) item.appendChild(buildStepList(steps));
+    }
 
     // Aufgeklappte Auswahl (nur bei Gewohnheiten mit options, z. B. Ausdauer)
     if (openPicker === habit.id && !done) {
@@ -253,6 +265,31 @@ function render() {
 
     listElement.appendChild(item);
   }
+}
+
+// Liste der Unterpunkte zum Abhaken. Wird auch im Monatskalender benutzt (calendar.js).
+function buildStepList(steps, readOnly = false) {
+  const list = document.createElement('ul');
+  list.className = 'step-list';
+  for (const step of steps) {
+    const item = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'step' + (step.checked ? ' checked' : '');
+    button.dataset.stepId = step.id;
+    button.disabled = readOnly;
+    button.setAttribute('aria-pressed', String(step.checked));
+    const box = document.createElement('span');
+    box.className = 'step-box';
+    box.setAttribute('aria-hidden', 'true');
+    const name = document.createElement('span');
+    name.className = 'step-name';
+    name.textContent = step.name;
+    button.append(box, name);
+    item.appendChild(button);
+    list.appendChild(item);
+  }
+  return list;
 }
 
 // Zeile unter einer Gewohnheit mit Zähler: "−" nimmt den letzten Satz zurück,
@@ -320,6 +357,23 @@ listElement.addEventListener('click', (event) => {
   if (calendarButton) {
     openPicker = null;
     openCalendar(calendarButton.dataset.habitId); // steht in calendar.js
+    return;
+  }
+
+  // Unterpunkte auf- und zuklappen oder abhaken. Das ändert nie den Haken der
+  // Gewohnheit, deshalb ist danach auch kein Kampftag zu prüfen.
+  const stepsToggle = event.target.closest('button.steps-toggle');
+  const stepButton = event.target.closest('button.step');
+  if (stepsToggle) {
+    const habitId = habitIdOfRow(stepsToggle);
+    openSteps = openSteps === habitId ? null : habitId;
+    render();
+    return;
+  }
+  if (stepButton) {
+    toggleStep(data, shownDay, habitIdOfRow(stepButton), stepButton.dataset.stepId);
+    saveData(data);
+    render();
     return;
   }
 

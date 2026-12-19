@@ -12,6 +12,7 @@
 - `backup.js` – Export/Import (reine Funktionen), `data-view.js` – Ansicht „Daten“.
 - `manage.js` – Gewohnheiten anlegen, umbenennen, archivieren, löschen.
 - `counter.js` – Zähler „mehrmals am Tag“: Sätze und Stückzahl (reine Funktionen).
+- `steps.js` – eigene Unterpunkte je Gewohnheit, Häkchen getrennt von den Einträgen (reine Funktionen).
 - `rank.js` – Kampftage, Rang, Abzeichen, Avatar-Wahl (reine Funktionen auf Basis von `calculateDayStatus`).
 - `rank-texts.js` – Texte zu Rängen, Abzeichen und Kampftagen (Sprüche, Erklärungen, neue Elemente).
 - `profile.js` – Profil mit Skin-Auswahl und Ansicht „Ränge“.

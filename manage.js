@@ -37,7 +37,7 @@ function isArchivedNow(habit) {
 // Neue, nie zuvor benutzte Kennung, z. B. "h-mio3k2x8"
 function newHabitId(data, now) {
   const used = new Set(data.habits.map((habit) => habit.id));
-  for (const area of [data.entries, data.notes || {}]) {
+  for (const area of [data.entries, data.notes || {}, data.checks || {}]) {
     for (const day of Object.keys(area)) {
       for (const habitId of Object.keys(area[day])) used.add(habitId);
     }
@@ -156,7 +156,7 @@ function countNotes(data, habitId) {
   return count;
 }
 
-// Endgültig löschen: Gewohnheit, alle ihre Einträge und Notizen. Nur für archivierte Gewohnheiten.
+// Endgültig löschen: Gewohnheit, alle ihre Einträge, Notizen und Unterpunkte. Nur für archivierte Gewohnheiten.
 function deleteHabit(data, habitId) {
   const habit = findHabit(data, habitId);
   if (!habit) return failed('Gewohnheit nicht gefunden.');
@@ -170,6 +170,7 @@ function deleteHabit(data, habitId) {
     delete data.notes[day][habitId];
     if (Object.keys(data.notes[day]).length === 0) delete data.notes[day];
   }
+  deleteStepChecks(data, habitId); // steps.js
   return { ok: true };
 }
 
