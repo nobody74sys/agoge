@@ -66,6 +66,15 @@ function openCalendar(habitId, returnView = todayView) {
   renderCalendar();
 }
 
+// Kalender direkt an einem Tag öffnen, mit aufgeklappter Auswahl bzw. Zähler
+// (aus der Karte "Gestern vergessen?", Etappe H2)
+function openCalendarOn(habitId, day) {
+  openCalendar(habitId);
+  calMonth = day.slice(0, 7); // gestern kann im Vormonat liegen
+  renderCalendar();
+  calGrid.querySelector(`[data-day="${day}"]`).click();
+}
+
 // Zurück aus der 12-Monats-Übersicht: Kalender im Monat des Tages, Tag markiert.
 // day = null: einfach zurück zum zuletzt gezeigten Monat.
 function showCalendarAt(day) {

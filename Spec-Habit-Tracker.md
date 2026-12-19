@@ -1,6 +1,6 @@
 # Spec: Eigener Gewohnheiten-Tracker (Ersatz für Habitify)
 
-Stand: 19.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10) · Etappe B gebaut (Notizen, 12-Monats-Übersicht, siehe Abschnitt 11) · Etappe C gebaut (Avatar, Ränge und Abzeichen, siehe Abschnitt 12) · Etappe D1 gebaut (Neuinstallation startet leer, siehe Abschnitt 13) · Etappe E gebaut (Gesamtkalender, Joker und Rettung für Wochenziele, Zähler, eigene Unterpunkte, siehe Abschnitt 14) · Etappe F gebaut (neuer Avatar, siehe Abschnitt 15) · Etappe G gebaut (Backup-Hinweis, Auswertung für den Zähler, siehe Abschnitt 16)
+Stand: 19.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10) · Etappe B gebaut (Notizen, 12-Monats-Übersicht, siehe Abschnitt 11) · Etappe C gebaut (Avatar, Ränge und Abzeichen, siehe Abschnitt 12) · Etappe D1 gebaut (Neuinstallation startet leer, siehe Abschnitt 13) · Etappe E gebaut (Gesamtkalender, Joker und Rettung für Wochenziele, Zähler, eigene Unterpunkte, siehe Abschnitt 14) · Etappe F gebaut (neuer Avatar, siehe Abschnitt 15) · Etappe G gebaut (Backup-Hinweis, Auswertung für den Zähler, siehe Abschnitt 16) · Etappe H gebaut (Heute-Liste sortiert, Gestern nachtragen, siehe Abschnitt 17)
 Name: *Agoge* (entschieden 06.12.2026, siehe Abschnitt 9)
 
 ---
@@ -62,6 +62,9 @@ Eine eigene Web-App (PWA) ersetzt Habitify. Sie liegt mit eigenem Icon auf dem i
 15. Avatar überarbeiten: feinere Zeichnung, männlich/weiblich, mehr Auswahl beim Aussehen schon ab dem ersten Rang (z. B. Hautton, Frisur, Haarfarbe, Bart, Kleidung). → **erledigt in Etappe F** (Abschnitt 15)
 16. Backup-Hinweis: Die App merkt sich, wann zuletzt ein Backup exportiert wurde, zeigt das in der Ansicht „Daten“ an und erinnert beim Öffnen, wenn es zu lange her ist (Vorschlag: 30 Tage). Geht ohne Server. → **erledigt in Etappe G1** (Abschnitt 16)
 17. Auswertung für den Zähler: Summen pro Woche und Monat (z. B. „420 Liegestütze diese Woche“) und der beste Tag. Geht ohne Server. → **erledigt in Etappe G2** (Abschnitt 16)
+18. Heute-Liste: Offenes nach oben, Erledigtes nach unten, Zähler immer ganz oben. → **erledigt in Etappe H1** (Abschnitt 17)
+19. „Gestern vergessen?“: gestern Offenes auf der Startseite nachtragen. → **erledigt in Etappe H2** (Abschnitt 17)
+20. Erledigte Gewohnheiten in der Heute-Liste einklappen. → **erledigt in Etappe H3** (Abschnitt 17)
 
 ## 5. Daten
 **Gewohnheiten** *(bis Etappe A2 fest im Code; seit A2 im Speicher und in der App verwaltet. Diese Liste ist die Startliste nur noch für die Migration von Version-1-Daten und Backups im Format 1. Eine Neuinstallation (leerer Speicher) startet seit Etappe D1 mit leerer Liste, siehe Abschnitt 13.)*
@@ -628,3 +631,49 @@ Stand: 444 von 444 grün (mit den Tests zum echten Backup aus `private/`).
 | G-T32 | Feld leer; Tag ohne Sätze; alter Haken | nichts ändert sich | automatisch ✓ |
 | G-T33 | Früherer Tag mit Satz ohne Zahl | bleibt; Streak und Joker gleich | automatisch ✓ |
 | G-T34 | Gemischte Sätze | „(2 ohne Zahl)“ | automatisch ✓ |
+
+## 17. Etappe H: Heute-Liste *(gebaut 19.12.2026)*
+Anlass: Bei vielen Gewohnheiten standen die noch offenen zufällig unten und waren auf dem Handy nicht zu sehen. Speicherformat v5 und Backup-Format 5 bleiben. Service Worker `agoge-v21`.
+
+### H1: Offenes nach oben *(Plan freigegeben)*
+- **Reihenfolge:** (1) Zähler, immer oben, auch nach dem ersten Satz · (2) noch offen · (3) Wochenziel schon erreicht, heute nicht abgehakt *(Annahme)* · (4) erledigt, unter der Überschrift „Erledigt (5)“ *(Annahme)*. Innerhalb einer Gruppe gilt die Reihenfolge aus „Daten“; sie wird nie verändert.
+- **Verzögert:** Nach einem Tipp bleibt alles etwa 1 Sekunde stehen, jeder weitere Tipp verlängert das. Erst dann rutschen die Zeilen (bei „Bewegung reduzieren“ ohne Animation) *(Annahme)*.
+- **Beim Eintippen einer Stückzahl** bewegt sich nichts; einsortiert wird nach dem Verlassen des Feldes *(Annahme)*.
+
+### H2: „Gestern vergessen?“ *(Idee freigegeben, Einzelheiten sind Annahmen)*
+- **Karte** über der Heute-Liste mit allem, was gestern fällig war und keinen Haken hat. Antippen trägt den Haken für gestern nach; Serie und Joker werden wie immer neu berechnet. Etwa 1 Sekunde lang nimmt ein zweiter Tipp ihn wieder zurück, danach geht das im Kalender.
+- **Zähler und Gewohnheiten mit Auswahl** (mit „›“) öffnen den Kalender direkt am gestrigen Tag, weil Satzzahl bzw. Auswahl gebraucht wird.
+- **Nicht dabei:** Wochenziele (kein einzelner Tag ist Pflicht), Ruhetage, archivierte Gewohnheiten, Gewohnheiten ab heute.
+- **„Ausblenden“** gilt bis zum nächsten Tag (`yesterdayHiddenOn` in `agoge-ui`, nicht im Backup).
+
+### H3: „Erledigt“ einklappen *(Idee freigegeben)*
+- Tipp auf „Erledigt (5)“ klappt die erledigten Zeilen ein und aus. Die App merkt sich das (`doneCollapsed` in `agoge-ui`, nicht im Backup). Standard: ausgeklappt *(Annahme)*.
+
+**Code:** `todayOrder`, `openYesterday`, `needsCalendar` (today.js, reine Funktionen), `renderHeld`, `settle`, `renderYesterday` (app.js), `openCalendarOn` (calendar.js).
+**Bewusst geänderte ältere Tests:** fünf Tests zum Anzeige-Zustand (C2, G1, G-T10) erwarten zusätzlich die zwei neuen Felder.
+
+### Testfälle Etappe H
+Stand: 460 von 460 grün (mit den Tests zum echten Backup aus `private/`). Stand der Testdaten: Sa 19.12.2026.
+
+| # | Situation | Erwartet | Prüfung |
+|---|---|---|---|
+| H-T1 | A, B, C offen, B abhaken | A, C, dann „Erledigt (1)“: B | automatisch ✓ + Browser |
+| H-T2 | Haken bei B zurücknehmen | wieder A, B, C | automatisch ✓ + Browser |
+| H-T3 | Zähler steht in „Daten“ ganz unten | in der Heute-Liste ganz oben, auch nach 3 Sätzen | automatisch ✓ + Browser |
+| H-T4 | Wochenziel 3/3, heute kein Haken | unter den offenen, über „Erledigt“; nächste Woche wieder offen | automatisch ✓ + Browser |
+| H-T5 | Wochenziel 1/3, heute abgehakt | unter „Erledigt“ | automatisch ✓ + Browser |
+| H-T6 | Ausdauer antippen, noch nichts gewählt | bleibt stehen, erst nach der Wahl nach unten | Browser ✓ |
+| H-T7 | Alle Unterpunkte abgehakt, Gewohnheit nicht | bleibt bei den offenen | automatisch ✓ + Browser |
+| H-T8 | Zwei Zeilen schnell nacheinander abhaken | beide richtig abgehakt, dann rutschen beide | automatisch ✓ + Browser |
+| H-T9 | Nächster Tag | wieder die eigene Reihenfolge, Zähler oben | automatisch ✓ + Browser |
+| H-T10 | Reihenfolge in „Daten“ und Einträge | unverändert | automatisch ✓ + Browser |
+| H-T11 | Gestern A erledigt, B und C offen | Karte mit B und C | automatisch ✓ + Browser |
+| H-T12 | Gestern alles erledigt | keine Karte | automatisch ✓ |
+| H-T13 | Wochenziel, Ruhetag, Start heute, archiviert | nicht in der Karte | automatisch ✓ |
+| H-T14 | Serie 12 mit verbrauchtem Joker, gestern nachtragen | Serie 12, Joker wieder da (1 → 2) | automatisch ✓ + Browser |
+| H-T15 | Zähler in der Karte antippen | Kalender am gestrigen Tag, „+ Satz“ trägt nach, danach aus der Karte weg | automatisch ✓ + Browser |
+| H-T16 | Nachgetragenen Haken gleich nochmal antippen | wieder offen | Browser ✓ |
+| H-T17 | „Ausblenden“, neu laden, nächster Tag | weg, weg, wieder da | Browser ✓ |
+| H-T18 | Ausgeblendet und eingeklappt merken; kaputte Werte | bleibt nach Neuladen; Kaputtes wird verworfen | automatisch ✓ + Browser |
+| H-T19 | Stückzahl eintippen, kurz nach einem Haken | Liste steht still, Zahl bleibt erhalten | Browser ✓ |
+| H-T20 | Handygröße, hell und dunkel, 40 Zeichen langer Name | lesbar, kein seitliches Scrollen | Browser (375 Punkte) ✓; **auf dem iPhone noch offen** |

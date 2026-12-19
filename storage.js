@@ -318,6 +318,8 @@ function loadUiState(store = localStorage) {
     seenRank: typeof source.seenRank === 'string' ? source.seenRank : null,
     lastBackupDay: dayOrNull(source.lastBackupDay),
     backupSnoozedUntil: dayOrNull(source.backupSnoozedUntil),
+    yesterdayHiddenOn: dayOrNull(source.yesterdayHiddenOn), // Karte "Gestern vergessen?" ausgeblendet am
+    doneCollapsed: source.doneCollapsed === true,           // "Erledigt" in der Heute-Liste eingeklappt
   };
 }
 

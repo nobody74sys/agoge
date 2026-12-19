@@ -86,6 +86,57 @@ document.getElementById('backup-hint-later').addEventListener('click', () => {
   render();
 });
 
+// ---------- Karte "Gestern vergessen?" (Etappe H2, Regeln in today.js) ----------
+const yesterdayCard = document.getElementById('yesterday-card');
+const yesterdayList = document.getElementById('yesterday-list');
+let yesterdayTicked = []; // gerade nachgetragen: bleibt kurz stehen und lässt sich zurücknehmen
+
+function renderYesterday(day) {
+  const yesterday = addDays(day, -1);
+  const open = openYesterday(data, day).map((habit) => habit.id);
+  const shown = data.habits.filter((habit) => open.includes(habit.id) || yesterdayTicked.includes(habit.id));
+  yesterdayCard.hidden = shown.length === 0 || ui.yesterdayHiddenOn === day;
+  yesterdayList.innerHTML = '';
+  for (const habit of shown) {
+    const ticked = isDone(data, yesterday, habit.id);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'yesterday-item' + (ticked ? ' ticked' : '');
+    button.dataset.habitId = habit.id;
+    if (needsCalendar(habit)) {
+      button.textContent = `${habit.name} ›`;
+      button.setAttribute('aria-label', `${habit.name} für gestern im Kalender eintragen`);
+    } else {
+      button.textContent = ticked ? `✓ ${habit.name}` : habit.name;
+      button.setAttribute('aria-label', `${habit.name} für gestern abhaken`);
+      button.setAttribute('aria-pressed', String(ticked));
+    }
+    yesterdayList.appendChild(button);
+  }
+}
+
+yesterdayList.addEventListener('click', (event) => {
+  const button = event.target.closest('button.yesterday-item');
+  if (!button) return;
+  const { habitId } = button.dataset;
+  const yesterday = addDays(shownDay, -1);
+  if (needsCalendar(findHabit(data, habitId))) {
+    openPicker = null;
+    openCalendarOn(habitId, yesterday); // steht in calendar.js
+    return;
+  }
+  toggleDone(data, yesterday, habitId);
+  saveData(data);
+  if (!yesterdayTicked.includes(habitId)) yesterdayTicked.push(habitId);
+  renderHeld();
+});
+
+document.getElementById('yesterday-hide').addEventListener('click', () => {
+  ui.yesterdayHiddenOn = shownDay;
+  saveUiState(ui);
+  renderHeld();
+});
+
 // Neuer Rang? Dann einmal melden; sonst nur still merken (siehe rankAnnouncement).
 function checkRankUp(progress) {
   const { announce, seenRank } = rankAnnouncement(ui.seenRank, progress.progress.rank.id);
@@ -151,8 +202,70 @@ function hideOverlay() {
 overlay.addEventListener('click', hideOverlay);
 rankToast.addEventListener('click', () => fadeOut(rankToast));
 
+// ---------- Reihenfolge der Heute-Liste (Etappe H1, Regeln in today.js) ----------
+// Nach einem Tipp bleibt zuerst alles an seinem Platz. Erst wenn kurz nichts mehr
+// angetippt wurde, rutschen erledigte Zeilen nach unten bzw. offene nach oben.
+const SETTLE_MS = 1000;
+const SLIDE_MS = 250;
+let shownGroups = {};      // { habitId: Gruppe }, wie gerade angezeigt
+let settleTimer = null;
+
+function renderHeld() {
+  render(shownGroups);
+  clearTimeout(settleTimer);
+  settleTimer = setTimeout(settle, SETTLE_MS);
+}
+
+function settle() {
+  // Wird gerade eine Stückzahl eingetippt, bleibt alles stehen und wird später erneut versucht.
+  // Auf das "Feld verlassen"-Signal des Browsers ist dafür kein Verlass.
+  if (document.activeElement && document.activeElement.classList.contains('reps-input')) {
+    settleTimer = setTimeout(settle, SETTLE_MS);
+    return;
+  }
+  listElement.querySelectorAll('.reps-input').forEach(applyReps); // Eingetipptes zuerst sichern
+  const before = rowTops();
+  render();
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const after = rowTops();
+  for (const [id, { item, top }] of Object.entries(after)) {
+    const moved = before[id] ? before[id].top - top : 0;
+    if (moved !== 0) {
+      item.animate([{ transform: `translateY(${moved}px)` }, { transform: 'none' }],
+        { duration: SLIDE_MS, easing: 'ease-out' });
+    }
+  }
+}
+
+// Wo steht welche Zeile gerade auf dem Bildschirm?
+function rowTops() {
+  const tops = {};
+  for (const item of listElement.querySelectorAll('.habit-row')) {
+    tops[habitIdOfRow(item)] = { item, top: item.getBoundingClientRect().top };
+  }
+  return tops;
+}
+
+// Überschrift "Erledigt (5)": Antippen klappt die erledigten Zeilen ein und aus (Etappe H3)
+function buildDoneHeader(count) {
+  const item = document.createElement('li');
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'done-toggle';
+  button.setAttribute('aria-expanded', String(!ui.doneCollapsed));
+  button.textContent = `${ui.doneCollapsed ? '▸' : '▾'} Erledigt (${count})`;
+  item.appendChild(button);
+  return item;
+}
+
 // Zeichnet die Liste für heute (komplett neu).
-function render() {
+// held = Gruppen, in denen die Zeilen vorerst bleiben (siehe renderHeld); ohne Angabe
+// wird sofort richtig einsortiert.
+function render(held = null) {
+  if (!held) {
+    clearTimeout(settleTimer);
+    yesterdayTicked = [];
+  }
   const today = getToday();
   const day = dateKey(today);
   shownDay = day;
@@ -167,11 +280,15 @@ function render() {
   renderBattleHeader(progress, day);
   checkRankUp(progress);
   renderBackupHint(day);
+  renderYesterday(day);
 
   listElement.innerHTML = '';
   // Fällig: ab Start, nicht archiviert, bei "Wochentage" nur an den gewählten Tagen
-  // (isDueOn steht in streak.js). Reihenfolge wie in der Verwaltung.
-  const dueHabits = data.habits.filter((habit) => isDueOn(habit, day));
+  // (isDueOn steht in streak.js). Offenes oben, Erledigtes unten (todayOrder in today.js).
+  const rows = todayOrder(data, day, held || {});
+  shownGroups = Object.fromEntries(rows.map(({ habit, group }) => [habit.id, group]));
+  const doneCount = rows.filter(({ group }) => group === 'done').length;
+  let doneHeaderShown = false;
 
   // Leere Liste (Etappe D1): Neuinstallation bzw. alles archiviert → Knopf zum Anlegen;
   // sonst einfach "Heute ist nichts fällig." (todayEmptyKind steht in manage.js)
@@ -195,7 +312,12 @@ function render() {
     return;
   }
 
-  for (const habit of dueHabits) {
+  for (const { habit, group } of rows) {
+    if (group === 'done') {
+      if (!doneHeaderShown) listElement.appendChild(buildDoneHeader(doneCount));
+      doneHeaderShown = true;
+      if (ui.doneCollapsed) continue;
+    }
     const done = isDone(data, day, habit.id);
     const result = calculateStreak(habit, data.entries, day);
 
@@ -387,6 +509,13 @@ listElement.addEventListener('click', (event) => {
     return;
   }
 
+  if (event.target.closest('button.done-toggle')) {
+    ui.doneCollapsed = !ui.doneCollapsed;
+    saveUiState(ui);
+    renderHeld();
+    return;
+  }
+
   // Unterpunkte auf- und zuklappen oder abhaken. Das ändert nie den Haken der
   // Gewohnheit, deshalb ist danach auch kein Kampftag zu prüfen.
   const stepsToggle = event.target.closest('button.steps-toggle');
@@ -394,13 +523,13 @@ listElement.addEventListener('click', (event) => {
   if (stepsToggle) {
     const habitId = habitIdOfRow(stepsToggle);
     openSteps = openSteps === habitId ? null : habitId;
-    render();
+    renderHeld();
     return;
   }
   if (stepButton) {
     toggleStep(data, shownDay, habitIdOfRow(stepButton), stepButton.dataset.stepId);
     saveData(data);
-    render();
+    renderHeld();
     return;
   }
 
@@ -447,7 +576,7 @@ listElement.addEventListener('click', (event) => {
     saveUiState(ui);
     showOverlay(shownDay, calculateProgress(data.habits, data.entries, shownDay));
   }
-  render();
+  renderHeld();
 });
 
 // Zu welcher Gewohnheit gehört dieses Element in der Liste?

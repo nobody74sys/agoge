@@ -54,6 +54,15 @@
       </div>
     </section>
 
+    <!-- Gestern offen gebliebene Gewohnheiten nachtragen (Etappe H2) -->
+    <section id="yesterday-card" class="data-card yesterday-card" aria-labelledby="yesterday-title" hidden>
+      <div class="yesterday-head">
+        <h2 id="yesterday-title">Gestern vergessen?</h2>
+        <button type="button" id="yesterday-hide" class="yesterday-hide">Ausblenden</button>
+      </div>
+      <div id="yesterday-list" class="yesterday-list"></div>
+    </section>
+
     <!-- Hier fügt app.js die Gewohnheiten ein -->
     <ul id="habit-list" class="habit-list"></ul>
 
@@ -367,6 +376,7 @@
   <script src="manage.js"></script>
   <script src="counter.js"></script>
   <script src="steps.js"></script>
+  <script src="today.js"></script>
   <script src="backup.js"></script>
   <script src="calendar.js"></script>
   <script src="year.js"></script>

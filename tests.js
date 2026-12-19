@@ -25,6 +25,9 @@ function result(streak, jokers, rescueUntil = null) {
   return { streak, jokers, rescueUntil };
 }
 
+// Anzeige-Zustand der Heute-Liste (Etappe H), wenn nichts gespeichert ist
+const NO_TODAY_UI = { yesterdayHiddenOn: null, doneCollapsed: false };
+
 const MO_FR = range('2026-12-07', '2026-12-11');
 
 // Ausgangslage T2: Mo, Di erledigt, Mi verpasst, Do–So erledigt
@@ -1233,11 +1236,11 @@ const storageCases = [
       const empty = loadUiState(store);
       saveUiState({ celebratedDay: '2026-12-13', seenRank: 'hoplit' }, store);
       return [empty, loadUiState(store)];
-    })(), [{ celebratedDay: null, seenRank: null, lastBackupDay: null, backupSnoozedUntil: null },
-      { celebratedDay: '2026-12-13', seenRank: 'hoplit', lastBackupDay: null, backupSnoozedUntil: null }]],
+    })(), [{ celebratedDay: null, seenRank: null, lastBackupDay: null, backupSnoozedUntil: null, ...NO_TODAY_UI },
+      { celebratedDay: '2026-12-13', seenRank: 'hoplit', lastBackupDay: null, backupSnoozedUntil: null, ...NO_TODAY_UI }]],
   ['C2: Anzeige-Zustand unlesbar → nichts gezeigt',
     loadUiState(fakeStore({ [UI_KEY]: 'kaputt{' })),
-    { celebratedDay: null, seenRank: null, lastBackupDay: null, backupSnoozedUntil: null }],
+    { celebratedDay: null, seenRank: null, lastBackupDay: null, backupSnoozedUntil: null, ...NO_TODAY_UI }],
   ['C2: Anzeige-Zustand steht nicht im Backup, Import lässt ihn unverändert',
     (() => {
       const store = fakeStore({ [UI_KEY]: '{"celebratedDay":"2026-12-13","seenRank":"pais"}' });
@@ -1286,17 +1289,17 @@ const backupHintCases = [
     [null, null, null, null]],
   ['G-T10: alter Anzeige-Zustand ohne Backup-Angaben → alte Werte bleiben',
     loadUiState(fakeStore({ [UI_KEY]: '{"celebratedDay":"2026-12-13","seenRank":"pais"}' })),
-    { celebratedDay: '2026-12-13', seenRank: 'pais', lastBackupDay: null, backupSnoozedUntil: null }],
+    { celebratedDay: '2026-12-13', seenRank: 'pais', lastBackupDay: null, backupSnoozedUntil: null, ...NO_TODAY_UI }],
   ['G-T10: kaputte Backup-Angaben → nur diese werden verworfen',
     loadUiState(fakeStore({ [UI_KEY]: '{"seenRank":"pais","lastBackupDay":"2026-02-31","backupSnoozedUntil":7}' })),
-    { celebratedDay: null, seenRank: 'pais', lastBackupDay: null, backupSnoozedUntil: null }],
+    { celebratedDay: null, seenRank: 'pais', lastBackupDay: null, backupSnoozedUntil: null, ...NO_TODAY_UI }],
   ['G1: Backup-Angaben speichern und wieder laden',
     (() => {
       const store = fakeStore();
       const state = { celebratedDay: null, seenRank: null, lastBackupDay: G_TODAY, backupSnoozedUntil: '2026-12-26' };
       saveUiState(state, store);
       return loadUiState(store);
-    })(), { celebratedDay: null, seenRank: null, lastBackupDay: G_TODAY, backupSnoozedUntil: '2026-12-26' }],
+    })(), { celebratedDay: null, seenRank: null, lastBackupDay: G_TODAY, backupSnoozedUntil: '2026-12-26', ...NO_TODAY_UI }],
   ['G-T11: gestern exportiert → „gestern“ (Kalendertage, nicht Stunden)',
     backupState(dateKey(new Date(2026, 11, 18, 23, 50)), dateKey(new Date(2026, 11, 19, 0, 10))),
     ['Letztes Backup: 18.12.2026 (gestern).', false]],
@@ -2041,6 +2044,77 @@ const stepCases = [
 ];
 
 for (const [name, actual, expected] of stepCases) showCase(name, actual, expected);
+
+// ---------- Etappe H: Heute-Liste ----------
+const H_DAY = '2026-12-19'; // Samstag
+const H_YESTERDAY = '2026-12-18';
+const habitOf = (id, more = {}) => ({ id, name: id, rhythm: 'daily', startDate: '2026-12-07', ...more });
+const H_ABC = [habitOf('a'), habitOf('b'), habitOf('c')];
+const H_WEEK = habitOf('w', { rhythm: 'weekly', target: 3 });
+const H_COUNT = habitOf('z', { counter: { reps: 10 } });
+// { Tag: ['a', 'b'] } → Einträge
+const ticks = (days) => Object.fromEntries(Object.entries(days)
+  .map(([day, ids]) => [day, Object.fromEntries(ids.map((id) => [id, { done: true }]))]));
+const orderText = (d, day = H_DAY, held = {}) =>
+  todayOrder(d, day, held).map(({ habit, group }) => `${habit.id}:${group}`).join(' ');
+const missedYesterday = (habits, days = {}, today = H_DAY) =>
+  openYesterday(dataOf(habits, ticks(days)), today).map((habit) => habit.id);
+
+const todayCases = [
+  ['H-T1: B abgehakt → A, C, dann B unter „Erledigt“',
+    orderText(dataOf(H_ABC, ticks({ [H_DAY]: ['b'] }))), 'a:open c:open b:done'],
+  ['H-T2: Haken bei B zurückgenommen → wieder A, B, C',
+    (() => { const d = dataOf(H_ABC, ticks({ [H_DAY]: ['b'] })); toggleDone(d, H_DAY, 'b'); return orderText(d); })(),
+    'a:open b:open c:open'],
+  ['H-T3: Zähler steht ganz oben, auch nach 3 Sätzen',
+    (() => { const d = dataOf([...H_ABC, H_COUNT], {}); const before = orderText(d);
+      for (let i = 0; i < 3; i += 1) addSet(d, H_DAY, 'z', 10);
+      return [before, orderText(d)]; })(),
+    ['z:counter a:open b:open c:open', 'z:counter a:open b:open c:open']],
+  ['H-T4: Wochenziel 3/3, heute kein Haken → unter den offenen, über „Erledigt“',
+    orderText(dataOf([H_WEEK, ...H_ABC], ticks({ '2026-12-14': ['w'], '2026-12-15': ['w'], '2026-12-16': ['w'], [H_DAY]: ['a'] }))),
+    'b:open c:open w:reached a:done'],
+  ['H-T4: Wochenziel 2/3 → offen; neue Woche nach 3/3 → wieder offen',
+    [orderText(dataOf([H_WEEK], ticks({ '2026-12-14': ['w'], '2026-12-15': ['w'] }))),
+      orderText(dataOf([H_WEEK], ticks({ '2026-12-14': ['w'], '2026-12-15': ['w'], '2026-12-16': ['w'] })), '2026-12-21')],
+    ['w:open', 'w:open']],
+  ['H-T5: Wochenziel 1/3, heute abgehakt → „Erledigt“',
+    orderText(dataOf([H_WEEK, ...H_ABC], ticks({ [H_DAY]: ['w'] }))), 'a:open b:open c:open w:done'],
+  ['H-T7: alle Unterpunkte abgehakt, Gewohnheit nicht → bleibt offen',
+    (() => { const habit = habitOf('s'); const d = dataOf([habit, ...H_ABC], ticks({ [H_DAY]: ['a'] }));
+      addStep(habit, 'Dehnen');
+      toggleStep(d, H_DAY, 's', habit.steps[0].id);
+      return [stepsForDay(d, habit, H_DAY, H_DAY)[0].checked, orderText(d)]; })(),
+    [true, 's:open b:open c:open a:done']],
+  ['H-T8: direkt nach dem Antippen bleiben die Zeilen noch an ihrem Platz',
+    orderText(dataOf(H_ABC, ticks({ [H_DAY]: ['a', 'b'] })), H_DAY, { a: 'open', b: 'open', c: 'open' }),
+    'a:open b:open c:open'],
+  ['H-T9: nächster Tag → wieder die eigene Reihenfolge, Zähler oben',
+    orderText(dataOf([...H_ABC, H_COUNT], ticks({ [H_DAY]: ['a', 'b', 'z'] })), '2026-12-20'),
+    'z:counter a:open b:open c:open'],
+  ['H-T10: Einsortieren ändert weder Reihenfolge in „Daten“ noch Einträge',
+    (() => { const d = dataOf([...H_ABC, H_COUNT], ticks({ [H_DAY]: ['a'] })); const before = JSON.stringify(d);
+      todayOrder(d, H_DAY); openYesterday(d, H_DAY); return JSON.stringify(d) === before; })(), true],
+  ['H-T11: gestern A erledigt, B und C offen → B, C',
+    missedYesterday(H_ABC, { [H_YESTERDAY]: ['a'] }), ['b', 'c']],
+  ['H-T12: gestern alles erledigt → nichts', missedYesterday(H_ABC, { [H_YESTERDAY]: ['a', 'b', 'c'] }), []],
+  ['H-T13: Wochenziel, Ruhetag, Start heute, archiviert → nicht dabei; Zähler schon',
+    missedYesterday([H_WEEK, habitOf('mo', { rhythm: 'weekdays', days: [1] }), habitOf('neu', { startDate: H_DAY }),
+      habitOf('alt', { archived: [{ from: H_DAY, to: null }] }), H_COUNT]), ['z']],
+  ['H-T14: gestern nachgetragen → Serie hält, Joker bleibt',
+    (() => { const d = dataOf([DUO], done(range('2026-12-07', '2026-12-17')));
+      const read = () => { const { streak, jokers } = calculateStreak(DUO, d.entries, H_DAY); return [streak, jokers]; };
+      const before = read(); toggleDone(d, H_YESTERDAY, 'duolingo'); return [before, read()]; })(),
+    [[12, 1], [12, 2]]],
+  ['H-T15: Zähler und Auswahl öffnen den Kalender, normale Gewohnheit reicht ein Tipp',
+    [H_COUNT, habitOf('o', { options: ['Laufen'] }), H_ABC[0]].map(needsCalendar), [true, true, false]],
+  ['H-T18: ausgeblendet und eingeklappt werden gemerkt; Kaputtes wird verworfen',
+    ['{"yesterdayHiddenOn":"2026-12-19","doneCollapsed":true}', '{"yesterdayHiddenOn":"2026-02-31","doneCollapsed":"ja"}']
+      .map((text) => { const s = loadUiState(fakeStore({ [UI_KEY]: text })); return [s.yesterdayHiddenOn, s.doneCollapsed]; }),
+    [['2026-12-19', true], [null, false]]],
+];
+
+for (const [name, actual, expected] of todayCases) showCase(name, actual, expected);
 
 // C-T28: Die Vorschau kann keine echten Daten lesen oder speichern
 async function runPreviewSafetyTest() {

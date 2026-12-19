@@ -1747,3 +1747,75 @@ button.overall-day {
 .steps-line .manage-button {
   flex: none;
 }
+
+/* Überschrift der erledigten Gewohnheiten in der Heute-Liste (Etappe H) */
+.done-toggle {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Karte "Gestern vergessen?" (Etappe H2), bewusst flach gehalten */
+.yesterday-card {
+  margin-bottom: 16px;
+  padding-top: 8px;
+}
+
+.yesterday-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.yesterday-head h2 {
+  margin: 0;
+}
+
+.yesterday-hide {
+  min-height: 44px;
+  padding: 8px 0 8px 12px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.yesterday-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.yesterday-item {
+  min-height: 40px;
+  max-width: 100%;
+  padding: 8px 14px;
+  border: 1.5px solid var(--accent);
+  border-radius: 20px;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.yesterday-item.ticked {
+  background: var(--accent);
+  color: #ffffff;
+}

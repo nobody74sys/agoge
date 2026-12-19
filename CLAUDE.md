@@ -13,6 +13,7 @@
 - `manage.js` – Gewohnheiten anlegen, umbenennen, archivieren, löschen.
 - `counter.js` – Zähler „mehrmals am Tag“: Sätze, Stückzahl, Bezeichnung und Auswertung (reine Funktionen).
 - `steps.js` – eigene Unterpunkte je Gewohnheit, Häkchen getrennt von den Einträgen (reine Funktionen).
+- `today.js` – Reihenfolge der Heute-Liste und „Gestern vergessen?“ (reine Funktionen).
 - `rank.js` – Kampftage, Rang, Abzeichen, Avatar-Wahl (reine Funktionen auf Basis von `calculateDayStatus`).
 - `rank-texts.js` – Texte zu Rängen, Abzeichen und Kampftagen (Sprüche, Erklärungen, neue Elemente).
 - `profile.js` – Profil mit Skin-Auswahl und Ansicht „Ränge“.
