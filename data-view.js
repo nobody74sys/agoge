@@ -3,11 +3,12 @@
 // Die Rechen- und Prüffunktionen stehen in manage.js und backup.js,
 // das Speichern in storage.js.
 //
-// Nutzt aus app.js: data, render(), getToday()
+// Nutzt aus app.js: data, ui, render(), getToday()
 // (wird erst beim Antippen gebraucht, deshalb darf app.js später geladen werden)
 
 const dataView = document.getElementById('data-view');
 const dataCurrent = document.getElementById('data-current');
+const dataLastBackup = document.getElementById('data-last-backup');
 const dataStatus = document.getElementById('data-status');
 const importFile = document.getElementById('import-file');
 const importConfirm = document.getElementById('import-confirm');
@@ -16,12 +17,6 @@ const importPreview = document.getElementById('import-preview');
 let pendingImport = null; // geprüftes Backup, das auf "Ersetzen" wartet
 
 // ---------- Texte ----------
-
-// "2026-12-06" → "06.12.2026"
-function germanDate(day) {
-  const [y, m, d] = day.split('-');
-  return `${d}.${m}.${y}`;
-}
 
 // z. B. "8 Gewohnheiten (1 archiviert), 143 Einträge (05.12.2026–06.12.2026)"
 function summaryText(summary) {
@@ -56,6 +51,20 @@ function openDataView() {
 function renderDataView() {
   renderHabitManager();
   dataCurrent.textContent = `Aktuell gespeichert: ${summaryText(backupSummary(data))}.`;
+  renderLastBackup();
+}
+
+// "Letztes Backup: 19.11.2026 (vor 30 Tagen)." (Etappe G1)
+function renderLastBackup() {
+  dataLastBackup.textContent = lastBackupText(ui.lastBackupDay, dateKey(getToday()));
+}
+
+// Merkt sich den Tag des letzten Backups; ein "Später" ist damit erledigt.
+function rememberBackup(day) {
+  ui.lastBackupDay = day;
+  ui.backupSnoozedUntil = null;
+  saveUiState(ui);
+  renderLastBackup();
 }
 
 function closeDataView() {
@@ -102,6 +111,7 @@ async function shareFile(text, name) {
 async function exportBackup() {
   hideImportConfirm();
   const now = new Date();
+  const today = dateKey(getToday());
   const name = exportFileName(now);
   const text = buildExportText(data, now);
 
@@ -113,6 +123,8 @@ async function exportBackup() {
   if (result === 'unsupported') {
     downloadFile(new File([text], name, { type: 'application/json' }));
   }
+  // Ob die Datei wirklich gesichert wurde, verrät das iPhone der App nicht.
+  rememberBackup(today);
   showStatus(`Backup erstellt: ${name}`);
 }
 
@@ -162,6 +174,7 @@ async function handleChosenFile() {
 
 function applyImport() {
   if (!pendingImport) return;
+  const importedDay = backupDayOfImport(pendingImport.exportedAt, dateKey(getToday()));
   const ok = replaceAllData(pendingImport.data);
   hideImportConfirm();
   if (!ok) {
@@ -170,6 +183,7 @@ function applyImport() {
   }
   data = loadData(); // Variable aus app.js: ab jetzt mit den importierten Daten rechnen
   markRankSeen(); // nach einem Import keine Rang-Meldung (app.js)
+  if (importedDay) rememberBackup(importedDay); // der neue Stand ist so alt wie diese Datei
   resetManager();
   renderDataView();
   showStatus('Import abgeschlossen. Der vorherige Stand wurde als Sicherheitskopie aufbewahrt.');

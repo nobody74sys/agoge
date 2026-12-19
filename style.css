@@ -693,6 +693,16 @@ button.cal-day {
   background: var(--missed);
 }
 
+/* Backup-Hinweis über der Heute-Liste (Etappe G1) */
+.backup-hint {
+  margin-bottom: 16px;
+}
+
+.backup-hint p {
+  margin: 0;
+  line-height: 1.4;
+}
+
 /* Rückfrage vor dem Ersetzen */
 .import-confirm {
   margin-top: 16px;

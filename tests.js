@@ -1233,9 +1233,11 @@ const storageCases = [
       const empty = loadUiState(store);
       saveUiState({ celebratedDay: '2026-12-13', seenRank: 'hoplit' }, store);
       return [empty, loadUiState(store)];
-    })(), [{ celebratedDay: null, seenRank: null }, { celebratedDay: '2026-12-13', seenRank: 'hoplit' }]],
+    })(), [{ celebratedDay: null, seenRank: null, lastBackupDay: null, backupSnoozedUntil: null },
+      { celebratedDay: '2026-12-13', seenRank: 'hoplit', lastBackupDay: null, backupSnoozedUntil: null }]],
   ['C2: Anzeige-Zustand unlesbar → nichts gezeigt',
-    loadUiState(fakeStore({ [UI_KEY]: 'kaputt{' })), { celebratedDay: null, seenRank: null }],
+    loadUiState(fakeStore({ [UI_KEY]: 'kaputt{' })),
+    { celebratedDay: null, seenRank: null, lastBackupDay: null, backupSnoozedUntil: null }],
   ['C2: Anzeige-Zustand steht nicht im Backup, Import lässt ihn unverändert',
     (() => {
       const store = fakeStore({ [UI_KEY]: '{"celebratedDay":"2026-12-13","seenRank":"pais"}' });
@@ -1245,6 +1247,64 @@ const storageCases = [
 ];
 
 for (const [name, actual, expected] of storageCases) showCase(name, actual, expected);
+
+// ---------- Etappe G1: Backup-Hinweis ----------
+const G_TODAY = '2026-12-19';
+const G_HABITS = [{ ...DUO, startDate: '2026-12-12' }, { ...DUO, id: 'b', startDate: '2026-12-05' }];
+// [Text in "Daten", erscheint der Hinweis?]
+function backupState(last, today = G_TODAY, snoozed = null, habits = G_HABITS) {
+  return [lastBackupText(last, today), backupReminderText(habits, last, snoozed, today) !== ''];
+}
+
+const backupHintCases = [
+  ['G-T1: letztes Backup vor 29 Tagen → kein Hinweis',
+    backupState('2026-11-20'), ['Letztes Backup: 20.11.2026 (vor 29 Tagen).', false]],
+  ['G-T2: letztes Backup vor 30 Tagen → Hinweis',
+    [...backupState('2026-11-19'), backupReminderText(G_HABITS, '2026-11-19', null, G_TODAY)],
+    ['Letztes Backup: 19.11.2026 (vor 30 Tagen).', true, 'Dein letztes Backup ist 30 Tage her.']],
+  ['G-T3: Export heute → „heute“, Hinweis erst wieder ab 18.01.2027',
+    [backupState(G_TODAY), backupState(G_TODAY, '2027-01-17')[1], backupState(G_TODAY, '2027-01-18')[1]],
+    [['Letztes Backup: 19.12.2026 (heute).', false], false, true]],
+  ['G-T5: „Später“ → bis 25.12. ausgeblendet, ab 26.12. wieder da',
+    (() => {
+      const until = addDays(G_TODAY, BACKUP_SNOOZE_DAYS);
+      return [G_TODAY, '2026-12-25', '2026-12-26'].map((day) => backupState('2026-11-19', day, until)[1]);
+    })(), [false, false, true]],
+  ['G-T6: kein Backup bekannt → zählt ab dem frühesten Start (05.12.), Hinweis ab 04.01.2027',
+    [backupState(null), backupState(null, '2027-01-03')[1], backupState(null, '2027-01-04')[1]],
+    [['Noch kein Backup bekannt.', false], false, true]],
+  ['G-T7: keine Gewohnheiten, kein Backup → kein Hinweis',
+    backupState(null, '2027-12-19', null, []), ['Noch kein Backup bekannt.', false]],
+  ['G-T8: Import einer Datei vom 10.11. → gilt als letztes Backup, Hinweis',
+    (() => {
+      const text = buildExportText(emptyData(), new Date(2026, 10, 10, 20, 15));
+      const day = backupDayOfImport(parseImport(text).exportedAt, G_TODAY);
+      return [day, ...backupState(day)];
+    })(), ['2026-11-10', 'Letztes Backup: 10.11.2026 (vor 39 Tagen).', true]],
+  ['G-T9: Import ohne gültiges Exportdatum (fehlt, Unsinn, 31.02., Zukunft) → kein neues Datum',
+    [null, 'gestern', '2026-02-31T10:00:00', '2026-12-20T10:00:00'].map((at) => backupDayOfImport(at, G_TODAY)),
+    [null, null, null, null]],
+  ['G-T10: alter Anzeige-Zustand ohne Backup-Angaben → alte Werte bleiben',
+    loadUiState(fakeStore({ [UI_KEY]: '{"celebratedDay":"2026-12-13","seenRank":"pais"}' })),
+    { celebratedDay: '2026-12-13', seenRank: 'pais', lastBackupDay: null, backupSnoozedUntil: null }],
+  ['G-T10: kaputte Backup-Angaben → nur diese werden verworfen',
+    loadUiState(fakeStore({ [UI_KEY]: '{"seenRank":"pais","lastBackupDay":"2026-02-31","backupSnoozedUntil":7}' })),
+    { celebratedDay: null, seenRank: 'pais', lastBackupDay: null, backupSnoozedUntil: null }],
+  ['G1: Backup-Angaben speichern und wieder laden',
+    (() => {
+      const store = fakeStore();
+      const state = { celebratedDay: null, seenRank: null, lastBackupDay: G_TODAY, backupSnoozedUntil: '2026-12-26' };
+      saveUiState(state, store);
+      return loadUiState(store);
+    })(), { celebratedDay: null, seenRank: null, lastBackupDay: G_TODAY, backupSnoozedUntil: '2026-12-26' }],
+  ['G-T11: gestern exportiert → „gestern“ (Kalendertage, nicht Stunden)',
+    backupState(dateKey(new Date(2026, 11, 18, 23, 50)), dateKey(new Date(2026, 11, 19, 0, 10))),
+    ['Letztes Backup: 18.12.2026 (gestern).', false]],
+  ['G1: Geräteuhr zurückgestellt (Backup in der Zukunft) → nur das Datum, kein Hinweis',
+    backupState('2026-12-25'), ['Letztes Backup: 25.12.2026.', false]],
+];
+
+for (const [name, actual, expected] of backupHintCases) showCase(name, actual, expected);
 
 // ---------- Etappe C3: Avatar-Zeichnung ----------
 // Ebenen, die im SVG-Text tatsächlich vorkommen (in dieser Reihenfolge)

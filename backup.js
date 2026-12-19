@@ -36,6 +36,12 @@ function exportFileName(now) {
   return `agoge-backup-v${BACKUP_FORMAT_VERSION}-${dateKey(now)}-${time}.json`;
 }
 
+// "2026-12-06" → "06.12.2026"
+function germanDate(day) {
+  const [y, m, d] = day.split('-');
+  return `${d}.${m}.${y}`;
+}
+
 // Zeitpunkt nach Gerätezeit, z. B. "2026-12-06T20:15:00"
 function localTimestamp(date) {
   const time = [date.getHours(), date.getMinutes(), date.getSeconds()]
@@ -79,6 +85,45 @@ function backupSummary(data) {
 
 function isRealDay(key) {
   return DAY_KEY_PATTERN.test(key) && utcToKey(keyToUTC(key)) === key; // z. B. kein 31.02.
+}
+
+// ---------- Backup-Hinweis (Etappe G1) ----------
+// Gerechnet wird in Kalendertagen, nicht in Stunden.
+
+const BACKUP_REMIND_DAYS = 30; // ab so vielen Tagen ohne Backup kommt der Hinweis
+const BACKUP_SNOOZE_DAYS = 7;  // so lange blendet "Später" ihn aus
+
+function daysBetween(from, to) {
+  return Math.round((keyToUTC(to) - keyToUTC(from)) / (24 * 60 * 60 * 1000));
+}
+
+// Text für die Ansicht "Daten". lastBackupDay = null: noch kein Backup bekannt
+function lastBackupText(lastBackupDay, today) {
+  if (!lastBackupDay) return 'Noch kein Backup bekannt.';
+  const age = daysBetween(lastBackupDay, today);
+  const text = `Letztes Backup: ${germanDate(lastBackupDay)}`;
+  if (age < 0) return `${text}.`; // Geräteuhr wurde zurückgestellt
+  return `${text} (${age === 0 ? 'heute' : age === 1 ? 'gestern' : `vor ${age} Tagen`}).`;
+}
+
+// Text des Hinweises in der Heute-Liste, '' = kein Hinweis.
+// Ohne bekanntes Backup zählen die Tage ab dem frühesten Startdatum der Gewohnheiten.
+function backupReminderText(habits, lastBackupDay, snoozedUntil, today) {
+  if (snoozedUntil && today < snoozedUntil) return '';
+  const since = lastBackupDay || habits.map((habit) => habit.startDate).sort()[0];
+  if (!since) return '';
+  const age = daysBetween(since, today);
+  if (age < BACKUP_REMIND_DAYS) return '';
+  return lastBackupDay
+    ? `Dein letztes Backup ist ${age} Tage her.`
+    : 'Noch kein Backup bekannt. Deine Haken liegen nur auf diesem Gerät.';
+}
+
+// Tag, an dem eine importierte Datei exportiert wurde ("2026-11-10T20:15:00" → "2026-11-10").
+// null, wenn die Angabe fehlt, ungültig ist oder in der Zukunft liegt.
+function backupDayOfImport(exportedAt, today) {
+  const day = typeof exportedAt === 'string' ? exportedAt.slice(0, 10) : '';
+  return isRealDay(day) && day <= today ? day : null;
 }
 
 function isPlainObject(value) {

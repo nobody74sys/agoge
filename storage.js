@@ -298,9 +298,10 @@ function setAvatar(data, choice) {
 
 // ---------- Anzeige-Zustand (Etappe C) ----------
 // Merkt sich nur, was die Oberfläche schon gezeigt hat: an welchem Tag der Hinweis
-// "Kampftag erfüllt" kam und welcher Rang zuletzt gemeldet wurde. Das sind keine
-// Gewohnheitsdaten: eigener Schlüssel, nicht im Backup. Geht er verloren, kommt
-// höchstens ein Hinweis einmal zu viel.
+// "Kampftag erfüllt" kam und welcher Rang zuletzt gemeldet wurde. Seit Etappe G1 auch
+// den Tag des letzten Backups und bis wann der Backup-Hinweis ausgeblendet ist ("Später").
+// Das sind keine Gewohnheitsdaten: eigener Schlüssel, nicht im Backup. Geht er verloren,
+// kommt höchstens ein Hinweis einmal zu viel.
 const UI_KEY = 'agoge-ui';
 
 function loadUiState(store = localStorage) {
@@ -311,9 +312,12 @@ function loadUiState(store = localStorage) {
     stored = null;
   }
   const source = isObjectMap(stored) ? stored : {};
+  const dayOrNull = (value) => (typeof value === 'string' && isRealDay(value) ? value : null); // backup.js
   return {
     celebratedDay: typeof source.celebratedDay === 'string' ? source.celebratedDay : null,
     seenRank: typeof source.seenRank === 'string' ? source.seenRank : null,
+    lastBackupDay: dayOrNull(source.lastBackupDay),
+    backupSnoozedUntil: dayOrNull(source.backupSnoozedUntil),
   };
 }
 

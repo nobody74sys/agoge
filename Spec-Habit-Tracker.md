@@ -1,6 +1,6 @@
 # Spec: Eigener Gewohnheiten-Tracker (Ersatz für Habitify)
 
-Stand: 19.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10) · Etappe B gebaut (Notizen, 12-Monats-Übersicht, siehe Abschnitt 11) · Etappe C gebaut (Avatar, Ränge und Abzeichen, siehe Abschnitt 12) · Etappe D1 gebaut (Neuinstallation startet leer, siehe Abschnitt 13) · Etappe E gebaut (Gesamtkalender, Joker und Rettung für Wochenziele, Zähler, eigene Unterpunkte, siehe Abschnitt 14) · Etappe F gebaut (neuer Avatar, siehe Abschnitt 15)
+Stand: 19.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10) · Etappe B gebaut (Notizen, 12-Monats-Übersicht, siehe Abschnitt 11) · Etappe C gebaut (Avatar, Ränge und Abzeichen, siehe Abschnitt 12) · Etappe D1 gebaut (Neuinstallation startet leer, siehe Abschnitt 13) · Etappe E gebaut (Gesamtkalender, Joker und Rettung für Wochenziele, Zähler, eigene Unterpunkte, siehe Abschnitt 14) · Etappe F gebaut (neuer Avatar, siehe Abschnitt 15) · Etappe G1 gebaut (Backup-Hinweis, siehe Abschnitt 16)
 Name: *Agoge* (entschieden 06.12.2026, siehe Abschnitt 9)
 
 ---
@@ -60,6 +60,8 @@ Eine eigene Web-App (PWA) ersetzt Habitify. Sie liegt mit eigenem Icon auf dem i
 13. High Five: anderen Familienmitgliedern ein Daumen-hoch schicken. Braucht die Familienstufe mit Server (Punkt 2).
 14. Zähler pro Tag: eine Übung mehrmals am Tag machen und jedes Mal antippen (z. B. Liegestütz, 5–6× am Tag 20 Stück). → **erledigt in Etappe E3a** (Abschnitt 14). Deckt einen Teil von Punkt 4 ab.
 15. Avatar überarbeiten: feinere Zeichnung, männlich/weiblich, mehr Auswahl beim Aussehen schon ab dem ersten Rang (z. B. Hautton, Frisur, Haarfarbe, Bart, Kleidung). → **erledigt in Etappe F** (Abschnitt 15)
+16. Backup-Hinweis: Die App merkt sich, wann zuletzt ein Backup exportiert wurde, zeigt das in der Ansicht „Daten“ an und erinnert beim Öffnen, wenn es zu lange her ist (Vorschlag: 30 Tage). Geht ohne Server. → **erledigt in Etappe G1** (Abschnitt 16)
+17. Auswertung für den Zähler: Summen pro Woche und Monat (z. B. „420 Liegestütze diese Woche“) und der beste Tag. Geht ohne Server. → **geplant als Etappe G2**
 
 ## 5. Daten
 **Gewohnheiten** *(bis Etappe A2 fest im Code; seit A2 im Speicher und in der App verwaltet. Diese Liste ist die Startliste nur noch für die Migration von Version-1-Daten und Backups im Format 1. Eine Neuinstallation (leerer Speicher) startet seit Etappe D1 mit leerer Liste, siehe Abschnitt 13.)*
@@ -81,7 +83,7 @@ Eine eigene Web-App (PWA) ersetzt Habitify. Sie liegt mit eigenem Icon auf dem i
 
 **Namen in der Startliste** sind seit 06.12.2026 neutral formuliert, weil das Repository öffentlich ist. Gespeichert und gerechnet wird nur mit den Kennungen (`id`); die Namen auf dem Gerät stehen im Speicher und werden durch eine Änderung der Startliste nicht berührt.
 
-**Speicherschlüssel:** `agoge-data-v5` (die Daten, seit Etappe E3 mit Zählern), `agoge-data-v4` (Stand nach Etappe E2, seit der Migration zu v5 eingefroren, nur Sicherung), `agoge-data-v3` (Stand nach Etappe B, seit der Migration zu v4 eingefroren, nur Sicherung), `agoge-data-v2` (Stand nach A2, seit der Migration zu v3 eingefroren, nur Sicherung), `agoge-data-v1` (Stand von Version 1, eingefroren, nur Sicherung), `agoge-before-import` (Stand vor dem letzten Import), `agoge-data-v5-defekt` (nur falls der Speicher je unlesbar wäre; vorher `agoge-data-v4-defekt`, `agoge-data-v3-defekt` bzw. `agoge-data-v2-defekt`), `agoge-ui` (seit Etappe C: nur Anzeige-Zustand, kein Backup). Siehe Abschnitte 10 bis 12 und 14.
+**Speicherschlüssel:** `agoge-data-v5` (die Daten, seit Etappe E3 mit Zählern), `agoge-data-v4` (Stand nach Etappe E2, seit der Migration zu v5 eingefroren, nur Sicherung), `agoge-data-v3` (Stand nach Etappe B, seit der Migration zu v4 eingefroren, nur Sicherung), `agoge-data-v2` (Stand nach A2, seit der Migration zu v3 eingefroren, nur Sicherung), `agoge-data-v1` (Stand von Version 1, eingefroren, nur Sicherung), `agoge-before-import` (Stand vor dem letzten Import), `agoge-data-v5-defekt` (nur falls der Speicher je unlesbar wäre; vorher `agoge-data-v4-defekt`, `agoge-data-v3-defekt` bzw. `agoge-data-v2-defekt`), `agoge-ui` (seit Etappe C: nur Anzeige-Zustand, kein Backup; seit Etappe G1 auch der Tag des letzten Backups). Siehe Abschnitte 10 bis 12, 14 und 16.
 
 **Was nicht gespeichert wird:** Streaks und Joker. Sie werden bei jedem Öffnen und nach jeder Änderung **aus der Historie neu berechnet**. Nur so bleiben sie richtig, wenn vergangene Tage nachträglich geändert werden. Das ist wie eine Excel-Formel statt eines fest eingetragenen Werts.
 
@@ -541,3 +543,35 @@ Stand: 408 von 408 grün (mit den Tests zum echten Backup aus `private/`).
 | F-T7 | Backup hin und zurück; altes Backup | ohne Verlust; altes Backup wie F-T1 | automatisch ✓ |
 | F-T8 | Unbekannte Werte im Backup | Standard statt Fehler, Daten bleiben | automatisch ✓ |
 | F-T9 | Handygröße, hell und dunkel | klein erkennbar, kein seitliches Scrollen | Browser (375 Punkte) ✓; **auf dem iPhone noch offen** |
+
+## 16. Etappe G: Backup-Hinweis und Auswertung für den Zähler
+**Bauschritte:** G1 Backup-Hinweis *(gebaut 19.12.2026)* · G2 Auswertung für den Zähler *(geplant, noch nicht freigegeben)*. Beides ohne Server.
+
+### G1: Backup-Hinweis *(Plan freigegeben und gebaut 19.12.2026)*
+- **Was als Backup zählt:** ein abgeschlossenes Teilen oder ein gestarteter Download. Abbrechen zählt nicht. Ob die Datei wirklich gesichert wurde, kann die App nicht erkennen.
+- **Anzeige:** Ansicht „Daten“, z. B. „Letztes Backup: 19.11.2026 (vor 30 Tagen).“ oder „Noch kein Backup bekannt.“
+- **Hinweis:** ab dem **30. Kalendertag** über der Heute-Liste, mit „Später“ und „Zum Backup“. Er erscheint nur beim Öffnen der App (keine Push-Nachricht).
+- **„Zum Backup“** öffnet „Daten“ beim Backup-Bereich. **„Später“** blendet den Hinweis 7 Tage aus, ein Export sofort.
+- **Kein Backup bekannt:** Die 30 Tage zählen ab dem frühesten Startdatum der Gewohnheiten. Ohne Gewohnheiten kommt kein Hinweis. Exporte von vor Etappe G1 kennt die App nicht.
+- **Import:** Das Exportdatum der Datei gilt als letztes Backup. Fehlt es, ist es ungültig oder liegt es in der Zukunft, bleibt der bisherige Wert.
+- **Speicher:** `agoge-ui` hat zusätzlich `lastBackupDay` und `backupSnoozedUntil`. Speicherformat v5 und Backup-Format 5 bleiben, keine Migration.
+- **Code:** `lastBackupText`, `backupReminderText`, `backupDayOfImport` (backup.js, reine Funktionen), Anzeige in `app.js` und `data-view.js`. Service Worker `agoge-v18`.
+- **Bewusst geänderte ältere Tests:** zwei C2-Tests zum Anzeige-Zustand erwarten jetzt auch die beiden neuen Felder.
+
+### Testfälle Etappe G1
+Stand: 421 von 421 grün (mit den Tests zum echten Backup aus `private/`). Heute = Sa 19.12.2026. Das Teilen-Menü wurde im Browser nachgestellt.
+
+| # | Situation | Erwartet | Prüfung |
+|---|---|---|---|
+| G-T1 | Letztes Backup 20.11. | „vor 29 Tagen“, kein Hinweis | automatisch ✓ |
+| G-T2 | Letztes Backup 19.11. | „vor 30 Tagen“, Hinweis | automatisch ✓ + Browser |
+| G-T3 | Wie G-T2, dann Export | „heute“, Hinweis weg; wieder ab 18.01.2027 | automatisch ✓ + Browser |
+| G-T4 | Wie G-T2, Teilen-Menü abgebrochen | Datum und Hinweis bleiben | Browser ✓ |
+| G-T5 | Wie G-T2, „Später“ | bis 25.12. kein Hinweis, ab 26.12. wieder | automatisch ✓ + Browser |
+| G-T6 | Kein Backup bekannt, frühester Start 05.12. | kein Hinweis, ab 04.01.2027 Hinweis | automatisch ✓ + Browser |
+| G-T7 | Keine Gewohnheiten, kein Backup bekannt | kein Hinweis | automatisch ✓ + Browser |
+| G-T8 | Import einer Datei vom 10.11. | „10.11.2026 (vor 39 Tagen)“, Hinweis | automatisch ✓ + Browser |
+| G-T9 | Import ohne gültiges Exportdatum | Import klappt, bisheriges Datum bleibt | automatisch ✓ + Browser |
+| G-T10 | `agoge-ui` alt oder kaputt | keine Fehlermeldung, gültige alte Werte und Haken bleiben | automatisch ✓ |
+| G-T11 | Export 23:50 Uhr, geöffnet 00:10 Uhr | „gestern“ | automatisch ✓ |
+| G-T12 | Handygröße, hell und dunkel | lesbar, kein seitliches Scrollen | Browser (375 Punkte) ✓; **auf dem iPhone noch offen** |

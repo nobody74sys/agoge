@@ -43,7 +43,7 @@ let data = loadData();
 let shownDay = null;    // welcher Tag gerade angezeigt wird
 let openPicker = null;  // id der Gewohnheit, deren Auswahl gerade aufgeklappt ist
 let openSteps = null;   // id der Gewohnheit, deren Unterpunkte gerade aufgeklappt sind
-let ui = loadUiState(); // was schon gezeigt wurde (Vollbild heute, zuletzt gemeldeter Rang)
+let ui = loadUiState(); // was schon gezeigt wurde (Vollbild heute, gemeldeter Rang) und letztes Backup
 
 // ---------- Avatar, Hinweis, Vollbild und Rang-Meldung (Etappe C4) ----------
 const hintElement = document.getElementById('battle-hint');
@@ -65,6 +65,26 @@ function renderBattleHeader(progress, day) {
   hintElement.textContent = hint;
   hintElement.hidden = hint === '';
 }
+
+// ---------- Backup-Hinweis (Etappe G1, Regeln in backup.js) ----------
+const backupHint = document.getElementById('backup-hint');
+
+function renderBackupHint(day) {
+  const text = backupReminderText(data.habits, ui.lastBackupDay, ui.backupSnoozedUntil, day);
+  document.getElementById('backup-hint-text').textContent = text;
+  backupHint.hidden = text === '';
+}
+
+document.getElementById('backup-hint-open').addEventListener('click', () => {
+  openDataView(); // data-view.js
+  document.getElementById('backup-section').scrollIntoView();
+});
+
+document.getElementById('backup-hint-later').addEventListener('click', () => {
+  ui.backupSnoozedUntil = addDays(dateKey(getToday()), BACKUP_SNOOZE_DAYS);
+  saveUiState(ui);
+  render();
+});
 
 // Neuer Rang? Dann einmal melden; sonst nur still merken (siehe rankAnnouncement).
 function checkRankUp(progress) {
@@ -146,6 +166,7 @@ function render() {
   const progress = calculateProgress(data.habits, data.entries, day);
   renderBattleHeader(progress, day);
   checkRankUp(progress);
+  renderBackupHint(day);
 
   listElement.innerHTML = '';
   // Fällig: ab Start, nicht archiviert, bei "Wochentage" nur an den gewählten Tagen
