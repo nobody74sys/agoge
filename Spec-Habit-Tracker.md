@@ -58,6 +58,8 @@ Eine eigene Web-App (PWA) ersetzt Habitify. Sie liegt mit eigenem Icon auf dem i
 11. Auswahl beim Krafttraining (Vorschlag: Ganzkörper · Oberkörper · Beine · Kettlebell)
 12. Avatar mit Skins, die durch Streaks freigeschaltet werden (z. B. bei 7, 30, 100 Tagen), ohne Kauf. Geht auch ohne Server. → **erledigt in Etappe C** (Abschnitt 12)
 13. High Five: anderen Familienmitgliedern ein Daumen-hoch schicken. Braucht die Familienstufe mit Server (Punkt 2).
+14. Zähler pro Tag: eine Übung mehrmals am Tag machen und jedes Mal antippen (z. B. Liegestütz, 5–6× am Tag 20 Stück). *(Idee vom 19.12.2026. Vorschlag: zusammen mit Etappe E3 bauen, weil beides ein neues Speicherformat braucht; noch nicht entschieden. Deckt einen Teil von Punkt 4 ab.)*
+15. Avatar überarbeiten: feinere Zeichnung, männlich/weiblich, mehr Auswahl beim Aussehen schon ab dem ersten Rang (z. B. Hautton, Frisur, Haarfarbe, Bart, Kleidung). *(Idee vom 19.12.2026. Vorschlag: eigene Etappe F nach E3; noch nicht entschieden.)*
 
 ## 5. Daten
 **Gewohnheiten** *(bis Etappe A2 fest im Code; seit A2 im Speicher und in der App verwaltet. Diese Liste ist die Startliste nur noch für die Migration von Version-1-Daten und Backups im Format 1. Eine Neuinstallation (leerer Speicher) startet seit Etappe D1 mit leerer Liste, siehe Abschnitt 13.)*
