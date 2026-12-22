@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="robots" content="noindex">
+  <title>Agoge – Tick-Test</title>
+  <style>
+    /* Vorübergehende Testseite (Etappe K2), wird nach dem Test wieder entfernt.
+       Sie lädt absichtlich keine App-Dateien und speichert nichts. */
+    :root { --bg: #f4f4f6; --card: #fff; --text: #1c1c1e; --muted: #6c6c70; --border: #c9c9ce; --accent: #24804a; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #000; --card: #1c1c1e; --text: #f2f2f7; --muted: #a1a1a6; --border: #48484a; --accent: #34c26f; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0 auto; max-width: 560px; padding: calc(20px + env(safe-area-inset-top)) 16px 60px;
+           background: var(--bg); color: var(--text); font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    h1 { font-size: 26px; margin: 0 0 8px; }
+    h2 { font-size: 18px; margin: 0 0 4px; }
+    p { margin: 0 0 12px; }
+    .muted { color: var(--muted); font-size: 15px; }
+    section { background: var(--card); border-radius: 14px; padding: 16px; margin-top: 14px; }
+    .stage { display: flex; align-items: center; justify-content: center; min-height: 76px; }
+    button, input, textarea { font: inherit; color: inherit; }
+    button { min-height: 44px; padding: 8px 14px; border: 1px solid var(--border); border-radius: 10px; background: none; }
+    .answers { display: flex; gap: 10px; }
+    .answers button { flex: 1; }
+    .answers button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }
+    .circle { position: relative; display: flex; align-items: center; justify-content: center; width: 58px; height: 58px; }
+    .circle span { display: flex; align-items: center; justify-content: center; width: 34px; height: 34px;
+                   border: 2px solid var(--border); border-radius: 50%; }
+    .circle.on span { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+    /* Der echte Schalter liegt unsichtbar über dem ganzen Kreis */
+    .circle input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; }
+    .scroll .circle { width: 100%; height: 110px; }
+    .hidden-switch { position: absolute; left: -999px; }
+    #version, #summary { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
+    #summary { height: 230px; margin: 12px 0; font-size: 15px; }
+  </style>
+</head>
+<body>
+  <h1>Tick-Test</h1>
+  <p>Tippe bei jedem Versuch ein paar Mal und achte darauf, ob das iPhone kurz tickt. Wähle dann die Antwort.
+    Der Ton spielt keine Rolle.</p>
+  <p class="muted">Diese Seite liest und speichert keine Daten der App.</p>
+
+  <section>
+    <label for="version"><strong>iOS-Version</strong> (Einstellungen → Allgemein → Info)</label>
+    <input id="version" autocomplete="off" inputmode="decimal" placeholder="z. B. 26.5">
+  </section>
+
+  <div id="tests"></div>
+
+  <section>
+    <h2>Ergebnis</h2>
+    <p class="muted">Kopieren und an Claude schicken, ein Bildschirmfoto geht auch.</p>
+    <textarea id="summary" readonly aria-label="Ergebnis"></textarea>
+    <button type="button" id="copy">Ergebnis kopieren</button>
+  </section>
+
+  <script>
+    const TICK = ['getickt', 'nichts'];
+    const TESTS = [
+      { title: 'Sichtbarer Schalter', text: 'Schalter antippen.', answers: TICK, build: plainSwitch },
+      { title: 'Kreis', text: 'Kreis antippen.', answers: TICK, build: (stage) => circle(stage, null) },
+      { title: 'Kreis, sofort neu gezeichnet', text: 'Sieht gleich aus, arbeitet aber wie die App.', answers: TICK,
+        build: (stage) => circle(stage, 0) },
+      { title: 'Kreis, etwas später neu gezeichnet', text: 'Kreis antippen, zwischen zwei Tipps kurz warten.', answers: TICK,
+        build: (stage) => circle(stage, 300) },
+      { title: 'Ticken durch die App', text: 'Knopf antippen. Kommt ein Tick?', answers: TICK,
+        build: (stage) => appButton(stage, 'Einmal ticken', 1) },
+      { title: 'Kampftag: drei Ticks', text: 'Knopf antippen. Kommen drei Ticks hintereinander?', answers: ['mehrere', 'einer', 'nichts'],
+        build: (stage) => appButton(stage, 'Dreimal ticken', 3) },
+      { title: 'Scrollen', text: 'Lege den Finger auf die Kreisfläche und scrolle damit die Seite, mehrmals. Der Haken soll sich dabei nicht ändern.',
+        answers: ['scrollt nur', 'hakt ab'], scroll: true, build: (stage) => circle(stage, null) },
+    ];
+    const chosen = TESTS.map(() => null);
+
+    function newSwitch() {
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.setAttribute('switch', ''); // macht auf dem iPhone aus dem Kästchen einen Schalter
+      input.setAttribute('aria-label', 'Testschalter');
+      return input;
+    }
+
+    function plainSwitch(stage) {
+      stage.append(newSwitch());
+    }
+
+    // Kreis mit unsichtbarem Schalter darüber. redraw = nach so vielen Millisekunden
+    // wird er neu aufgebaut (0 = sofort, null = gar nicht)
+    function circle(stage, redraw, on = false) {
+      const box = document.createElement('div');
+      box.className = 'circle' + (on ? ' on' : '');
+      const mark = document.createElement('span');
+      mark.textContent = on ? '✓' : '';
+      const input = newSwitch();
+      input.checked = on;
+      input.addEventListener('change', () => {
+        const now = input.checked;
+        box.classList.toggle('on', now);
+        mark.textContent = now ? '✓' : '';
+        const rebuild = () => { stage.innerHTML = ''; circle(stage, redraw, now); };
+        if (redraw === 0) rebuild();
+        else if (redraw !== null) setTimeout(rebuild, redraw);
+      });
+      box.append(mark, input);
+      stage.append(box);
+    }
+
+    // Die Seite selbst tippt einen versteckten Schalter an
+    function appButton(stage, text, times) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = text;
+      const label = document.createElement('label');
+      label.className = 'hidden-switch';
+      label.setAttribute('aria-hidden', 'true');
+      const input = newSwitch();
+      input.tabIndex = -1;
+      label.append(input);
+      button.addEventListener('click', () => {
+        label.click();
+        for (let i = 1; i < times; i += 1) setTimeout(() => label.click(), i * 130);
+      });
+      stage.append(button, label);
+    }
+
+    function updateSummary() {
+      const known = 'switch' in HTMLInputElement.prototype;
+      const app = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+      document.getElementById('summary').value = [
+        `iOS-Version: ${document.getElementById('version').value.trim() || '?'}`,
+        `Schalter bekannt: ${known ? 'ja' : 'nein'}, geöffnet in: ${app ? 'Home-Bildschirm' : 'Browser'}`,
+        ...TESTS.map((test, i) => `${i + 1}. ${test.title}: ${chosen[i] || '–'}`),
+      ].join('\n');
+    }
+
+    TESTS.forEach((test, index) => {
+      const section = document.createElement('section');
+      const title = document.createElement('h2');
+      title.textContent = `${index + 1}. ${test.title}`;
+      const text = document.createElement('p');
+      text.className = 'muted';
+      text.textContent = test.text;
+      const stage = document.createElement('div');
+      stage.className = 'stage' + (test.scroll ? ' scroll' : '');
+      test.build(stage);
+      const answers = document.createElement('div');
+      answers.className = 'answers';
+      for (const answer of test.answers) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = answer;
+        button.setAttribute('aria-pressed', 'false');
+        button.addEventListener('click', () => {
+          chosen[index] = answer;
+          for (const other of answers.children) other.setAttribute('aria-pressed', String(other === button));
+          updateSummary();
+        });
+        answers.append(button);
+      }
+      section.append(title, text, stage, answers);
+      document.getElementById('tests').append(section);
+    });
+
+    document.getElementById('version').addEventListener('input', updateSummary);
+    document.getElementById('copy').addEventListener('click', async (event) => {
+      const field = document.getElementById('summary');
+      try {
+        await navigator.clipboard.writeText(field.value);
+        event.target.textContent = 'Kopiert ✓';
+      } catch {
+        field.focus();
+        field.select();
+        event.target.textContent = 'Bitte Text von Hand kopieren';
+      }
+    });
+    updateSummary();
+  </script>
+</body>
+</html>

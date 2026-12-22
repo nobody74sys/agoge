@@ -1,6 +1,6 @@
 # Spec: Eigener Gewohnheiten-Tracker (Ersatz für Habitify)
 
-Stand: 22.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10) · Etappe B gebaut (Notizen, 12-Monats-Übersicht, siehe Abschnitt 11) · Etappe C gebaut (Avatar, Ränge und Abzeichen, siehe Abschnitt 12) · Etappe D1 gebaut (Neuinstallation startet leer, siehe Abschnitt 13) · Etappe E gebaut (Gesamtkalender, Joker und Rettung für Wochenziele, Zähler, eigene Unterpunkte, siehe Abschnitt 14) · Etappe F gebaut (neuer Avatar, siehe Abschnitt 15) · Etappe G gebaut (Backup-Hinweis, Auswertung für den Zähler, siehe Abschnitt 16) · Etappe H gebaut (Heute-Liste sortiert, Gestern nachtragen, siehe Abschnitt 17) · Etappe I gebaut (Mengen und Dauer, siehe Abschnitt 18) · Etappe J gebaut (Leiste, Einstellungen, kompakte Gewohnheiten, siehe Abschnitt 19) · Etappe K begonnen (K1 Zurück-Wischen, siehe Abschnitt 20)
+Stand: 22.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10) · Etappe B gebaut (Notizen, 12-Monats-Übersicht, siehe Abschnitt 11) · Etappe C gebaut (Avatar, Ränge und Abzeichen, siehe Abschnitt 12) · Etappe D1 gebaut (Neuinstallation startet leer, siehe Abschnitt 13) · Etappe E gebaut (Gesamtkalender, Joker und Rettung für Wochenziele, Zähler, eigene Unterpunkte, siehe Abschnitt 14) · Etappe F gebaut (neuer Avatar, siehe Abschnitt 15) · Etappe G gebaut (Backup-Hinweis, Auswertung für den Zähler, siehe Abschnitt 16) · Etappe H gebaut (Heute-Liste sortiert, Gestern nachtragen, siehe Abschnitt 17) · Etappe I gebaut (Mengen und Dauer, siehe Abschnitt 18) · Etappe J gebaut (Leiste, Einstellungen, kompakte Gewohnheiten, siehe Abschnitt 19) · Etappe K begonnen (K1 Zurück-Wischen, K2 Testseite für das Ticken, siehe Abschnitt 20)
 Name: *Agoge* (entschieden 06.12.2026, siehe Abschnitt 9)
 
 ---
@@ -70,7 +70,7 @@ Eine eigene Web-App (PWA) ersetzt Habitify. Sie liegt mit eigenem Icon auf dem i
 18. Heute-Liste: Offenes nach oben, Erledigtes nach unten, Zähler immer ganz oben. → **erledigt in Etappe H1** (Abschnitt 17)
 19. „Gestern vergessen?“: gestern Offenes auf der Startseite nachtragen. → **erledigt in Etappe H2** (Abschnitt 17)
 20. Erledigte Gewohnheiten in der Heute-Liste einklappen. → **erledigt in Etappe H3** (Abschnitt 17)
-21. Spürbares Feedback (Idee vom 22.12.2026): kurze Vibration beim Abhaken, stärker beim erfüllten Kampftag. Die übliche Web-Funktion `navigator.vibrate` gibt es auf dem iPhone nicht. Möglich wäre nur ein Umweg über ein Schalter-Element (seit iOS 18, leichtes „Ticken“, ohne Garantie, zuerst auf dem iPhone testen). Sichere Alternative: kräftigere Animation beim Kampftag.
+21. Spürbares Feedback (Idee vom 22.12.2026): kurze Vibration beim Abhaken, stärker beim erfüllten Kampftag. Die übliche Web-Funktion `navigator.vibrate` gibt es auf dem iPhone nicht. Möglich wäre nur ein Umweg über ein Schalter-Element (seit iOS 18, leichtes „Ticken“, ohne Garantie, zuerst auf dem iPhone testen). Sichere Alternative: kräftigere Animation beim Kampftag. → **Testseite gebaut in Etappe K2** (Abschnitt 20)
 
 22. Gesamtkalender und Einstellungen ohne Scrollen erreichbar → **Etappe J** (Abschnitt 19), als Leiste am unteren Rand
 23. Gewohnheiten kompakter verwalten, auf- und zuklappbar → **Etappe J** (Abschnitt 19)
@@ -846,3 +846,37 @@ Nur Anzeige und Bedienung: Speicherformat 6, Backup-Format 6, Streaks und Joker 
 | K-T15 | App vom Home-Bildschirm | flüssig, kein Konflikt mit iPhone-Gesten | iPhone offen |
 
 Im Browser sind die Finger simuliert. Ob sich das Wischen gut anfühlt, zeigt erst das iPhone.
+
+### K2: Testseite für das Ticken *(gebaut 22.12.2026, Ergebnis vom iPhone steht aus)*
+- `tick-test.html` ist eine eigene, vorübergehende Seite ohne App-Dateien und ohne Speicherzugriff. Sie ist in der App nicht verlinkt und nicht im Service Worker eingetragen. Nach dem Test wird sie entfernt *(Annahme)*.
+- **Hintergrund:** Laut Entwicklerberichten (von Apple nicht bestätigt gefunden) tickt es ab iOS 26.5 nur noch, wenn der Finger direkt einen Schalter antippt. Die App könnte dann nicht mehr selbst ticken lassen, ein stärkeres Ticken am Kampftag wäre nicht möglich.
+
+| # | Versuch auf der Seite | Erwartet bis iOS 26.4 *(Annahme)* | Erwartet ab iOS 26.5 *(Annahme)* | iPhone |
+|---|---|---|---|---|
+| K-T16 | 1: sichtbaren Schalter antippen | tickt | tickt | offen |
+| K-T17 | 2: Kreis mit unsichtbarem Schalter darüber | tickt | tickt | offen |
+| K-T18 | 3: wie 2, sofort neu gezeichnet (wie in der App) | tickt | unsicher | offen |
+| K-T18a | 4: wie 2, 0,3 s später neu gezeichnet (Ausweg, falls K-T18 scheitert) | tickt | tickt | offen |
+| K-T19 | 5: Ticken durch die App ausgelöst | tickt | nichts | offen |
+| K-T20 | 6: drei Ticks hintereinander | mehrere | nichts | offen |
+| K-T21 | 7: auf dem Kreis mit Scrollen beginnen | scrollt, hakt nicht ab | unsicher | offen |
+
+### K3: Feedback in der App *(noch nicht gebaut, hängt von K2 ab)*
+
+| Ergebnis | Abhaken | Kampftag |
+|---|---|---|
+| alles tickt | Ticken | mehrfaches Ticken + Animation |
+| nur direkter Tipp tickt | Ticken | nur kräftigere Animation |
+| nichts tickt, oder Scrollen hakt ab | kleine Animation am Kreis | kräftigere Animation |
+
+- **Entschieden 22.12.2026:** Die kräftigere Kampftag-Animation kommt auf jeden Fall. Ticken darf es auch beim Zurücknehmen eines Hakens.
+- **Animation:** Der Helm springt mit Schwung herein, dahinter leuchtet ein goldener Ring auf; weiter etwa 2 Sekunden und einmal pro Tag *(Annahme)*.
+
+| # | Situation | Erwartet |
+|---|---|---|
+| K-T22 | Gewohnheit abhaken | genau ein Haken, höchstens ein Tick |
+| K-T23 | Zähler dreimal schnell antippen | 3 Sätze |
+| K-T24 | letzte fällige Gewohnheit abhaken | Kampftag-Bild mit Animation, einmal pro Tag |
+| K-T25 | „Bewegung reduzieren“ an | Bild ohne Bewegung |
+| K-T26 | Bedienung mit VoiceOver | Kreis wird wie bisher vorgelesen, nicht doppelt |
+| K-T27 | hell und dunkel | gut erkennbar |
