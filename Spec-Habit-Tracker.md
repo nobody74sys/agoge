@@ -1,6 +1,6 @@
 # Spec: Eigener Gewohnheiten-Tracker (Ersatz für Habitify)
 
-Stand: 22.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10) · Etappe B gebaut (Notizen, 12-Monats-Übersicht, siehe Abschnitt 11) · Etappe C gebaut (Avatar, Ränge und Abzeichen, siehe Abschnitt 12) · Etappe D1 gebaut (Neuinstallation startet leer, siehe Abschnitt 13) · Etappe E gebaut (Gesamtkalender, Joker und Rettung für Wochenziele, Zähler, eigene Unterpunkte, siehe Abschnitt 14) · Etappe F gebaut (neuer Avatar, siehe Abschnitt 15) · Etappe G gebaut (Backup-Hinweis, Auswertung für den Zähler, siehe Abschnitt 16) · Etappe H gebaut (Heute-Liste sortiert, Gestern nachtragen, siehe Abschnitt 17) · Etappe I gebaut (Mengen und Dauer, siehe Abschnitt 18) · Etappe J gebaut (Leiste, Einstellungen, kompakte Gewohnheiten, siehe Abschnitt 19) · Etappe K begonnen (K1 Zurück-Wischen, K2 Testseite für das Ticken, siehe Abschnitt 20)
+Stand: 22.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10) · Etappe B gebaut (Notizen, 12-Monats-Übersicht, siehe Abschnitt 11) · Etappe C gebaut (Avatar, Ränge und Abzeichen, siehe Abschnitt 12) · Etappe D1 gebaut (Neuinstallation startet leer, siehe Abschnitt 13) · Etappe E gebaut (Gesamtkalender, Joker und Rettung für Wochenziele, Zähler, eigene Unterpunkte, siehe Abschnitt 14) · Etappe F gebaut (neuer Avatar, siehe Abschnitt 15) · Etappe G gebaut (Backup-Hinweis, Auswertung für den Zähler, siehe Abschnitt 16) · Etappe H gebaut (Heute-Liste sortiert, Gestern nachtragen, siehe Abschnitt 17) · Etappe I gebaut (Mengen und Dauer, siehe Abschnitt 18) · Etappe J gebaut (Leiste, Einstellungen, kompakte Gewohnheiten, siehe Abschnitt 19) · Etappe K gebaut (Zurück-Wischen, Ticken beim Abhaken, Kampftag-Animation, siehe Abschnitt 20; K3 auf dem iPhone noch zu prüfen)
 Name: *Agoge* (entschieden 06.12.2026, siehe Abschnitt 9)
 
 ---
@@ -70,12 +70,12 @@ Eine eigene Web-App (PWA) ersetzt Habitify. Sie liegt mit eigenem Icon auf dem i
 18. Heute-Liste: Offenes nach oben, Erledigtes nach unten, Zähler immer ganz oben. → **erledigt in Etappe H1** (Abschnitt 17)
 19. „Gestern vergessen?“: gestern Offenes auf der Startseite nachtragen. → **erledigt in Etappe H2** (Abschnitt 17)
 20. Erledigte Gewohnheiten in der Heute-Liste einklappen. → **erledigt in Etappe H3** (Abschnitt 17)
-21. Spürbares Feedback (Idee vom 22.12.2026): kurze Vibration beim Abhaken, stärker beim erfüllten Kampftag. Die übliche Web-Funktion `navigator.vibrate` gibt es auf dem iPhone nicht. Möglich wäre nur ein Umweg über ein Schalter-Element (seit iOS 18, leichtes „Ticken“, ohne Garantie, zuerst auf dem iPhone testen). Sichere Alternative: kräftigere Animation beim Kampftag. → **Testseite gebaut in Etappe K2** (Abschnitt 20)
+21. Spürbares Feedback (Idee vom 22.12.2026): kurze Vibration beim Abhaken, stärker beim erfüllten Kampftag. Die übliche Web-Funktion `navigator.vibrate` gibt es auf dem iPhone nicht. Möglich wäre nur ein Umweg über ein Schalter-Element (seit iOS 18, leichtes „Ticken“, ohne Garantie, zuerst auf dem iPhone testen). Sichere Alternative: kräftigere Animation beim Kampftag. → **gebaut in Etappe K3** (Abschnitt 20)
 
 22. Gesamtkalender und Einstellungen ohne Scrollen erreichbar → **Etappe J** (Abschnitt 19), als Leiste am unteren Rand
 23. Gewohnheiten kompakter verwalten, auf- und zuklappbar → **Etappe J** (Abschnitt 19)
 24. „Einstellungen“ statt „Daten“, mit Unterseiten → **Etappe J** (Abschnitt 19)
-25. Zurück-Wischen vom linken Rand → **gebaut in Etappe K1** (Abschnitt 20), Prüfung auf dem iPhone steht aus
+25. Zurück-Wischen vom linken Rand → **erledigt in Etappe K1** (Abschnitt 20)
 
 ## 5. Daten
 **Gewohnheiten** *(bis Etappe A2 fest im Code; seit A2 im Speicher und in der App verwaltet. Diese Liste ist die Startliste nur noch für die Migration von Version-1-Daten und Backups im Format 1. Eine Neuinstallation (leerer Speicher) startet seit Etappe D1 mit leerer Liste, siehe Abschnitt 13.)*
@@ -817,8 +817,8 @@ Nur Anzeige und Bedienung: Speicherformat 6, Backup-Format 6, Streaks und Joker 
 
 **Bauschritte:** K1 Zurück-Wischen · K2 Testseite für das Ticken · K3 je nach Ergebnis Ticken, Animation oder beides.
 
-### K1: Zurück-Wischen *(gebaut 22.12.2026, Prüfung auf dem iPhone steht aus)*
-- Vom linken Rand nach rechts wischen führt auf allen Unterseiten zurück, mit demselben Ziel und derselben Scroll-Stelle wie „‹ Zurück“. Auf den vier Hauptseiten passiert nichts.
+### K1: Zurück-Wischen *(gebaut 22.12.2026, auf dem iPhone ausprobiert)*
+- Vom linken Rand nach rechts wischen führt auf allen Unterseiten zurück, mit demselben Ziel und derselben Scroll-Stelle wie „‹ Zurück“. Auf den vier Hauptseiten passiert nichts; sie liegen auf einer Ebene (nach dem Test auf dem iPhone bestätigt, 22.12.2026).
 - Start höchstens 30 Punkte vom Rand *(Annahme)*. Zurück geht es ab einem Drittel der Bildschirmbreite oder bei einem schnellen Wisch ab 50 Punkten (mindestens 0,5 Punkte je Millisekunde) *(Annahme)*. Sonst gleitet die Seite zurück.
 - Die Seite folgt dem Finger (entschieden 22.12.2026), dahinter ist der leere Hintergrund *(Annahme)*. Bei „Bewegung reduzieren“ wechselt sie ohne Gleiten *(Annahme)*.
 - Zweiter Finger, Anruf oder App-Wechsel brechen den Wisch ab.
@@ -835,9 +835,9 @@ Nur Anzeige und Bedienung: Speicherformat 6, Backup-Format 6, Streaks und Joker 
 | K-T4 | Start bei 31, 200 nach rechts | bleibt | automatisch ✓ |
 | K-T5 | Start bei 10, vor allem senkrecht | scrollt normal, bleibt | automatisch ✓; iPhone offen |
 | K-T6 | nach links wischen oder zwei Finger | bleibt | automatisch ✓ |
-| K-T7 | Einstellungen → Gewohnheiten → Kalender, zweimal wischen | Gewohnheiten, dann Einstellungen | Browser ✓ |
+| K-T7 | Einstellungen → Gewohnheiten → Kalender, zweimal wischen | Gewohnheiten, dann Einstellungen | Browser ✓; iPhone ✓ (Gewohnheiten → Einstellungen) |
 | K-T8 | Heute → Kalender → 12 Monate, zweimal wischen | Kalender, dann Heute (gleiche Scroll-Stelle) | Browser ✓ |
-| K-T9 | auf jeder Hauptseite wischen | nichts passiert | Browser ✓ |
+| K-T9 | auf jeder Hauptseite wischen | nichts passiert | Browser ✓; iPhone ✓ |
 | K-T10 | Wisch beginnt auf einem Knopf | Knopf löst nicht aus | iPhone offen |
 | K-T11 | Name eines Unterpunkts geändert, Tastatur offen, dann wischen | Änderung übernommen, Leiste wieder da | Browser ✓; iPhone offen |
 | K-T12 | Wisch wird unterbrochen | Seite steht wieder gerade | Browser ✓ |
@@ -845,38 +845,37 @@ Nur Anzeige und Bedienung: Speicherformat 6, Backup-Format 6, Streaks und Joker 
 | K-T14 | alle bisherigen Tests | grün | automatisch ✓ (509 mit den sechs neuen) |
 | K-T15 | App vom Home-Bildschirm | flüssig, kein Konflikt mit iPhone-Gesten | iPhone offen |
 
-Im Browser sind die Finger simuliert. Ob sich das Wischen gut anfühlt, zeigt erst das iPhone.
+Im Browser sind die Finger simuliert. Auf dem iPhone funktioniert das Wischen aus den Unterseiten; die mit „iPhone offen“ markierten Einzelfälle sind nicht eigens gemeldet.
 
-### K2: Testseite für das Ticken *(gebaut 22.12.2026, Ergebnis vom iPhone steht aus)*
-- `tick-test.html` ist eine eigene, vorübergehende Seite ohne App-Dateien und ohne Speicherzugriff. Sie ist in der App nicht verlinkt und nicht im Service Worker eingetragen. Nach dem Test wird sie entfernt *(Annahme)*.
+### K2: Testseite für das Ticken *(gebaut und auf dem iPhone getestet 22.12.2026, iOS 27.2.1)*
+- `tick-test.html` war eine eigene, vorübergehende Seite ohne App-Dateien und ohne Speicherzugriff. Sie ist seit K3 wieder entfernt.
+- **Ergebnis:** Es tickt nur beim direkten Tipp, auch bei sofortigem Neuzeichnen. Ein von der App ausgelöstes Ticken gibt es nicht, also auch kein stärkeres am Kampftag. Ein unsichtbarer Schalter über dem Kreis springt beim Scrollen um und ist deshalb ungeeignet.
 - **Hintergrund:** Laut Entwicklerberichten (von Apple nicht bestätigt gefunden) tickt es ab iOS 26.5 nur noch, wenn der Finger direkt einen Schalter antippt. Die App könnte dann nicht mehr selbst ticken lassen, ein stärkeres Ticken am Kampftag wäre nicht möglich.
 
 | # | Versuch auf der Seite | Erwartet bis iOS 26.4 *(Annahme)* | Erwartet ab iOS 26.5 *(Annahme)* | iPhone |
 |---|---|---|---|---|
-| K-T16 | 1: sichtbaren Schalter antippen | tickt | tickt | offen |
-| K-T17 | 2: Kreis mit unsichtbarem Schalter darüber | tickt | tickt | offen |
-| K-T18 | 3: wie 2, sofort neu gezeichnet (wie in der App) | tickt | unsicher | offen |
-| K-T18a | 4: wie 2, 0,3 s später neu gezeichnet (Ausweg, falls K-T18 scheitert) | tickt | tickt | offen |
-| K-T19 | 5: Ticken durch die App ausgelöst | tickt | nichts | offen |
-| K-T20 | 6: drei Ticks hintereinander | mehrere | nichts | offen |
-| K-T21 | 7: auf dem Kreis mit Scrollen beginnen | scrollt, hakt nicht ab | unsicher | offen |
+| K-T16 | 1: sichtbaren Schalter antippen | tickt | tickt | ✓ getickt |
+| K-T17 | 2: Kreis mit unsichtbarem Schalter darüber | tickt | tickt | ✓ getickt |
+| K-T18 | 3: wie 2, sofort neu gezeichnet (wie in der App) | tickt | unsicher | ✓ getickt |
+| K-T18a | 4: wie 2, 0,3 s später neu gezeichnet (Ausweg, falls K-T18 scheitert) | tickt | tickt | ✓ getickt |
+| K-T19 | 5: Ticken durch die App ausgelöst | tickt | nichts | nichts |
+| K-T20 | 6: drei Ticks hintereinander | mehrere | nichts | nichts |
+| K-T21 | 7: auf dem Kreis mit Scrollen beginnen | scrollt, hakt nicht ab | unsicher | ✗ hakt ab |
 
-### K3: Feedback in der App *(noch nicht gebaut, hängt von K2 ab)*
+### K3: Feedback in der App *(gebaut 22.12.2026, Prüfung auf dem iPhone steht aus)*
+- **Abhaken:** Ein Tipp auf den Kreis in der Heute-Liste tickt. Es tickt bei jedem Tipp auf den Kreis, auch beim Zurücknehmen (entschieden 22.12.2026) und beim Öffnen einer Auswahl. Andere Knöpfe („Gestern vergessen?“, Kalender, „+“ bei Mengen, Unterpunkte) ticken nicht *(Annahme)*.
+- **Kreis:** Kommt etwas dazu (Haken, Satz, Menge), federt er zusätzlich kurz.
+- **Kampftag:** Die kräftigere Animation kommt auf jeden Fall (entschieden 22.12.2026): Der Helm springt mit Schwung herein, dahinter laufen zwei goldene Ringe auseinander. Weiter etwa 2 Sekunden und einmal pro Tag.
+- Bei „Bewegung reduzieren“ entfallen alle Bewegungen, das Ticken bleibt.
+- **Technik:** Über dem Kreis liegt eine unsichtbare Beschriftung (`label`) mit einem Schalter (`input switch`). Der Finger trifft nur die Beschriftung, nicht den Schalter; Scrollen soll deshalb nicht mehr abhaken. *(Annahme: Auch der Tipp auf die Beschriftung tickt; so steht es in Entwicklerberichten, getestet war nur der Schalter selbst.)* Erst wenn der Schalter umspringt, wird der bisherige Knopf ausgelöst (`buildTickLayer`, `popCheck` in `app.js`). Tickt es nicht, funktioniert das Abhaken trotzdem. Service Worker `agoge-v28`.
 
-| Ergebnis | Abhaken | Kampftag |
-|---|---|---|
-| alles tickt | Ticken | mehrfaches Ticken + Animation |
-| nur direkter Tipp tickt | Ticken | nur kräftigere Animation |
-| nichts tickt, oder Scrollen hakt ab | kleine Animation am Kreis | kräftigere Animation |
-
-- **Entschieden 22.12.2026:** Die kräftigere Kampftag-Animation kommt auf jeden Fall. Ticken darf es auch beim Zurücknehmen eines Hakens.
-- **Animation:** Der Helm springt mit Schwung herein, dahinter leuchtet ein goldener Ring auf; weiter etwa 2 Sekunden und einmal pro Tag *(Annahme)*.
-
-| # | Situation | Erwartet |
-|---|---|---|
-| K-T22 | Gewohnheit abhaken | genau ein Haken, höchstens ein Tick |
-| K-T23 | Zähler dreimal schnell antippen | 3 Sätze |
-| K-T24 | letzte fällige Gewohnheit abhaken | Kampftag-Bild mit Animation, einmal pro Tag |
-| K-T25 | „Bewegung reduzieren“ an | Bild ohne Bewegung |
-| K-T26 | Bedienung mit VoiceOver | Kreis wird wie bisher vorgelesen, nicht doppelt |
-| K-T27 | hell und dunkel | gut erkennbar |
+| # | Situation | Erwartet | Prüfung |
+|---|---|---|---|
+| K-T22 | Gewohnheit abhaken | genau ein Haken, höchstens ein Tick | Browser ✓ (ein Haken); iPhone offen |
+| K-T23 | Zähler dreimal schnell antippen | 3 Sätze | Browser ✓; iPhone offen |
+| K-T24 | letzte fällige Gewohnheit abhaken | Kampftag-Bild mit Animation, einmal pro Tag | Browser ✓; iPhone offen |
+| K-T25 | „Bewegung reduzieren“ an | Bild ohne Bewegung | Regel im Browser vorhanden, iPhone offen |
+| K-T26 | Bedienung mit VoiceOver | Kreis wird wie bisher vorgelesen, nicht doppelt | Aufbau im Browser ✓; iPhone offen |
+| K-T27 | hell und dunkel | gut erkennbar | Browser ✓; iPhone offen |
+| K-T28 | auf dem Kreis mit Scrollen beginnen | Seite scrollt, hakt nicht ab | iPhone offen |
+| K-T29 | Auswahl, Mengen, Rückfrage „Entfernen?“ über den Kreis | wie bisher | Browser ✓ |

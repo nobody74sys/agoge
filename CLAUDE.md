@@ -24,7 +24,6 @@
 - `calendar.js` – Monatskalender mit Notizen, `year.js` – 12-Monats-Übersicht, `app.js` – Heute-Liste, `habits.js` – Startliste (nur für die Migration von Version-1-Daten; eine Neuinstallation startet leer).
 - `overall.js` – Gesamtkalender in Prozent (reine Funktionen), `overall-view.js` – Ansicht dazu.
 - `sw.js` – Service Worker; `CACHE_NAME` bei jeder Änderung an App-Dateien erhöhen.
-- `tick-test.html` – vorübergehende Testseite für das Ticken auf dem iPhone (Etappe K2), ohne Speicherzugriff; nach dem Test entfernen.
 - `tests.html` / `tests.js` – automatische Tests im Browser.
 
 ## Testen

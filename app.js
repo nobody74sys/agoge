@@ -389,7 +389,10 @@ function render(held = null) {
     }
 
     calendarButton.append(text, streakElement);
-    row.append(checkButton, calendarButton);
+    const checkCell = document.createElement('div');
+    checkCell.className = 'check-cell';
+    checkCell.append(checkButton, buildTickLayer());
+    row.append(checkCell, calendarButton);
     item.appendChild(row);
     if (isCounter(habit)) item.appendChild(buildCounterBar(habit.counter.reps, done, unitOf(habit)));
     if (hasMeasures(habit)) {
@@ -416,6 +419,40 @@ function render(held = null) {
 
     listElement.appendChild(item);
   }
+}
+
+// Unsichtbare Fläche über dem Kreis, damit das iPhone beim Antippen kurz tickt (Etappe K3).
+// Das Ticken gibt es im Web nur, wenn der Finger selbst einen Schalter (input switch) oder
+// dessen Beschriftung (label) antippt; auslösen kann die App es nicht. Getroffen wird hier
+// die Beschriftung, nicht der Schalter: Der Schalter würde auch beim Scrollen umspringen.
+// Für VoiceOver ist die Fläche unsichtbar, dort zählt weiter der Knopf darunter.
+function buildTickLayer() {
+  const label = document.createElement('label');
+  label.className = 'tick-layer';
+  label.setAttribute('aria-hidden', 'true');
+  const input = document.createElement('input');
+  input.type = 'checkbox';
+  input.setAttribute('switch', '');
+  input.className = 'tick-switch';
+  input.tabIndex = -1;
+  label.appendChild(input);
+  return label;
+}
+
+// Erst wenn der Schalter umgesprungen ist (dann hat es getickt), den Knopf darunter auslösen.
+// Der Zustand des Schalters selbst ist egal, die Liste wird danach ohnehin neu gezeichnet.
+listElement.addEventListener('change', (event) => {
+  if (!event.target.classList.contains('tick-switch')) return;
+  event.target.closest('.check-cell').querySelector('.check-button').click();
+});
+
+// Der Kreis federt kurz, wenn etwas dazugekommen ist (Etappe K3)
+function popCheck(habitId) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const button = listElement.querySelector(`.check-button[data-habit-id="${habitId}"]`);
+  button?.querySelector('.check').animate(
+    [{ transform: 'scale(0.7)' }, { transform: 'scale(1.25)', offset: 0.5 }, { transform: 'none' }],
+    { duration: 260, easing: 'ease-out' });
 }
 
 // Liste der Unterpunkte zum Abhaken. Wird auch im Monatskalender benutzt (calendar.js).
@@ -582,6 +619,8 @@ function buildPicker(habit) {
 // Antippen: Ein einziger "Zuhörer" auf der ganzen Liste schaut nach,
 // welcher Knopf angetippt wurde.
 listElement.addEventListener('click', (event) => {
+  if (event.target.closest('.tick-layer')) return; // löst gleich selbst den Knopf aus (siehe buildTickLayer)
+
   // Das iPhone meldet eine eingetippte Stückzahl nicht sicher, bevor der Tipp auf den
   // Kreis ankommt. Deshalb die Felder hier selbst auslesen (nicht beim Tippen ins Feld).
   if (!event.target.closest('.counter-bar label')) {
@@ -642,6 +681,8 @@ listElement.addEventListener('click', (event) => {
 
   // Stand vor dem Antippen, um zu erkennen, ob heute dadurch zum Kampftag wird
   const before = calculateBattleDays(data.habits, data.entries, shownDay);
+  const entriesBefore = JSON.stringify(data.entries[shownDay]);
+  const addedHabitId = amountAdd ? habitIdOfRow(amountAdd) : null;
 
   if (optionButton) {
     // Option gewählt: abhaken mit Option (bzw. die eingetippte Menge eintragen), Auswahl zuklappen
@@ -705,6 +746,11 @@ listElement.addEventListener('click', (event) => {
     showOverlay(shownDay, calculateProgress(data.habits, data.entries, shownDay));
   }
   renderHeld();
+  const added = optionButton || amountAdd || habitButton; // Knöpfe, die etwas eintragen können
+  if (added && JSON.stringify(data.entries[shownDay]) !== entriesBefore) {
+    const habitId = added.dataset.habitId || addedHabitId;
+    if (isDone(data, shownDay, habitId)) popCheck(habitId);
+  }
   if (amountError) listElement.querySelector(`.amount-input[data-habit-id="${amountError.habitId}"]`)?.focus();
 });
 

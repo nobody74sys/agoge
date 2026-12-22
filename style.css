@@ -118,6 +118,31 @@ h1 {
   padding: 0 0 0 6px;
 }
 
+/* Kreis mit der unsichtbaren Fläche für das Ticken darüber (Etappe K3, buildTickLayer in app.js) */
+.check-cell {
+  position: relative;
+  flex: none;
+  display: flex;
+}
+
+.tick-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tick-switch {
+  position: absolute;
+  top: 12px;
+  left: 4px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none; /* der Finger trifft die Beschriftung, nicht den Schalter */
+}
+
 .open-calendar {
   flex: 1;
   display: flex;
@@ -1300,6 +1325,61 @@ a.cal-close {
   text-align: center;
 }
 
+/* Der Helm springt mit Schwung herein, dahinter laufen zwei goldene Ringe auseinander (Etappe K3) */
+.battle-helmet {
+  position: relative;
+  isolation: isolate;
+}
+
+.battle-helmet::before,
+.battle-helmet::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  left: 50%;
+  width: 110px;
+  height: 110px;
+  margin: -55px 0 0 -55px;
+  border: 6px solid var(--gold);
+  border-radius: 50%;
+  opacity: 0;
+}
+
+.battle-overlay.visible .battle-card {
+  animation: battle-card-in 0.45s ease-out;
+}
+
+.battle-overlay.visible .battle-helmet svg {
+  animation: battle-helmet-in 0.7s ease-out;
+}
+
+.battle-overlay.visible .battle-helmet::before {
+  animation: battle-ring 0.9s 0.3s ease-out;
+}
+
+.battle-overlay.visible .battle-helmet::after {
+  animation: battle-ring 0.9s 0.6s ease-out;
+}
+
+@keyframes battle-card-in {
+  from { transform: scale(0.85); }
+  60% { transform: scale(1.03); }
+  to { transform: none; }
+}
+
+@keyframes battle-helmet-in {
+  from { transform: translateY(-70px) scale(0.4) rotate(-25deg); }
+  50% { transform: translateY(0) scale(1.25) rotate(8deg); }
+  75% { transform: scale(0.94) rotate(-3deg); }
+  to { transform: none; }
+}
+
+@keyframes battle-ring {
+  from { transform: scale(0.6); opacity: 0.95; }
+  to { transform: scale(2.1); opacity: 0; }
+}
+
 .battle-helmet svg {
   display: block;
   margin: 0 auto 12px;
@@ -1344,6 +1424,13 @@ a.cal-close {
   .battle-overlay,
   .rank-toast {
     transition: none;
+  }
+
+  .battle-overlay.visible .battle-card,
+  .battle-overlay.visible .battle-helmet svg,
+  .battle-overlay.visible .battle-helmet::before,
+  .battle-overlay.visible .battle-helmet::after {
+    animation: none;
   }
 }
 
