@@ -99,3 +99,6 @@ markActiveTab();
 for (const button of document.querySelectorAll('.back-button')) {
   button.addEventListener('click', goBack);
 }
+
+// Vom linken Rand wischen = "‹ Zurück" (swipe.js, Etappe K1); auf Hauptseiten ohne Wirkung
+watchSwipeBack(() => (viewStack.length ? document.getElementById(currentView) : null), goBack);

@@ -770,6 +770,11 @@ button.cal-day {
   font-weight: 600;
 }
 
+/* Beim Zurück-Wischen (Etappe K1) ragt die Seite rechts hinaus: nicht seitlich scrollbar machen */
+html.swiping {
+  overflow-x: clip;
+}
+
 /* ---------- Einstellungen: Übersicht und Unterseiten (Etappe J) ---------- */
 .back-button {
   display: block;

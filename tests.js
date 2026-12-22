@@ -2323,6 +2323,18 @@ async function runPreviewSafetyTest() {
 }
 runPreviewSafetyTest();
 
+// ---------- Etappe K1: Zurück-Wischen (swipe.js), Bildschirmbreite 375 ----------
+showCase('K-T1: langsam 130 nach rechts → zurück (Grenze 125)',
+  [swipeCanStart(10, 1), swipeKind(130, 5), swipeGoesBack(130, 1000, 375), swipeGoesBack(125, 1000, 375)],
+  [true, 'swipe', true, true]);
+showCase('K-T2: langsam 100 → bleibt; auch 124', [swipeGoesBack(100, 1000, 375), swipeGoesBack(124, 1000, 375)], [false, false]);
+showCase('K-T3: schnell 60 in 0,1 s → zurück; schnell, aber nur 49 → bleibt',
+  [swipeGoesBack(60, 100, 375), swipeGoesBack(49, 50, 375)], [true, false]);
+showCase('K-T4: Start bei 30 zählt, bei 31 nicht', [swipeCanStart(30, 1), swipeCanStart(31, 1)], [true, false]);
+showCase('K-T5: vor allem senkrecht → scrollen; kaum bewegt → noch offen',
+  [swipeKind(20, 60), swipeKind(20, -20), swipeKind(7, 3)], ['other', 'other', 'open']);
+showCase('K-T6: nach links oder zwei Finger → kein Zurück', [swipeKind(-80, 0), swipeCanStart(10, 2)], ['other', false]);
+
 // ---------- A-T24: echtes Backup aus private/ (nur lokal auf dem Mac) ----------
 // Die Sollwerte in private/a-t24-erwartet.json wurden VOR dem Umbau (Code-Stand 5ea4358)
 // aus dem echten Backup berechnet. Beide Dateien liegen nur in private/ und kommen

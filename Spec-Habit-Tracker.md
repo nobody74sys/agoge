@@ -1,6 +1,6 @@
 # Spec: Eigener Gewohnheiten-Tracker (Ersatz für Habitify)
 
-Stand: 22.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10) · Etappe B gebaut (Notizen, 12-Monats-Übersicht, siehe Abschnitt 11) · Etappe C gebaut (Avatar, Ränge und Abzeichen, siehe Abschnitt 12) · Etappe D1 gebaut (Neuinstallation startet leer, siehe Abschnitt 13) · Etappe E gebaut (Gesamtkalender, Joker und Rettung für Wochenziele, Zähler, eigene Unterpunkte, siehe Abschnitt 14) · Etappe F gebaut (neuer Avatar, siehe Abschnitt 15) · Etappe G gebaut (Backup-Hinweis, Auswertung für den Zähler, siehe Abschnitt 16) · Etappe H gebaut (Heute-Liste sortiert, Gestern nachtragen, siehe Abschnitt 17) · Etappe I gebaut (Mengen und Dauer, siehe Abschnitt 18) · Etappe J gebaut (Leiste, Einstellungen, kompakte Gewohnheiten, siehe Abschnitt 19)
+Stand: 22.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10) · Etappe B gebaut (Notizen, 12-Monats-Übersicht, siehe Abschnitt 11) · Etappe C gebaut (Avatar, Ränge und Abzeichen, siehe Abschnitt 12) · Etappe D1 gebaut (Neuinstallation startet leer, siehe Abschnitt 13) · Etappe E gebaut (Gesamtkalender, Joker und Rettung für Wochenziele, Zähler, eigene Unterpunkte, siehe Abschnitt 14) · Etappe F gebaut (neuer Avatar, siehe Abschnitt 15) · Etappe G gebaut (Backup-Hinweis, Auswertung für den Zähler, siehe Abschnitt 16) · Etappe H gebaut (Heute-Liste sortiert, Gestern nachtragen, siehe Abschnitt 17) · Etappe I gebaut (Mengen und Dauer, siehe Abschnitt 18) · Etappe J gebaut (Leiste, Einstellungen, kompakte Gewohnheiten, siehe Abschnitt 19) · Etappe K begonnen (K1 Zurück-Wischen, siehe Abschnitt 20)
 Name: *Agoge* (entschieden 06.12.2026, siehe Abschnitt 9)
 
 ---
@@ -75,8 +75,7 @@ Eine eigene Web-App (PWA) ersetzt Habitify. Sie liegt mit eigenem Icon auf dem i
 22. Gesamtkalender und Einstellungen ohne Scrollen erreichbar → **Etappe J** (Abschnitt 19), als Leiste am unteren Rand
 23. Gewohnheiten kompakter verwalten, auf- und zuklappbar → **Etappe J** (Abschnitt 19)
 24. „Einstellungen“ statt „Daten“, mit Unterseiten → **Etappe J** (Abschnitt 19)
-
-**Für Etappe K vorgemerkt** (22.12.2026): Zurück-Wischen vom linken Rand (die App muss sich dafür geöffnete Seiten merken; auf dem iPhone zu testen) und Punkt 21, zuerst mit einer kleinen Testseite.
+25. Zurück-Wischen vom linken Rand → **gebaut in Etappe K1** (Abschnitt 20), Prüfung auf dem iPhone steht aus
 
 ## 5. Daten
 **Gewohnheiten** *(bis Etappe A2 fest im Code; seit A2 im Speicher und in der App verwaltet. Diese Liste ist die Startliste nur noch für die Migration von Version-1-Daten und Backups im Format 1. Eine Neuinstallation (leerer Speicher) startet seit Etappe D1 mit leerer Liste, siehe Abschnitt 13.)*
@@ -812,3 +811,38 @@ Anlass: Bei vielen Gewohnheiten waren die Knöpfe „Gesamtkalender“ und „Da
 ### Technik
 - Neue Datei `nav.js`: Alle Seitenwechsel laufen über `openMainView`, `openView` und `goBack`. Der Rückweg steht in einer Liste (`viewStack`) samt Scroll-Stelle; das Zurück-Wischen in Etappe K kann darauf aufbauen.
 - `habitCountText` (`manage.js`), `backupAgeText` und `backupIsDue` (`backup.js`) liefern den Stand für die Übersicht. Service Worker `agoge-v26`.
+
+## 20. Etappe K: Zurück-Wischen und spürbares Feedback *(Plan freigegeben 22.12.2026)*
+Nur Anzeige und Bedienung: Speicherformat 6, Backup-Format 6, Streaks und Joker bleiben unverändert.
+
+**Bauschritte:** K1 Zurück-Wischen · K2 Testseite für das Ticken · K3 je nach Ergebnis Ticken, Animation oder beides.
+
+### K1: Zurück-Wischen *(gebaut 22.12.2026, Prüfung auf dem iPhone steht aus)*
+- Vom linken Rand nach rechts wischen führt auf allen Unterseiten zurück, mit demselben Ziel und derselben Scroll-Stelle wie „‹ Zurück“. Auf den vier Hauptseiten passiert nichts.
+- Start höchstens 30 Punkte vom Rand *(Annahme)*. Zurück geht es ab einem Drittel der Bildschirmbreite oder bei einem schnellen Wisch ab 50 Punkten (mindestens 0,5 Punkte je Millisekunde) *(Annahme)*. Sonst gleitet die Seite zurück.
+- Die Seite folgt dem Finger (entschieden 22.12.2026), dahinter ist der leere Hintergrund *(Annahme)*. Bei „Bewegung reduzieren“ wechselt sie ohne Gleiten *(Annahme)*.
+- Zweiter Finger, Anruf oder App-Wechsel brechen den Wisch ab.
+- Ungesichertes verhält sich wie bei „‹ Zurück“: Felder ohne eigenen Knopf (z. B. Name eines Unterpunkts) werden übernommen, das Umbenennen einer Gewohnheit braucht weiter „Sichern“.
+- **Technik:** neue Datei `swipe.js` (Regeln als reine Funktionen, dazu die Fingererkennung), angeschlossen in `nav.js`. Der Browser-Verlauf wird bewusst nicht benutzt. Service Worker `agoge-v27`.
+
+### Testfälle Etappe K1 (Bildschirmbreite 375)
+
+| # | Situation | Erwartet | Prüfung |
+|---|---|---|---|
+| K-T1 | Start bei 10, langsam 130 nach rechts | zurück | automatisch ✓ |
+| K-T2 | Start bei 10, langsam 100 | bleibt | automatisch ✓ + Browser ✓ |
+| K-T3 | Start bei 10, 60 in 0,1 s | zurück | automatisch ✓ |
+| K-T4 | Start bei 31, 200 nach rechts | bleibt | automatisch ✓ |
+| K-T5 | Start bei 10, vor allem senkrecht | scrollt normal, bleibt | automatisch ✓; iPhone offen |
+| K-T6 | nach links wischen oder zwei Finger | bleibt | automatisch ✓ |
+| K-T7 | Einstellungen → Gewohnheiten → Kalender, zweimal wischen | Gewohnheiten, dann Einstellungen | Browser ✓ |
+| K-T8 | Heute → Kalender → 12 Monate, zweimal wischen | Kalender, dann Heute (gleiche Scroll-Stelle) | Browser ✓ |
+| K-T9 | auf jeder Hauptseite wischen | nichts passiert | Browser ✓ |
+| K-T10 | Wisch beginnt auf einem Knopf | Knopf löst nicht aus | iPhone offen |
+| K-T11 | Name eines Unterpunkts geändert, Tastatur offen, dann wischen | Änderung übernommen, Leiste wieder da | Browser ✓; iPhone offen |
+| K-T12 | Wisch wird unterbrochen | Seite steht wieder gerade | Browser ✓ |
+| K-T13 | nur wischen, nichts ändern | gespeicherte Daten Zeichen für Zeichen gleich | Browser ✓ |
+| K-T14 | alle bisherigen Tests | grün | automatisch ✓ (509 mit den sechs neuen) |
+| K-T15 | App vom Home-Bildschirm | flüssig, kein Konflikt mit iPhone-Gesten | iPhone offen |
+
+Im Browser sind die Finger simuliert. Ob sich das Wischen gut anfühlt, zeigt erst das iPhone.
