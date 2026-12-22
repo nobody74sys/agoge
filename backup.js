@@ -8,9 +8,9 @@
 // Aufbau einer Backup-Datei:
 // {
 //   "app": "agoge",               ← Kennung: Datei stammt aus Agoge
-//   "formatVersion": 5,           ← Aufbau der Datei (steigt, wenn sich das Format ändert)
+//   "formatVersion": 6,           ← Aufbau der Datei (steigt, wenn sich das Format ändert)
 //   "exportedAt": "2026-12-06T20:15:00",
-//   "data": { "version": 5, "userId": "owner", "habits": [ … ], "entries": { … }, "notes": { … },
+//   "data": { "version": 6, "userId": "owner", "habits": [ … ], "entries": { … }, "notes": { … },
 //             "avatar": { … } }
 // }                                 ↑ genau der Speicherinhalt
 //
@@ -19,15 +19,16 @@
 //   Format 2 (Etappe A2): mit Gewohnheitsliste, ohne Notizen
 //   Format 3 (Etappe B):  mit Notizen, ohne Avatar-Wahl
 //   Format 4 (Etappe C):  mit Avatar-Wahl, ohne Zähler und Unterpunkte
+//   Format 5 (Etappe E3): mit Zähler und Unterpunkten, ohne Mengen
 // Fehlt die Avatar-Wahl oder enthält sie Unbekanntes, gilt der Standard. Eine
 // Skin-Angabe darf nie verhindern, dass echte Daten zurückkommen.
 
 const BACKUP_APP_ID = 'agoge';
-const BACKUP_FORMAT_VERSION = 5;
+const BACKUP_FORMAT_VERSION = 6;
 const BACKUP_MAX_BYTES = 5 * 1024 * 1024; // 5 MB, echte Backups sind viel kleiner
 const DAY_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
-// Dateiname mit Datum und Uhrzeit (Gerätezeit), z. B. "agoge-backup-v5-2026-12-06-1430.json".
+// Dateiname mit Datum und Uhrzeit (Gerätezeit), z. B. "agoge-backup-v6-2026-12-06-1430.json".
 // Die Uhrzeit sorgt dafür, dass sich zwei Backups vom selben Tag nicht überschreiben.
 // Für den Import spielt der Name keine Rolle: Geprüft wird nur der Inhalt. Deshalb
 // bleiben auch ältere Backups ohne Uhrzeit (z. B. "agoge-backup-v1-2026-12-06.json") importierbar.
@@ -200,6 +201,10 @@ function cleanHabit(habit, usedIds) {
     clean.steps = cleanSteps(habit.steps);
     if (clean.steps === null) return `${label}: ungültige Unterpunkte`;
   }
+  if (habit.measures !== undefined) { // Einheiten für Mengen (Format 6, siehe amounts.js)
+    clean.measures = cleanMeasures(habit.measures);
+    if (clean.measures === null) return `${label}: ungültige Einheiten`;
+  }
   return clean;
 }
 
@@ -207,7 +212,7 @@ function cleanHabit(habit, usedIds) {
 // defaults: Startliste für Backups im Format 1 (normalerweise aus habits.js)
 // Ergebnis bei Erfolg: { ok: true, data, summary, exportedAt, migrated }
 //   data = saubere Kopie im aktuellen Speicherformat (nur bekannte Felder, nur erledigte Einträge)
-//   migrated = true, wenn ein älteres Backup (Format 1 bis 4) übernommen wurde
+//   migrated = true, wenn ein älteres Backup (Format 1 bis 5) übernommen wurde
 // Ergebnis bei Fehler: { ok: false, error: "Grund für den Nutzer" }
 // Verändert nichts: weder den Speicher noch die übergebenen Daten.
 function parseImport(text, defaults = DEFAULT_HABITS) {
@@ -237,7 +242,7 @@ function parseImport(text, defaults = DEFAULT_HABITS) {
 
   // Formatversion der Datei = Version des Datenteils:
   // 1 (ohne Gewohnheiten), 2 (mit Gewohnheiten), 3 (zusätzlich Notizen), 4 (zusätzlich Avatar-Wahl),
-  // 5 (zusätzlich Zähler und Unterpunkte)
+  // 5 (zusätzlich Zähler und Unterpunkte), 6 (zusätzlich Mengen)
   const source = backup.data;
   const dataVersion = backup.formatVersion;
   if (!isPlainObject(source) || source.version !== dataVersion || !isPlainObject(source.entries)
@@ -276,11 +281,20 @@ function parseImport(text, defaults = DEFAULT_HABITS) {
       if (entry.sets !== undefined && !areValidSets(entry.sets)) {
         return importError(`Die Datei ist beschädigt (Sätze bei „${habitId}“ vom ${day}).`);
       }
+      const amounts = entry.amounts === undefined ? undefined
+        : cleanAmounts(entry.amounts, (habits || []).find((habit) => habit.id === habitId));
+      if (amounts === null) {
+        return importError(`Die Datei ist beschädigt (Mengen bei „${habitId}“ vom ${day}).`);
+      }
       if (!entry.done) continue; // "nicht erledigt" wird ohnehin nicht gespeichert
       if (!entries[day]) entries[day] = {};
       const clean = { done: true };
       if (entry.option !== undefined) clean.option = entry.option;
       if (entry.sets !== undefined) clean.sets = [...entry.sets];
+      if (amounts) {
+        if (entry.ticked === true) clean.ticked = true;
+        clean.amounts = amounts;
+      }
       entries[day][habitId] = clean;
     }
   }
@@ -320,12 +334,9 @@ function parseImport(text, defaults = DEFAULT_HABITS) {
   }
 
   const userId = typeof source.userId === 'string' && source.userId ? source.userId : 'owner';
-  let data;
-  if (dataVersion === 1) data = migrateV4(migrateV3(migrateV2(migrateV1({ userId, entries }, defaults))));
-  else if (dataVersion === 2) data = migrateV4(migrateV3(migrateV2({ userId, habits, entries })));
-  else if (dataVersion === 3) data = migrateV4(migrateV3({ userId, habits, entries, notes }));
-  else data = { version: DATA_VERSION, userId, habits, entries, notes, avatar: cleanAvatar(source.avatar) };
-  if (Object.keys(checks).length > 0) data.checks = checks;
+  const cleaned = { version: DATA_VERSION, userId, habits, entries, notes, avatar: cleanAvatar(source.avatar) };
+  if (Object.keys(checks).length > 0) cleaned.checks = checks;
+  const data = dataVersion < DATA_VERSION ? migrateToCurrent(cleaned, dataVersion, defaults) : cleaned;
   const exportedAt = typeof backup.exportedAt === 'string' ? backup.exportedAt : null;
   return { ok: true, data, summary: backupSummary(data), exportedAt,
     migrated: dataVersion < BACKUP_FORMAT_VERSION };

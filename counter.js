@@ -77,6 +77,9 @@ function removeSet(data, day, habitId) {
   const sets = setsOn(data, day, habitId);
   if (sets.length > 1) {
     data.entries[day][habitId].sets = sets.slice(0, -1);
+  } else if (amountsOn(data, day, habitId).length > 0) {
+    // Mengen aus der Zeit vor dem Umschalten bleiben gespeichert (amounts.js)
+    delete data.entries[day][habitId].sets;
   } else if (isDone(data, day, habitId)) {
     toggleDone(data, day, habitId); // entfernt den ganzen Eintrag
   }

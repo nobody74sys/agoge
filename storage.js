@@ -4,14 +4,15 @@
 // Gespeichert werden nur Rohdaten: welche Gewohnheit an welchem Tag erledigt ist.
 // Streaks werden später daraus berechnet und NICHT gespeichert.
 //
-// Format ab Etappe E3 (als JSON-Text, Schlüssel "agoge-data-v5"):
+// Format ab Etappe I (als JSON-Text, Schlüssel "agoge-data-v6"):
 // {
-//   "version": 5,
+//   "version": 6,
 //   "userId": "owner",
 //   "habits": [ { "id": "duolingo", "name": "Duolingo", "rhythm": "daily",
 //                 "startDate": "2026-12-05", "archived": [] }, … ],   ← Reihenfolge = Anzeige
 //   "entries": {
-//     "2026-12-05": { "duolingo": { "done": true } }              ← mit Zähler zusätzlich "sets"
+//     "2026-12-05": { "duolingo": { "done": true } }              ← mit Zähler zusätzlich "sets",
+//                                                                      mit Mengen "amounts"
 //   },
 //   "notes": {                                                         ← seit Etappe B
 //     "2026-12-05": { "duolingo": "nur 10 Minuten" }
@@ -29,7 +30,9 @@
 //
 // Seit Etappe E3 kann eine Gewohnheit einen Zähler ("counter", siehe counter.js) und eigene
 // Unterpunkte haben ("steps"); deren Häkchen stehen getrennt in "checks" (siehe steps.js).
-// Version 4 (Schlüssel "agoge-data-v4", Etappe C) war genauso, nur ohne Zähler und Unterpunkte.
+// Seit Etappe I kann sie stattdessen Mengen haben ("measures", siehe amounts.js).
+// Version 5 (Schlüssel "agoge-data-v5", Etappe E3) war genauso, nur ohne Mengen.
+// Version 4 (Schlüssel "agoge-data-v4", Etappe C) war genauso, dazu ohne Zähler und Unterpunkte.
 // Version 3 (Schlüssel "agoge-data-v3", Etappe B) zusätzlich ohne "avatar".
 // Version 2 (Schlüssel "agoge-data-v2", Etappe A2) zusätzlich ohne "notes".
 // Version 1 (Schlüssel "agoge-data-v1") hatte nur userId und entries; die
@@ -37,13 +40,14 @@
 // Version werden die Daten einmalig übernommen (Migration). Alte Schlüssel werden dabei
 // nur gelesen und bleiben als Sicherung unverändert stehen.
 
-const STORAGE_KEY = 'agoge-data-v5';
+const STORAGE_KEY = 'agoge-data-v6';
+const V5_KEY = 'agoge-data-v5';              // Version 5: nur lesen, nie schreiben
 const V4_KEY = 'agoge-data-v4';              // Version 4: nur lesen, nie schreiben
 const V3_KEY = 'agoge-data-v3';              // Version 3: nur lesen, nie schreiben
 const V2_KEY = 'agoge-data-v2';              // Version 2: nur lesen, nie schreiben
 const LEGACY_KEY = 'agoge-data-v1';          // Version 1: nur lesen, nie schreiben
-const BROKEN_KEY = 'agoge-data-v5-defekt';   // falls der Speicher je unlesbar wäre: aufbewahren
-const DATA_VERSION = 5;
+const BROKEN_KEY = 'agoge-data-v6-defekt';   // falls der Speicher je unlesbar wäre: aufbewahren
+const DATA_VERSION = 6;
 const MAX_NOTE_LENGTH = 200;                 // Zeichen pro Notiz
 
 // Macht aus einem Datum den Tagesschlüssel "JJJJ-MM-TT".
@@ -117,13 +121,32 @@ function migrateV3(oldData) {
 // die Sätze verliert. Verändert die alten Daten nicht.
 function migrateV4(oldData) {
   return {
-    version: DATA_VERSION,
+    version: 5,
     userId: typeof oldData.userId === 'string' && oldData.userId ? oldData.userId : 'owner',
     habits: oldData.habits.map(copyHabit),
     entries: JSON.parse(JSON.stringify(oldData.entries)),
     notes: JSON.parse(JSON.stringify(oldData.notes)),
     avatar: cleanAvatar(oldData.avatar),
   };
+}
+
+// Migration: Daten aus Version 5 ergeben Version 6 – alles bleibt gleich, auch die abgehakten
+// Unterpunkte ("checks"). Die neue Version schützt davor, dass eine ältere App Daten mit
+// Mengen einliest und sie dabei verliert. Verändert die alten Daten nicht.
+function migrateV5(oldData) {
+  const data = { ...migrateV4(oldData), version: DATA_VERSION };
+  if (isObjectMap(oldData.checks)) data.checks = JSON.parse(JSON.stringify(oldData.checks));
+  return data;
+}
+
+// Ältere Daten über alle Zwischenstufen in die aktuelle Version bringen
+function migrateToCurrent(oldData, version, defaults = DEFAULT_HABITS) {
+  let data = oldData;
+  if (version <= 1) data = migrateV1(data, defaults);
+  if (version <= 2) data = migrateV2(data);
+  if (version <= 3) data = migrateV3(data);
+  if (version <= 4) data = migrateV4(data);
+  return migrateV5(data);
 }
 
 function parseOrNull(text) {
@@ -154,13 +177,13 @@ function isDataVersion(data, version) {
 }
 
 // Liest die Daten aus dem Speicher.
-//   1. Daten Version 5 vorhanden → nehmen (die Avatar-Wahl wird dabei bereinigt).
-//   2. Sonst Daten Version 4 vorhanden → einmalig übernehmen (Migration).
-//   3. Sonst Daten Version 3, 2 oder 1 vorhanden → über alle Zwischenstufen nach Version 5.
+//   1. Daten Version 6 vorhanden → nehmen (die Avatar-Wahl wird dabei bereinigt).
+//   2. Sonst Daten Version 5 vorhanden → einmalig übernehmen (Migration).
+//   3. Sonst Daten Version 4, 3, 2 oder 1 vorhanden → über alle Zwischenstufen nach Version 6.
 //   4. Sonst (Neuinstallation) → leere Liste ohne Gewohnheiten (seit Etappe D1).
 //      Die Startliste aus habits.js gilt nur noch für die Übernahme von Version-1-Daten.
-// Das Ergebnis von 2–4 wird als Version 5 gespeichert. Alte Schlüssel bleiben unverändert.
-// Wäre der Speicher Version 5 je unlesbar, wird sein Inhalt unter BROKEN_KEY
+// Das Ergebnis von 2–4 wird als Version 6 gespeichert. Alte Schlüssel bleiben unverändert.
+// Wäre der Speicher Version 6 je unlesbar, wird sein Inhalt unter BROKEN_KEY
 // aufbewahrt, statt ihn stillschweigend zu überschreiben.
 // store: normalerweise localStorage; die Tests geben einen Ersatzspeicher hinein.
 function loadData(store = localStorage) {
@@ -175,14 +198,16 @@ function loadData(store = localStorage) {
       }
       store.setItem(BROKEN_KEY, text);
     }
+    const v5 = parseOrNull(store.getItem(V5_KEY));
     const v4 = parseOrNull(store.getItem(V4_KEY));
     const v3 = parseOrNull(store.getItem(V3_KEY));
     const v2 = parseOrNull(store.getItem(V2_KEY));
     const legacy = parseOrNull(store.getItem(LEGACY_KEY));
-    if (isDataVersion(v4, 4)) data = migrateV4(v4);
-    else if (isDataVersion(v3, 3)) data = migrateV4(migrateV3(v3));
-    else if (isDataVersion(v2, 2)) data = migrateV4(migrateV3(migrateV2(v2)));
-    else if (hasEntries(legacy)) data = migrateV4(migrateV3(migrateV2(migrateV1(legacy))));
+    if (isDataVersion(v5, 5)) data = migrateToCurrent(v5, 5);
+    else if (isDataVersion(v4, 4)) data = migrateToCurrent(v4, 4);
+    else if (isDataVersion(v3, 3)) data = migrateToCurrent(v3, 3);
+    else if (isDataVersion(v2, 2)) data = migrateToCurrent(v2, 2);
+    else if (hasEntries(legacy)) data = migrateToCurrent(legacy, 1);
     else data = emptyData();
     store.setItem(STORAGE_KEY, JSON.stringify(data));
     return data;
@@ -247,7 +272,7 @@ function toggleDone(data, day, habitId) {
 // Ergebnis im Speicher: { done: true, option: "Laufen" }
 function setDoneWithOption(data, day, habitId, option) {
   if (!data.entries[day]) data.entries[day] = {};
-  data.entries[day][habitId] = { done: true, option };
+  data.entries[day][habitId] = { ...data.entries[day][habitId], done: true, option }; // Mengen bleiben
   return data;
 }
 

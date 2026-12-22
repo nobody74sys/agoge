@@ -1,6 +1,6 @@
 # Spec: Eigener Gewohnheiten-Tracker (Ersatz für Habitify)
 
-Stand: 19.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10) · Etappe B gebaut (Notizen, 12-Monats-Übersicht, siehe Abschnitt 11) · Etappe C gebaut (Avatar, Ränge und Abzeichen, siehe Abschnitt 12) · Etappe D1 gebaut (Neuinstallation startet leer, siehe Abschnitt 13) · Etappe E gebaut (Gesamtkalender, Joker und Rettung für Wochenziele, Zähler, eigene Unterpunkte, siehe Abschnitt 14) · Etappe F gebaut (neuer Avatar, siehe Abschnitt 15) · Etappe G gebaut (Backup-Hinweis, Auswertung für den Zähler, siehe Abschnitt 16) · Etappe H gebaut (Heute-Liste sortiert, Gestern nachtragen, siehe Abschnitt 17)
+Stand: 22.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10) · Etappe B gebaut (Notizen, 12-Monats-Übersicht, siehe Abschnitt 11) · Etappe C gebaut (Avatar, Ränge und Abzeichen, siehe Abschnitt 12) · Etappe D1 gebaut (Neuinstallation startet leer, siehe Abschnitt 13) · Etappe E gebaut (Gesamtkalender, Joker und Rettung für Wochenziele, Zähler, eigene Unterpunkte, siehe Abschnitt 14) · Etappe F gebaut (neuer Avatar, siehe Abschnitt 15) · Etappe G gebaut (Backup-Hinweis, Auswertung für den Zähler, siehe Abschnitt 16) · Etappe H gebaut (Heute-Liste sortiert, Gestern nachtragen, siehe Abschnitt 17) · Etappe I in Arbeit (Mengen und Dauer, siehe Abschnitt 18)
 Name: *Agoge* (entschieden 06.12.2026, siehe Abschnitt 9)
 
 ---
@@ -17,7 +17,7 @@ Eine eigene Web-App (PWA) ersetzt Habitify. Sie liegt mit eigenem Icon auf dem i
 4. *(entfällt in Version 1, siehe Backlog Punkt 10)*
 5. **Wochenziele** (Kraft 3×, Ausdauer 2×) zeigen den Fortschritt der laufenden Woche, z. B. „1/3“.
 6. **Antippen des Namens bzw. Streaks** öffnet den **Monatskalender** dieser Gewohnheit. Abgehakt wird in der Heute-Liste über den **Kreis links** (entschieden 06.12.2026). Dort kann jeder vergangene Tag nachträglich abgehakt oder korrigiert werden. Streaks und Joker werden danach neu berechnet.
-7. **Fehlerfälle:** Wird etwas versehentlich abgehakt, wird es durch nochmaliges Tippen zurückgenommen. Eine Rückfrage gibt es nicht. Ist der Speicher leer (z. B. nach Neuinstallation), startet die App mit den fest hinterlegten Gewohnheiten und ohne Historie.
+7. **Fehlerfälle:** Wird etwas versehentlich abgehakt, wird es durch nochmaliges Tippen zurückgenommen. Eine Rückfrage gibt es nicht *(Ausnahme seit Etappe I: Sind Mengen eingetragen, fragt die App nach)*. Ist der Speicher leer (z. B. nach Neuinstallation), startet die App mit den fest hinterlegten Gewohnheiten und ohne Historie.
 
 ## 3. Muss-Funktionen (Version 1)
 - Heute-Liste mit Abhaken und Rückgängig
@@ -39,7 +39,7 @@ Eine eigene Web-App (PWA) ersetzt Habitify. Sie liegt mit eigenem Icon auf dem i
 
 **Nicht-Ziele (Version 1)**
 - Keine Push-Erinnerungen (würden auf dem iPhone einen Server brauchen)
-- Keine Mengen- oder Dauerangaben (Minuten, Liter)
+- Keine Mengen- oder Dauerangaben (Minuten, Liter) *(seit Etappe I möglich, Abschnitt 18)*
 - Kein Gesamtkalender in Prozent, keine Statistiken über den Kalender hinaus *(seit Etappe B gibt es die 12-Monats-Übersicht je Gewohnheit, Abschnitt 11; seit Etappe E1 den Gesamtkalender, Abschnitt 14; seit Etappe G2 die Auswertung für den Zähler, Abschnitt 16)*
 - Kein Import aus Habitify, Neustart ohne Altdaten
 - Kein Sync. *(Geändert 06.12.2026: Backup per Export/Import gibt es seit Etappe A1, siehe Abschnitt 10. Ohne regelmäßiges Backup gilt weiter: Wird die App gelöscht, sind die Daten weg.)*
@@ -48,18 +48,12 @@ Eine eigene Web-App (PWA) ersetzt Habitify. Sie liegt mit eigenem Icon auf dem i
 1. Gewohnheiten in der App anlegen, bearbeiten und archivieren (in Version 1 fest im Code) → **erledigt in Etappe A2**
 2. Familie: mehrere Nutzer, gegenseitig sehen (Server, Login, z. B. Online-Datenbank)
 3. Backup: Export und Import als Datei (**erledigt in Etappe A1**), später automatischer Sync
-4. Mengen und Dauer (z. B. 20 Minuten) → **nächste Ausbaustufe, Etappe I** (noch nicht geplant, nicht gebaut). Entschieden am 22.12.2026:
+4. Mengen und Dauer (z. B. 20 Minuten) → **Etappe I, Plan in Abschnitt 18** (freigegeben 22.12.2026). Entschieden am 22.12.2026:
    - **Wofür:** Jede Gewohnheit kann wahlweise Mengen bekommen, z. B. Lesen in Seiten, Meditation in Minuten, Laufen in Kilometern und Minuten.
    - **Bis zu zwei Werte** je Gewohnheit, z. B. Laufen: km und Minuten.
    - **Dazuzählen:** Jede Eingabe wird addiert (morgens 10 + abends 20 = 30 Seiten). Die letzte Eingabe lässt sich zurücknehmen, Korrekturen gehen im Kalender.
    - **Kein Tagesziel:** Jede Menge macht den Tag erledigt, ein Haken ohne Zahl bleibt möglich. Streak, Joker und Kampftage rechnen unverändert.
    - **Auswertung:** Jahr (Summe, bester Tag), Monat und Wochen (wie beim Zähler) sowie Durchschnitt an Tagen mit Eintrag. Wichtig: Sie darf nicht unübersichtlich werden.
-   - **Für den Plan zu klären:**
-     - Einheiten zur Auswahl (Seiten, Minuten, km) oder frei eintragbar
-     - Kommazahlen bei km
-     - Mengen bei Gewohnheiten mit Auswahl (Laufen, Radfahren, Schwimmen)
-     - Verhältnis zum Zähler: eine Gewohnheit ist entweder Zähler oder Menge *(Annahme)*
-     - neues Speicher- und Backup-Format 6 mit Migration; alte Backups bleiben importierbar
 5. Gesamtkalender mit Erfüllungsgrad in % → **erledigt in Etappe E1** (Abschnitt 14)
 6. Erinnerungen
 7. Joker und Streak-Rettung auch für Wochenziele → **erledigt in Etappe E2** (Abschnitt 6, W6–W11)
@@ -76,6 +70,7 @@ Eine eigene Web-App (PWA) ersetzt Habitify. Sie liegt mit eigenem Icon auf dem i
 18. Heute-Liste: Offenes nach oben, Erledigtes nach unten, Zähler immer ganz oben. → **erledigt in Etappe H1** (Abschnitt 17)
 19. „Gestern vergessen?“: gestern Offenes auf der Startseite nachtragen. → **erledigt in Etappe H2** (Abschnitt 17)
 20. Erledigte Gewohnheiten in der Heute-Liste einklappen. → **erledigt in Etappe H3** (Abschnitt 17)
+21. Spürbares Feedback (Idee vom 22.12.2026): kurze Vibration beim Abhaken, stärker beim erfüllten Kampftag. Die übliche Web-Funktion `navigator.vibrate` gibt es auf dem iPhone nicht. Möglich wäre nur ein Umweg über ein Schalter-Element (seit iOS 18, leichtes „Ticken“, ohne Garantie, zuerst auf dem iPhone testen). Sichere Alternative: kräftigere Animation beim Kampftag.
 
 ## 5. Daten
 **Gewohnheiten** *(bis Etappe A2 fest im Code; seit A2 im Speicher und in der App verwaltet. Diese Liste ist die Startliste nur noch für die Migration von Version-1-Daten und Backups im Format 1. Eine Neuinstallation (leerer Speicher) startet seit Etappe D1 mit leerer Liste, siehe Abschnitt 13.)*
@@ -93,11 +88,11 @@ Eine eigene Web-App (PWA) ersetzt Habitify. Sie liegt mit eigenem Icon auf dem i
 
 **Speicherung:** im Browserspeicher des iPhones (localStorage), also nur auf diesem einen Gerät.
 
-**Was gespeichert wird:** nur die **Rohdaten**, also je Gewohnheit und Datum: erledigt ja/nein und bei Ausdauer die gewählte Option. Dazu `userId` und das Startdatum je Gewohnheit. Seit Etappe B zusätzlich je Gewohnheit und Tag eine optionale Notiz (getrennt von den Haken gespeichert). Seit Etappe E3a bei Gewohnheiten mit Zähler die Sätze des Tages, seit E3b die abgehakten Unterpunkte (getrennt von den Haken).
+**Was gespeichert wird:** nur die **Rohdaten**, also je Gewohnheit und Datum: erledigt ja/nein und bei Ausdauer die gewählte Option. Dazu `userId` und das Startdatum je Gewohnheit. Seit Etappe B zusätzlich je Gewohnheit und Tag eine optionale Notiz (getrennt von den Haken gespeichert). Seit Etappe E3a bei Gewohnheiten mit Zähler die Sätze des Tages, seit E3b die abgehakten Unterpunkte (getrennt von den Haken), seit Etappe I die eingetragenen Mengen.
 
 **Namen in der Startliste** sind seit 06.12.2026 neutral formuliert, weil das Repository öffentlich ist. Gespeichert und gerechnet wird nur mit den Kennungen (`id`); die Namen auf dem Gerät stehen im Speicher und werden durch eine Änderung der Startliste nicht berührt.
 
-**Speicherschlüssel:** `agoge-data-v5` (die Daten, seit Etappe E3 mit Zählern), `agoge-data-v4` (Stand nach Etappe E2, seit der Migration zu v5 eingefroren, nur Sicherung), `agoge-data-v3` (Stand nach Etappe B, seit der Migration zu v4 eingefroren, nur Sicherung), `agoge-data-v2` (Stand nach A2, seit der Migration zu v3 eingefroren, nur Sicherung), `agoge-data-v1` (Stand von Version 1, eingefroren, nur Sicherung), `agoge-before-import` (Stand vor dem letzten Import), `agoge-data-v5-defekt` (nur falls der Speicher je unlesbar wäre; vorher `agoge-data-v4-defekt`, `agoge-data-v3-defekt` bzw. `agoge-data-v2-defekt`), `agoge-ui` (seit Etappe C: nur Anzeige-Zustand, kein Backup; seit Etappe G1 auch der Tag des letzten Backups). Siehe Abschnitte 10 bis 12, 14 und 16.
+**Speicherschlüssel:** `agoge-data-v6` (die Daten, seit Etappe I mit Mengen), `agoge-data-v5` (Stand nach Etappe H, seit der Migration zu v6 eingefroren, nur Sicherung), `agoge-data-v4` (Stand nach Etappe E2, seit der Migration zu v5 eingefroren, nur Sicherung), `agoge-data-v3` (Stand nach Etappe B, seit der Migration zu v4 eingefroren, nur Sicherung), `agoge-data-v2` (Stand nach A2, seit der Migration zu v3 eingefroren, nur Sicherung), `agoge-data-v1` (Stand von Version 1, eingefroren, nur Sicherung), `agoge-before-import` (Stand vor dem letzten Import), `agoge-data-v6-defekt` (nur falls der Speicher je unlesbar wäre; vorher `agoge-data-v5-defekt`, `agoge-data-v4-defekt`, `agoge-data-v3-defekt` bzw. `agoge-data-v2-defekt`), `agoge-ui` (seit Etappe C: nur Anzeige-Zustand, kein Backup; seit Etappe G1 auch der Tag des letzten Backups). Siehe Abschnitte 10 bis 12, 14, 16 und 18.
 
 **Was nicht gespeichert wird:** Streaks und Joker. Sie werden bei jedem Öffnen und nach jeder Änderung **aus der Historie neu berechnet**. Nur so bleiben sie richtig, wenn vergangene Tage nachträglich geändert werden. Das ist wie eine Excel-Formel statt eines fest eingetragenen Werts.
 
@@ -688,3 +683,72 @@ Stand: 460 von 460 grün (mit den Tests zum echten Backup aus `private/`). Stand
 | H-T18 | Ausgeblendet und eingeklappt merken; kaputte Werte | bleibt nach Neuladen; Kaputtes wird verworfen | automatisch ✓ + Browser |
 | H-T19 | Stückzahl eintippen, kurz nach einem Haken | Liste steht still, Zahl bleibt erhalten | Browser ✓ |
 | H-T20 | Handygröße, hell und dunkel, 40 Zeichen langer Name | lesbar, kein seitliches Scrollen | Browser (375 Punkte) ✓; iPhone ✓ (19.12.2026) |
+
+## 18. Etappe I: Mengen und Dauer *(Plan freigegeben 22.12.2026)*
+Anlass: Backlog Punkt 4, z. B. Lesen in Seiten, Meditation in Minuten, Laufen in km und Minuten.
+
+**Bauschritte:** I1 Rechenfunktionen, Speicherformat 6, Backup-Format 6 · I2 Einrichten und Heute-Liste · I3 Nachtragen und Korrigieren im Kalender · I4 Auswertung. Veröffentlicht wird erst nach I4, weil ein Tipp im Kalender vorher Mengen löschen könnte.
+
+### Regeln
+- **Einrichten:** Ansicht „Daten“, Knopf „Mengen“ je Gewohnheit, höchstens zwei Einheiten: Minuten, km, Seiten oder eine eigene (höchstens 20 Zeichen). Beim Anlegen einer Gewohnheit gibt es den Knopf noch nicht *(Annahme)*.
+- **Einheit ändern** geht nur durch Entfernen und neu Anlegen, sonst würden aus Seiten plötzlich Minuten. Werte einer entfernten Einheit bleiben gespeichert und sind nach erneutem Anlegen wieder da *(Annahme)*.
+- **Zähler oder Mengen:** Eine Gewohnheit hat nur eines von beiden. Zum Wechseln wird das andere zuerst ausgeschaltet.
+- **Zahlen:** Minuten und Seiten ganzzahlig, km und eigene Einheiten mit bis zu 2 Nachkommastellen, Komma oder Punkt. Über 0 bis 9.999 je Eingabe, höchstens 99 Eingaben am Tag. „1.000“ wird abgelehnt, weil es 1 oder 1000 heißen könnte *(Annahme)*.
+- **Dazuzählen:** „+“ zählt die Eingabe dazu, „−“ nimmt die letzte zurück. Bei zwei Einheiten reicht ein ausgefülltes Feld *(Annahme)*.
+- **Kein Tagesziel:** Jede Menge macht den Tag erledigt, ein Haken ohne Zahl bleibt möglich. Streak, Joker, Rettung, Kampftage und Gesamtkalender rechnen unverändert.
+- **Zurücknehmen** stellt den Stand vor der Eingabe her: wieder offen, oder ein vorher gesetzter Haken bleibt *(Annahme)*.
+- **Kreis antippen:** Steht eine Zahl im Feld, wird sie eingetragen *(Annahme)*. Sind schon Mengen eingetragen und die Felder leer, fragt die App nach, bevor sie Haken und Mengen entfernt. *(Bewusste Ausnahme von Abschnitt 2, Punkt 7.)*
+- **Mehrere Sportarten am Tag** (entschieden 22.12.2026): Bei Gewohnheiten mit Auswahl hat jede Eingabe ihre eigene Sportart. Ein Haken ohne Zahl geht nur mit einer Sportart, jede weitere braucht eine Zahl *(Annahme)*. Für das Wochenziel zählt der Tag einmal (W1).
+- **Heute-Liste:** normale Reihenfolge, also nach dem Eintragen unter „Erledigt“; dort lässt sich weiter dazuzählen *(Annahme)*. „Gestern vergessen?“ öffnet den Kalender *(Annahme)*.
+- **Kalender:** Ein Tipp auf den Tag zeigt alle Eingaben einzeln mit „✕“ und die Felder zum Nachtragen; Sportart änderbar, Mengen bleiben dabei *(Annahme)*.
+- **Auswertung** im Monatskalender mit Umschalter „Monat | Jahr“ *(Annahme)*. Monat: Summe und Wochen Mo–So. Jahr: Summe des Kalenderjahres, Durchschnitt je Tag mit Wert (höchstens 1 Nachkommastelle) und bester Tag je Einheit, bei Gleichstand der frühere *(Annahme)*. Bei Gewohnheiten mit Auswahl zusätzlich ein Filter nach Sportart.
+- **Nicht dabei:** Tagesziele, Tempo (Min. pro km), Diagramme *(Annahme)*.
+
+### Technik
+- **Speicherformat v6** unter `agoge-data-v6`: wie v5, dazu an der Gewohnheit `measures: [{ id, unit }]` (entfernte mit `removed: true`) und am Tag `amounts: [{ option, values: { "m-1": 5.2 } }]` (eine Zeile je Eingabe, `option` nur bei Auswahl) sowie `ticked: true`, wenn der Haken vor der ersten Menge schon gesetzt war. `agoge-data-v5` wird nur gelesen.
+- **Backup-Format 6** (`agoge-backup-v6-JJJJ-MM-TT-HHMM.json`). Formate 1–5 bleiben importierbar, kaputte Mengen werden mit Fehlermeldung abgelehnt.
+- **Code:** `amounts.js` (reine Funktionen). Service Worker `agoge-v22`.
+- **Bewusst geänderte ältere Tests:** nur Erwartungen, die die Formatnummer nennen (Dateiname v6, Datenversion 6, „neuer als diese App“ ab Format 7).
+
+### Testfälle Etappe I
+Testdaten A „Lesen“ (Seiten), Stand Di 22.12.2026: 30.11. 20 · 01.12. 10 + 20 · 05.12. nur Haken · 07.12. 40 · 09.12. 15 + 25 · 13.12. 60 · 21.12. 10 · 22.12. 10 + 20.
+Testdaten B „Ausdauer“ (2× pro Woche, km und Minuten): Mo 14.12. Laufen 5,2 km, 31 Min. · Do 17.12. Radfahren 20 km, 60 Min. · Sa 19.12. Laufen 3,1 km · Mo 21.12. Schwimmen 40 Min.
+
+| # | Situation | Erwartet | Prüfung |
+|---|---|---|---|
+| I-T1 | Update v5 → v6, auch mit echtem Backup | gleiche Haken, Streaks, Joker und Kalendertage; v5 unverändert; zweiter Start ändert nichts | automatisch ✓ |
+| I-T2 | v5 mit Unterpunkten, Zähler, Notizen, Avatar | alles vollständig in v6 | automatisch ✓ |
+| I-T3 | Speichern schlägt beim Update fehl | Daten trotzdem da, v5 unverändert | automatisch ✓ |
+| I-T4 | Backup mit Mengen hin und zurück | ohne Verlust | automatisch ✓ |
+| I-T5 | Backups Format 1–5 / Format 7 | angenommen / „neuer als diese App“ | automatisch ✓ |
+| I-T6 | Kaputte Menge oder Einheit im Backup | Fehlermeldung | automatisch ✓ |
+| I-T7 | Lesen 10, dann 20 | „30 Seiten“, erledigt ab der ersten Eingabe | automatisch ✓ |
+| I-T8 | Danach zweimal „−“ | „10 Seiten“, dann offen | automatisch ✓ |
+| I-T9 | Haken ohne Zahl, dann 10, dann „−“ | Haken bleibt | automatisch ✓ |
+| I-T10 | 5,2 + 3.1 km; 0,1 + 0,2 km | 8,3; genau 0,3 | automatisch ✓ |
+| I-T11 | „0“, „−5“, „abc“, „1.000“, „5,123“ km, „2,5“ Seiten, alles leer | abgelehnt | automatisch ✓ |
+| I-T12 | 20 eintippen, direkt auf den Kreis | 20 Seiten eingetragen | offen |
+| I-T13 | 30 Seiten, Feld leer, Kreis antippen | Rückfrage; Abbrechen: alles bleibt; Entfernen: offen | offen |
+| I-T14 | Laufen 5,2 km und Radfahren 20 km; Laufen auf Schwimmen ändern | Schwimmen 5,2 km, Radfahren 20 km | automatisch ✓ |
+| I-T15 | Zahl eintippen, dann andere Gewohnheit abhaken | Zahl steht noch im Feld | offen |
+| I-T16 | Zähler → Mengen → Zähler, Satz zurücknehmen | Menge bleibt gespeichert, Tag erledigt | automatisch ✓ |
+| I-T17 | Einheit entfernen und wieder anlegen | Werte weg, dann wieder da; Haken gleich | automatisch ✓ |
+| I-T18 | Von 10 und 20 die 10 löschen | „20 Seiten“ | automatisch ✓ |
+| I-T19 | Gleiche Historie mit und ohne Mengen | Streak, Joker, Rettung, Kampftage gleich | automatisch ✓ |
+| I-T20 | A: Monatssummen | November 20, Dezember 210 | offen |
+| I-T21 | A: Wochen im Dezember | Diese Woche 40 · 07.–13.12. 140 · 30.11.–06.12. 50 | offen |
+| I-T22 | A: Jahr 2026 | 230, bester Tag So 13.12. mit 60 | offen |
+| I-T23 | A: Durchschnitt | 32,9 (230 ÷ 7 Tage, ohne 05.12.) | offen |
+| I-T24 | A: zusätzlich am 15.12. 60 | bester Tag bleibt der 13.12. | offen |
+| I-T25 | 31.12. 10, 01.01. 20 | Woche 30; 2026: 10; 2027: 20 | offen |
+| I-T26 | B: Woche 14.–20.12. | 28,3 km · 91 Min.; Wochenziel 3/2 | offen |
+| I-T27 | B: Jahr, alle | 28,3 km · 131 Min.; Durchschnitt 9,4 km · 43,7 Min. | offen |
+| I-T28 | B: Jahr, nur Laufen | 8,3 km · 31 Min.; Durchschnitt 4,2 km · 31 Min.; bester Tag 14.12. | offen |
+| I-T29 | Noch keine Menge | „Noch keine Mengen eingetragen.“ | offen |
+| I-T30 | Alle bisherigen Tests | grün | automatisch ✓ |
+| I-T31 | Handygröße hell und dunkel, zwei Einheiten, lange Namen | lesbar, kein seitliches Scrollen | offen |
+| I-T32 | Zifferntastatur auf dem iPhone | Komma bei km eingebbar | offen (iPhone) |
+| I-T33 | Laufen 5 km, Schwimmen 1 km, Radfahren 45 Min. an einem Tag | alle sichtbar, erledigt, Wochenziel 1/2 | automatisch ✓ |
+| I-T34 | Auswertung dieses Tages | Alle 6 km · 45 Min.; Laufen 5 km; Radfahren 45 Min. | offen |
+| I-T35 | Danach „−“ | Laufen und Schwimmen bleiben, erledigt | automatisch ✓ |
+| I-T36 | Alter Eintrag „Laufen“ ohne Menge | bleibt „Laufen“ | automatisch ✓ |
