@@ -79,8 +79,7 @@ function renderBackupHint(day) {
 }
 
 document.getElementById('backup-hint-open').addEventListener('click', () => {
-  openDataView(); // data-view.js
-  document.getElementById('backup-section').scrollIntoView();
+  openBackup(); // data-view.js
 });
 
 document.getElementById('backup-hint-later').addEventListener('click', () => {
@@ -595,9 +594,9 @@ listElement.addEventListener('click', (event) => {
   const calendarButton = event.target.closest('button.open-calendar');
   const removeButton = event.target.closest('button.set-remove');
 
-  // Leere Liste: "Gewohnheit anlegen" öffnet die Daten-Ansicht mit dem Formular (data-view.js)
+  // Leere Liste: "Gewohnheit anlegen" öffnet die Seite "Gewohnheiten" mit dem Formular (data-view.js)
   if (event.target.closest('button.start-add')) {
-    openDataView();
+    openHabits();
     addButton.click();
     return;
   }
@@ -765,6 +764,7 @@ function refreshIfNewDay() {
     render();
     if (calHabit) renderCalendar(); // offener Kalender kennt dann den neuen Tag
     if (!overallView.hidden) renderOverall(); // ebenso der Gesamtkalender
+    if (currentView === 'data-view') renderSettings();
   }
 }
 document.addEventListener('visibilitychange', () => {

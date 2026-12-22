@@ -5,9 +5,8 @@
 // Tippen auf ein Kästchen öffnet den Monatskalender an diesem Tag.
 //
 // Nutzt aus app.js: data, shownDay (heute)
-// Nutzt aus calendar.js: calendarView, showCalendarAt(), STATUS_LABELS, longDate()
+// Nutzt aus calendar.js: showCalendarAt(), STATUS_LABELS, longDate()
 
-const yearView = document.getElementById('year-view');
 const yearTitle = document.getElementById('year-title');
 const yearGrid = document.getElementById('year-grid');
 const yearLegend = document.getElementById('year-legend');
@@ -32,15 +31,7 @@ function yearLegendStates(habit) {
 
 function openYearView(habit) {
   yearHabit = habit;
-  yearView.hidden = false;
-  window.scrollTo(0, 0);
-  renderYearView();
-}
-
-function closeYearView(day = null) {
-  yearView.hidden = true;
-  yearHabit = null;
-  showCalendarAt(day);
+  openView('year-view'); // nav.js
 }
 
 function shortMonthLabel(month) {
@@ -104,7 +95,5 @@ function buildYearCell(habit, day, status, today) {
 yearGrid.addEventListener('click', (event) => {
   const cell = event.target.closest('button.year-day');
   if (!cell) return;
-  closeYearView(cell.dataset.day);
+  showCalendarAt(cell.dataset.day); // calendar.js
 });
-
-document.getElementById('year-close').addEventListener('click', () => closeYearView());

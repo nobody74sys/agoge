@@ -98,13 +98,26 @@ function daysBetween(from, to) {
   return Math.round((keyToUTC(to) - keyToUTC(from)) / (24 * 60 * 60 * 1000));
 }
 
-// Text für die Ansicht "Daten". lastBackupDay = null: noch kein Backup bekannt
+// Text für die Seite "Backup". lastBackupDay = null: noch kein Backup bekannt
 function lastBackupText(lastBackupDay, today) {
   if (!lastBackupDay) return 'Noch kein Backup bekannt.';
   const age = daysBetween(lastBackupDay, today);
   const text = `Letztes Backup: ${germanDate(lastBackupDay)}`;
   if (age < 0) return `${text}.`; // Geräteuhr wurde zurückgestellt
   return `${text} (${age === 0 ? 'heute' : age === 1 ? 'gestern' : `vor ${age} Tagen`}).`;
+}
+
+// Kurzer Stand für die Einstellungen, z. B. "vor 3 Tagen"
+function backupAgeText(lastBackupDay, today) {
+  if (!lastBackupDay) return 'noch kein Backup bekannt';
+  const age = daysBetween(lastBackupDay, today);
+  if (age < 0) return `am ${germanDate(lastBackupDay)}`; // Geräteuhr wurde zurückgestellt
+  return age === 0 ? 'heute' : age === 1 ? 'gestern' : `vor ${age} Tagen`;
+}
+
+// Ist ein Backup fällig? Wie der Hinweis, aber ohne Rücksicht auf "Später".
+function backupIsDue(habits, lastBackupDay, today) {
+  return backupReminderText(habits, lastBackupDay, null, today) !== '';
 }
 
 // Text des Hinweises in der Heute-Liste, '' = kein Hinweis.

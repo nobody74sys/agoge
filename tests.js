@@ -1251,6 +1251,23 @@ const storageCases = [
 
 for (const [name, actual, expected] of storageCases) showCase(name, actual, expected);
 
+// ---------- Etappe J: Stand in den Einstellungen ----------
+(() => {
+  const active = Array.from({ length: 8 }, (_, i) => ({ ...DUO, id: `a${i}`, startDate: '2026-12-01' }));
+  const old = { ...DUO, id: 'alt', startDate: '2026-12-01', archived: [{ from: '2026-12-10', to: null }] };
+  const today = '2026-12-19';
+  showCase('J-T5: 8 aktive, 1 archivierte; Backup vor 3 Tagen',
+    [habitCountText([...active, old]), backupAgeText('2026-12-16', today)], ['8 aktiv, 1 archiviert', 'vor 3 Tagen']);
+  showCase('J-T5: heute, gestern, Uhr zurückgestellt; nur aktive',
+    [backupAgeText(today, today), backupAgeText('2026-12-18', today), backupAgeText('2026-12-20', today), habitCountText(active)],
+    ['heute', 'gestern', 'am 20.12.2026', '8 aktiv']);
+  showCase('J-T6: keine Gewohnheit, kein Backup bekannt',
+    [habitCountText([]), backupAgeText(null, today), backupIsDue([], null, today)],
+    ['noch keine', 'noch kein Backup bekannt', false]);
+  showCase('J-T7: Backup vor 29 Tagen normal, vor 30 Tagen fällig',
+    [backupIsDue(active, '2026-11-20', today), backupIsDue(active, '2026-11-19', today)], [false, true]);
+})();
+
 // ---------- Etappe G1: Backup-Hinweis ----------
 const G_TODAY = '2026-12-19';
 const G_HABITS = [{ ...DUO, startDate: '2026-12-12' }, { ...DUO, id: 'b', startDate: '2026-12-05' }];

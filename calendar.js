@@ -13,8 +13,6 @@
 // Nutzt aus app.js: data, shownDay (heute), render(), hintText()
 // Nutzt aus data-view.js: renderDataView() (wenn der Kalender aus der Verwaltung kommt)
 
-const todayView = document.getElementById('today-view');
-const calendarView = document.getElementById('calendar-view');
 const calTitle = document.getElementById('cal-title');
 const calMonthLabel = document.getElementById('cal-month');
 const calGrid = document.getElementById('cal-grid');
@@ -46,7 +44,6 @@ let calReps = null;       // Stückzahl für den nächsten Satz an diesem Tag (Z
 let calAmount = newCalAmount(); // Mengen des geöffneten Tages: Eingetipptes, Hinweis, offene Frage
 let calRange = 'month';   // Auswertung der Mengen: "month" oder "year"
 let calSport = null;      // Auswertung der Mengen: nur diese Sportart (null = alle)
-let calReturnView = null; // Ansicht, zu der "Fertig" zurückführt
 let calMode = 'check';    // "check" = Abhaken, "note" = Notiz, "steps" = Unterpunkte
 let calNoteDay = null;    // Tag, dessen Notiz bzw. Unterpunkte gerade offen sind
 let calFocusDay = null;   // Tag, der aus der 12-Monats-Übersicht angetippt wurde (markiert)
@@ -66,8 +63,8 @@ function usesAmountPanel(habit, day) {
 
 // ---------- Öffnen und Schließen ----------
 
-// returnView: Ansicht, aus der der Kalender geöffnet wurde (Heute-Liste oder Daten)
-function openCalendar(habitId, returnView = todayView) {
+// Geöffnet wird er aus der Heute-Liste oder aus den Einstellungen; zurück führt nav.js
+function openCalendar(habitId) {
   calHabit = findHabit(data, habitId);
   calMonth = shownDay.slice(0, 7); // Monat von heute
   calPickerDay = null;
@@ -76,11 +73,7 @@ function openCalendar(habitId, returnView = todayView) {
   calSport = null;
   calNoteDay = null;
   calFocusDay = null;
-  calReturnView = returnView;
-  returnView.hidden = true;
-  calendarView.hidden = false;
-  window.scrollTo(0, 0);
-  renderCalendar();
+  openView('calendar-view');
 }
 
 // Kalender direkt an einem Tag öffnen, mit aufgeklappter Auswahl bzw. Zähler
@@ -92,26 +85,14 @@ function openCalendarOn(habitId, day) {
   calGrid.querySelector(`[data-day="${day}"]`).click();
 }
 
-// Zurück aus der 12-Monats-Übersicht: Kalender im Monat des Tages, Tag markiert.
-// day = null: einfach zurück zum zuletzt gezeigten Monat.
+// Aus der 12-Monats-Übersicht zurück zum Kalender: Monat des angetippten Tages, Tag markiert
 function showCalendarAt(day) {
-  if (day) {
-    calMonth = day.slice(0, 7);
-    calFocusDay = day;
-    calPickerDay = null;
-    calNoteDay = null;
-  }
-  calendarView.hidden = false;
+  calMonth = day.slice(0, 7);
+  calFocusDay = day;
+  calPickerDay = null;
+  calNoteDay = null;
+  goBack();
   window.scrollTo(0, 0);
-  renderCalendar();
-}
-
-function closeCalendar() {
-  calendarView.hidden = true;
-  calReturnView.hidden = false;
-  calHabit = null;
-  render(); // Heute-Liste mit den neu berechneten Werten zeichnen
-  if (calReturnView === dataView) renderDataView();
 }
 
 // Archivierte Gewohnheiten zeigen ihren Kalender nur zum Ansehen
@@ -746,8 +727,6 @@ calNext.addEventListener('click', () => {
   renderCalendar();
 });
 
-document.getElementById('cal-close').addEventListener('click', closeCalendar);
 document.getElementById('cal-year').addEventListener('click', () => {
-  calendarView.hidden = true;
   openYearView(calHabit); // year.js
 });

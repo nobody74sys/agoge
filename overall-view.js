@@ -3,7 +3,7 @@
 // Gerechnet wird in overall.js; hier wird nur gezeichnet und nichts gespeichert.
 //
 // Nutzt aus app.js: data, shownDay (heute), render()
-// Nutzt aus calendar.js: todayView, STATUS_LABELS, shiftMonth(), daysInMonth(), monthLabel(), longDate()
+// Nutzt aus calendar.js: STATUS_LABELS, shiftMonth(), daysInMonth(), monthLabel(), longDate()
 // Nutzt aus year.js: shortMonthLabel()
 
 const overallView = document.getElementById('overall-view');
@@ -23,16 +23,7 @@ function openOverall() {
   overallMode = 'month';
   overallMonth = shownDay.slice(0, 7);
   overallDay = null;
-  todayView.hidden = true;
-  overallView.hidden = false;
-  window.scrollTo(0, 0);
-  renderOverall();
-}
-
-function closeOverall() {
-  overallView.hidden = true;
-  todayView.hidden = false;
-  render();
+  openMainView('overall-view'); // nav.js
 }
 
 function renderOverall() {
@@ -243,4 +234,4 @@ overallPrev.addEventListener('click', () => turnOverallMonth(-1));
 overallNext.addEventListener('click', () => turnOverallMonth(1));
 
 document.getElementById('open-overall').addEventListener('click', openOverall);
-document.getElementById('overall-close').addEventListener('click', closeOverall);
+document.getElementById('overall-close').addEventListener('click', () => openMainView('today-view'));

@@ -34,6 +34,13 @@ function isArchivedNow(habit) {
   return (habit.archived || []).some((period) => period.to === null);
 }
 
+// Stand für die Einstellungen, z. B. "8 aktiv, 1 archiviert"
+function habitCountText(habits) {
+  if (!habits.length) return 'noch keine';
+  const archived = habits.filter(isArchivedNow).length;
+  return `${habits.length - archived} aktiv${archived ? `, ${archived} archiviert` : ''}`;
+}
+
 // Neue, nie zuvor benutzte Kennung, z. B. "h-mio3k2x8"
 function newHabitId(data, now) {
   const used = new Set(data.habits.map((habit) => habit.id));

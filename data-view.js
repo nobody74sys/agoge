@@ -1,12 +1,11 @@
 // data-view.js
-// Ansicht "Daten": Gewohnheiten verwalten, Backup exportieren und importieren.
+// Ansicht "Einstellungen" mit den Unterseiten "Gewohnheiten" und "Backup" (Etappe J).
 // Die Rechen- und Prüffunktionen stehen in manage.js und backup.js,
 // das Speichern in storage.js.
 //
 // Nutzt aus app.js: data, ui, render(), getToday()
 // (wird erst beim Antippen gebraucht, deshalb darf app.js später geladen werden)
 
-const dataView = document.getElementById('data-view');
 const dataCurrent = document.getElementById('data-current');
 const dataLastBackup = document.getElementById('data-last-backup');
 const dataStatus = document.getElementById('data-status');
@@ -37,21 +36,34 @@ function showStatus(message, isError = false) {
 
 // ---------- Öffnen und Schließen ----------
 
-function openDataView() {
-  todayView.hidden = true;
-  dataView.hidden = false;
-  window.scrollTo(0, 0);
-  hideImportConfirm();
-  showStatus('');
+// Seite "Gewohnheiten": alles zugeklappt
+function openHabits() {
   resetManager();
-  renderDataView();
+  openView('habits-view'); // nav.js
 }
 
-// Zeichnet Verwaltung und Übersicht neu (z. B. nach jeder Änderung)
+function openBackup() {
+  hideImportConfirm();
+  showStatus('');
+  openView('backup-view');
+}
+
+// Zeichnet Übersicht, Verwaltung und Backup-Angaben neu (z. B. nach jeder Änderung)
 function renderDataView() {
+  renderSettings();
   renderHabitManager();
   dataCurrent.textContent = `Aktuell gespeichert: ${summaryText(backupSummary(data))}.`;
   renderLastBackup();
+}
+
+// Übersicht: je Zeile der aktuelle Stand
+function renderSettings() {
+  const today = dateKey(getToday());
+  document.getElementById('settings-habits').textContent = habitCountText(data.habits);
+  const backupState = document.getElementById('settings-backup');
+  backupState.textContent = backupAgeText(ui.lastBackupDay, today);
+  backupState.classList.toggle('due', backupIsDue(data.habits, ui.lastBackupDay, today));
+  document.getElementById('settings-rank').textContent = currentProgress().progress.rank.name; // profile.js
 }
 
 // "Letztes Backup: 19.11.2026 (vor 30 Tagen)." (Etappe G1)
@@ -65,13 +77,6 @@ function rememberBackup(day) {
   ui.backupSnoozedUntil = null;
   saveUiState(ui);
   renderLastBackup();
-}
-
-function closeDataView() {
-  hideImportConfirm();
-  dataView.hidden = true;
-  todayView.hidden = false;
-  render();
 }
 
 // ---------- Export ----------
@@ -191,8 +196,11 @@ function applyImport() {
 
 // ---------- Antippen ----------
 
-document.getElementById('open-data').addEventListener('click', openDataView);
-document.getElementById('data-close').addEventListener('click', closeDataView);
+document.getElementById('open-data').addEventListener('click', () => openMainView('data-view'));
+document.getElementById('data-close').addEventListener('click', () => openMainView('today-view'));
+document.getElementById('open-habits').addEventListener('click', openHabits);
+document.getElementById('open-backup').addEventListener('click', openBackup);
+document.getElementById('settings-open-ranks').addEventListener('click', () => openView('ranks-view'));
 document.getElementById('export-button').addEventListener('click', exportBackup);
 document.getElementById('import-button').addEventListener('click', () => {
   hideImportConfirm();
@@ -697,7 +705,7 @@ function handleManageClick(event) {
       afterChange(`„${habit.name}“ wiederhergestellt.`);
       return;
     case 'calendar':
-      openCalendar(habitId, dataView);
+      openCalendar(habitId);
       return;
     case 'delete':
       deletingId = habitId;

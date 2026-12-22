@@ -3,10 +3,9 @@
 //
 // Gerechnet wird mit calculateProgress (rank.js) aus den Haken; gespeichert wird nur
 // die Avatar-Wahl (setAvatar in storage.js). Texte stehen in rank-texts.js.
-// Nutzt aus app.js: data, render(), getToday(); aus calendar.js: todayView.
+// Nutzt aus app.js: data, render(), getToday(). Den Seitenwechsel macht nav.js.
 
 const profileView = document.getElementById('profile-view');
-const ranksView = document.getElementById('ranks-view');
 
 const SKIN_LABELS = {
   ...LOOK_LABELS, // Aussehen (avatar.js)
@@ -18,36 +17,6 @@ const SKIN_LABELS = {
 
 function currentProgress() {
   return calculateProgress(data.habits, data.entries, dateKey(getToday()));
-}
-
-// ---------- Öffnen und Schließen ----------
-
-function openProfile() {
-  todayView.hidden = true;
-  ranksView.hidden = true;
-  profileView.hidden = false;
-  window.scrollTo(0, 0);
-  renderProfile();
-}
-
-function closeProfile() {
-  profileView.hidden = true;
-  todayView.hidden = false;
-  render(); // Avatar auf der Startseite mit der neuen Wahl
-}
-
-function openRanks() {
-  profileView.hidden = true;
-  ranksView.hidden = false;
-  window.scrollTo(0, 0);
-  renderRanks();
-}
-
-function closeRanks() {
-  ranksView.hidden = true;
-  profileView.hidden = false;
-  window.scrollTo(0, 0);
-  renderProfile();
 }
 
 // ---------- Profil ----------
@@ -235,7 +204,6 @@ function renderRanks() {
 
 // ---------- Antippen ----------
 
-document.getElementById('avatar-mini').addEventListener('click', openProfile);
-document.getElementById('profile-close').addEventListener('click', closeProfile);
-document.getElementById('open-ranks').addEventListener('click', openRanks);
-document.getElementById('ranks-close').addEventListener('click', closeRanks);
+document.getElementById('avatar-mini').addEventListener('click', () => openMainView('profile-view'));
+document.getElementById('profile-close').addEventListener('click', () => openMainView('today-view'));
+document.getElementById('open-ranks').addEventListener('click', () => openView('ranks-view'));

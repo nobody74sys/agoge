@@ -66,26 +66,50 @@
     <!-- Hier fügt app.js die Gewohnheiten ein -->
     <ul id="habit-list" class="habit-list"></ul>
 
-    <!-- Unauffälliger Zugang zur Daten-Ansicht (Backup) -->
+    <!-- Zugang zu Gesamtkalender und Einstellungen -->
     <p class="data-link-row">
       <button type="button" id="open-overall" class="data-link">Gesamtkalender</button>
-      <button type="button" id="open-data" class="data-link">Daten</button>
+      <button type="button" id="open-data" class="data-link">Einstellungen</button>
     </p>
   </main>
 
-  <!-- Ansicht 3: Daten – Gewohnheiten verwalten, Backup exportieren und importieren (data-view.js) -->
+  <!-- Ansicht 3: Einstellungen – Übersicht mit drei Unterseiten (data-view.js, Etappe J) -->
   <main id="data-view" hidden>
     <header class="cal-header">
       <div>
-        <p class="label">Einstellungen</p>
-        <h1>Daten</h1>
+        <p class="label">Agoge</p>
+        <h1>Einstellungen</h1>
       </div>
       <button type="button" id="data-close" class="cal-close">Fertig</button>
     </header>
 
-    <!-- Gewohnheiten verwalten (data-view.js füllt die Listen) -->
+    <section class="data-card settings-list">
+      <button type="button" id="open-habits" class="settings-row">
+        <span class="settings-text"><span class="settings-title">Gewohnheiten</span>
+          <span id="settings-habits" class="settings-state"></span></span>
+        <span class="settings-arrow" aria-hidden="true">›</span>
+      </button>
+      <button type="button" id="open-backup" class="settings-row">
+        <span class="settings-text"><span class="settings-title">Backup</span>
+          <span id="settings-backup" class="settings-state"></span></span>
+        <span class="settings-arrow" aria-hidden="true">›</span>
+      </button>
+      <button type="button" id="settings-open-ranks" class="settings-row">
+        <span class="settings-text"><span class="settings-title">Ränge und Abzeichen</span>
+          <span id="settings-rank" class="settings-state"></span></span>
+        <span class="settings-arrow" aria-hidden="true">›</span>
+      </button>
+    </section>
+  </main>
+
+  <!-- Unterseite: Gewohnheiten verwalten (data-view.js füllt die Listen) -->
+  <main id="habits-view" hidden>
+    <header>
+      <button type="button" class="back-button">‹ Zurück</button>
+      <h1>Gewohnheiten</h1>
+    </header>
+
     <section class="data-card">
-      <h2>Gewohnheiten</h2>
       <p id="manage-status" class="data-status manage-status" role="status"></p>
       <button type="button" id="add-habit-button" class="data-button secondary">+ Neue Gewohnheit</button>
       <form id="add-habit-form" class="add-form" hidden novalidate>
@@ -138,8 +162,16 @@
       <ul id="archived-habits" class="manage-list"></ul>
     </section>
 
-    <section id="backup-section" class="data-card">
-      <h2>Backup</h2>
+  </main>
+
+  <!-- Unterseite: Backup exportieren und importieren (data-view.js) -->
+  <main id="backup-view" hidden>
+    <header>
+      <button type="button" class="back-button">‹ Zurück</button>
+      <h1>Backup</h1>
+    </header>
+
+    <section class="data-card">
       <p class="data-help">Deine Haken liegen nur auf diesem Gerät. Sichere sie regelmäßig als Datei,
         z. B. über „In Dateien sichern“.</p>
       <p id="data-last-backup" class="data-help"></p>
@@ -164,12 +196,10 @@
 
   <!-- Ansicht 2: Monatskalender einer Gewohnheit (calendar.js füllt ihn) -->
   <main id="calendar-view" hidden>
-    <header class="cal-header">
-      <div>
-        <p class="label">Kalender</p>
-        <h1 id="cal-title"></h1>
-      </div>
-      <button type="button" id="cal-close" class="cal-close">Fertig</button>
+    <header>
+      <button type="button" class="back-button">‹ Zurück</button>
+      <p class="label">Kalender</p>
+      <h1 id="cal-title"></h1>
     </header>
 
     <div class="cal-card">
@@ -222,12 +252,10 @@
 
   <!-- Ansicht: 12-Monats-Übersicht einer Gewohnheit (year.js) -->
   <main id="year-view" hidden>
-    <header class="cal-header">
-      <div>
-        <p class="label">Letzte 12 Monate</p>
-        <h1 id="year-title"></h1>
-      </div>
-      <button type="button" id="year-close" class="cal-close">Fertig</button>
+    <header>
+      <button type="button" class="back-button">‹ Zurück</button>
+      <p class="label">Letzte 12 Monate</p>
+      <h1 id="year-title"></h1>
     </header>
 
     <div id="year-grid" class="year-grid"></div>
@@ -335,12 +363,10 @@
 
   <!-- Ansicht: alle Ränge und Abzeichen mit Erklärungen (profile.js, Etappe C5) -->
   <main id="ranks-view" hidden>
-    <header class="cal-header">
-      <div>
-        <p class="label">Agoge</p>
-        <h1>Ränge</h1>
-      </div>
-      <button type="button" id="ranks-close" class="cal-close">Fertig</button>
+    <header>
+      <button type="button" class="back-button">‹ Zurück</button>
+      <p class="label">Agoge</p>
+      <h1>Ränge und Abzeichen</h1>
     </header>
 
     <section class="data-card">
@@ -391,6 +417,7 @@
   <script src="overall-view.js"></script>
   <script src="data-view.js"></script>
   <script src="profile.js"></script>
+  <script src="nav.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
