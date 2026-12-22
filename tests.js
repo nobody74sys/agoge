@@ -2239,6 +2239,60 @@ const amountCases = [
       return [answers, addMeasure(copyHabit(PUSH), 'km').ok]; })(), [[true, false, false, false, true, false], false]],
 ];
 
+// Auswertung (Etappe I4). A = Lesen in Seiten, B = Ausdauer in km und Minuten (Spec, Abschnitt 18)
+const statsA = (change = () => {}) => {
+  const d = dataOf([READ], done(['2026-12-05'], 'lesen'));
+  for (const [day, list] of Object.entries({ '2026-11-30': [20], '2026-12-01': [10, 20], '2026-12-07': [40],
+    '2026-12-09': [15, 25], '2026-12-13': [60], '2026-12-21': [10], '2026-12-22': [10, 20] })) {
+    enter(d, day, list.map((value) => [pages(value)]));
+  }
+  change(d);
+  return d;
+};
+const STATS_B = dataOf([RUN], {});
+enter(STATS_B, '2026-12-14', [[{ 'm-1': 5.2, 'm-2': 31 }, 'Laufen']]);
+enter(STATS_B, '2026-12-17', [[{ 'm-1': 20, 'm-2': 60 }, 'Radfahren']]);
+enter(STATS_B, '2026-12-19', [[{ 'm-1': 3.1 }, 'Laufen']]);
+enter(STATS_B, '2026-12-21', [[{ 'm-2': 40 }, 'Schwimmen']]);
+// Auswertung als Text
+const amountStatsText = (d, { month = '2026-12', today = I_DAY, option = null } = {}) => {
+  const habit = d.habits[0];
+  const stats = amountStats(d, habit, month, today, option);
+  return { month: sumText(habit, stats.month), weeks: stats.weeks.map((w) => [w.from, w.current, sumText(habit, w.sums)]),
+    year: sumText(habit, stats.year), average: sumText(habit, stats.average), best: stats.best, options: stats.options, any: stats.any };
+};
+
+amountCases.push(
+  ['I-T20: Monatssummen November 20, Dezember 210 Seiten',
+    ['2026-11', '2026-12'].map((month) => amountStatsText(statsA(), { month }).month), ['20 Seiten', '210 Seiten']],
+  ['I-T21: Wochen im Dezember, neueste zuerst; leere Woche fehlt', amountStatsText(statsA()).weeks,
+    [['2026-12-21', true, '40 Seiten'], ['2026-12-07', false, '140 Seiten'], ['2026-11-30', false, '50 Seiten']]],
+  ['I-T22/I-T23: Jahr 230, bester Tag 13.12. mit 60, Durchschnitt 32,9 (Haken ohne Zahl zählt nicht)',
+    (({ year, best, average }) => [year, best, average])(amountStatsText(statsA())),
+    ['230 Seiten', { 'm-1': { day: '2026-12-13', value: 60 } }, '32,9 Seiten']],
+  ['I-T24: am 15.12. ebenfalls 60 → bester Tag bleibt der 13.12.',
+    amountStatsText(statsA((d) => enter(d, '2026-12-15', [[pages(60)]]))).best['m-1'].day, '2026-12-13'],
+  ['I-T25: Jahreswechsel: Woche zählt voll, Jahre getrennt',
+    (() => { const d = enter(enter(dataOf([READ], {}), '2026-12-31', [[pages(10)]]), '2027-01-01', [[pages(20)]]);
+      const [a, b] = ['2026-12', '2027-01'].map((month) => amountStatsText(d, { month, today: '2027-01-02' }));
+      return [a.weeks[0][2], b.weeks[0][2], a.year, b.year]; })(), ['30 Seiten', '30 Seiten', '10 Seiten', '20 Seiten']],
+  ['I-T26: Woche 14.–20.12. 28,3 km · 91 Min.; Wochenziel 3/2',
+    [amountStatsText(STATS_B).weeks[1], calculateStreak(RUN, STATS_B.entries, '2026-12-20').weekCount],
+    [['2026-12-14', false, '28,3 km · 91 Min.'], 3]],
+  ['I-T27: Jahr, alle Sportarten',
+    (({ year, average, options }) => [year, average, options])(amountStatsText(STATS_B)),
+    ['28,3 km · 131 Min.', '9,4 km · 43,7 Min.', ['Laufen', 'Radfahren', 'Schwimmen']]],
+  ['I-T28: Jahr, nur Laufen',
+    (({ year, average, best }) => [year, average, best['m-1']])(amountStatsText(STATS_B, { option: 'Laufen' })),
+    ['8,3 km · 31 Min.', '4,2 km · 31 Min.', { day: '2026-12-14', value: 5.2 }]],
+  ['I-T29: nur Haken ohne Zahl → keine Mengen', amountStatsText(dataOf([READ], done([I_DAY], 'lesen'))).any, false],
+  ['I-T34: Beispieltag: alle, nur Laufen, nur Radfahren',
+    [null, 'Laufen', 'Radfahren'].map((option) => amountStatsText(enter(dataOf([RUN], {}), I_DAY, THREE_SPORTS), { option }).month),
+    ['6 km · 45 Min.', '5 km', '45 Min.']],
+  ['I-T4: gleiche Auswertung nach Export und Import',
+    amountStatsText(importIntoEmptyApp(buildExportText(STATS_B, BACKUP_NOW)).loaded), amountStatsText(STATS_B)],
+);
+
 for (const [name, actual, expected] of amountCases) showCase(name, actual, expected);
 
 // C-T28: Die Vorschau kann keine echten Daten lesen oder speichern

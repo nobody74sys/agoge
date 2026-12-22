@@ -209,6 +209,61 @@ function amountDayText(data, day, habit) {
   return parts.join(' · ');
 }
 
+// ---------- Auswertung ----------
+
+// Auswertung für einen Monat "JJJJ-MM" und sein Kalenderjahr, gerechnet aus allen Mengen bis heute.
+// option = nur diese Sportart, null = alle
+// Ergebnis:
+//   options: alle Sportarten mit Mengen (für den Filter)
+//   any:     gibt es überhaupt Mengen?
+//   month:   Summe je Einheit im Monat
+//   weeks:   Wochen Mo–So, die den Monat berühren und Mengen haben, neueste zuerst:
+//            [{ from, to, current, sums }]. Sie zählen auch über den Monatswechsel voll.
+//   year:    Summe je Einheit im Kalenderjahr
+//   average: Durchschnitt je Einheit im Jahr, nur über Tage mit einem Wert in dieser Einheit
+//   best:    bester Tag des Jahres je Einheit: { "m-1": { day, value } }, bei Gleichstand der frühere
+function amountStats(data, habit, month, today, option = null) {
+  const year = month.slice(0, 4);
+  const options = new Set();
+  const all = { month: [], year: [] };
+  const weeks = new Map();
+  const dayCount = {};
+  const best = {};
+  for (const day of Object.keys(data.entries).filter((key) => key <= today).sort()) {
+    const visible = visibleAmounts(data, day, habit);
+    for (const input of visible) if (input.option) options.add(input.option);
+    const inputs = visible.filter((input) => !option || input.option === option);
+    if (inputs.length === 0) continue;
+    if (day.startsWith(month)) all.month.push(...inputs);
+    const from = weekStartOf(day); // streak.js
+    const to = addDays(from, 6);
+    if (from.slice(0, 7) <= month && to.slice(0, 7) >= month) {
+      if (!weeks.has(from)) weeks.set(from, { from, to, current: from <= today && today <= to, inputs: [] });
+      weeks.get(from).inputs.push(...inputs);
+    }
+    if (day.startsWith(year)) {
+      all.year.push(...inputs);
+      for (const [id, value] of Object.entries(sumAmounts(inputs))) {
+        dayCount[id] = (dayCount[id] || 0) + 1;
+        if (!best[id] || value > best[id].value) best[id] = { day, value };
+      }
+    }
+  }
+  const yearSums = sumAmounts(all.year);
+  // Auf eine Nachkommastelle gerundet, wieder in Hundertsteln gerechnet
+  const average = Object.fromEntries(Object.entries(yearSums)
+    .map(([id, sum]) => [id, Math.round(Math.round(sum * 100) / (dayCount[id] * 10)) / 10]));
+  return {
+    options: [...options],
+    any: options.size > 0 || Object.keys(data.entries).some((day) => day <= today && visibleAmounts(data, day, habit).length > 0),
+    month: sumAmounts(all.month),
+    weeks: [...weeks.values()].reverse().map(({ from, to, current, inputs }) => ({ from, to, current, sums: sumAmounts(inputs) })),
+    year: yearSums,
+    average,
+    best,
+  };
+}
+
 // ---------- Prüfen beim Import ----------
 
 // Saubere Kopie der Einheiten oder null, wenn etwas nicht stimmt

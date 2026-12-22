@@ -1686,6 +1686,10 @@ button.overall-day {
   padding: 0 4px 12px;
 }
 
+#cal-stats-option {
+  margin-bottom: 6px;
+}
+
 .measure-line {
   align-items: center;
 }

@@ -191,10 +191,18 @@
     </div>
 
     <p id="cal-summary" class="cal-summary"></p>
-    <!-- Auswertung, nur bei Gewohnheiten mit Zähler (Etappe G2) -->
+    <!-- Auswertung, nur bei Gewohnheiten mit Zähler (Etappe G2) oder Mengen (Etappe I) -->
     <section id="cal-stats" class="data-card cal-stats" hidden>
       <h2>Auswertung</h2>
-      <p id="cal-stats-empty" class="data-help">Noch keine Sätze gezählt.</p>
+      <p id="cal-stats-empty" class="data-help"></p>
+      <!-- Umschalter "Monat | Jahr" und Sportart, nur bei Mengen -->
+      <div id="cal-stats-controls" hidden>
+        <div class="cal-mode" role="group" aria-label="Zeitraum der Auswertung">
+          <button type="button" class="cal-mode-button" data-range="month" aria-pressed="true">Monat</button>
+          <button type="button" class="cal-mode-button" data-range="year" aria-pressed="false">Jahr</button>
+        </div>
+        <select id="cal-stats-option" class="text-input" aria-label="Sportart"></select>
+      </div>
       <ul id="cal-stats-list"></ul>
     </section>
     <ul id="cal-notes" class="cal-notes" aria-label="Notizen in diesem Monat"></ul>

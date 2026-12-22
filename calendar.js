@@ -26,7 +26,7 @@ const calPrev = document.getElementById('cal-prev');
 const calNext = document.getElementById('cal-next');
 const calNote = document.getElementById('cal-note');
 const calNotes = document.getElementById('cal-notes');
-const calModeButtons = document.querySelectorAll('.cal-mode-button');
+const calModeButtons = document.querySelectorAll('.cal-mode-button[data-mode]');
 
 const STATUS_LABELS = {
   done: 'erledigt',
@@ -44,6 +44,8 @@ let calMonth = null;      // angezeigter Monat als "JJJJ-MM"
 let calPickerDay = null;  // Tag, für den gerade die Auswahl (z. B. Laufen) oder der Zähler offen ist
 let calReps = null;       // Stückzahl für den nächsten Satz an diesem Tag (Zähler)
 let calAmount = newCalAmount(); // Mengen des geöffneten Tages: Eingetipptes, Hinweis, offene Frage
+let calRange = 'month';   // Auswertung der Mengen: "month" oder "year"
+let calSport = null;      // Auswertung der Mengen: nur diese Sportart (null = alle)
 let calReturnView = null; // Ansicht, zu der "Fertig" zurückführt
 let calMode = 'check';    // "check" = Abhaken, "note" = Notiz, "steps" = Unterpunkte
 let calNoteDay = null;    // Tag, dessen Notiz bzw. Unterpunkte gerade offen sind
@@ -70,6 +72,8 @@ function openCalendar(habitId, returnView = todayView) {
   calMonth = shownDay.slice(0, 7); // Monat von heute
   calPickerDay = null;
   calMode = 'check';
+  calRange = 'month';
+  calSport = null;
   calNoteDay = null;
   calFocusDay = null;
   calReturnView = returnView;
@@ -475,12 +479,11 @@ function renderCalendarSummary(habit, today) {
   calSummary.classList.toggle('rescue', Boolean(result.rescueUntil));
 }
 
-// Auswertung für den Zähler (Etappe G2): Monat, Wochen und bester Tag (counterStats in counter.js)
+// Auswertung unter dem Kalender: für den Zähler (Etappe G2) oder für Mengen (Etappe I)
 function renderCalendarStats(habit, today) {
-  calStats.hidden = !isCounter(habit);
+  const counter = isCounter(habit);
+  calStats.hidden = !counter && !hasMeasures(habit);
   if (calStats.hidden) return;
-  const stats = counterStats(data, habit.id, calMonth, today);
-  const unit = unitOf(habit);
   const list = document.getElementById('cal-stats-list');
   list.innerHTML = '';
   const addLine = (label, value) => {
@@ -493,17 +496,72 @@ function renderCalendarStats(habit, today) {
     item.append(name, text);
     list.appendChild(item);
   };
-  document.getElementById('cal-stats-empty').hidden = stats.best !== null;
-  if (!stats.best) return;
-
-  const shortDay = (day) => `${day.slice(8, 10)}.${day.slice(5, 7)}.`;
-  addLine(monthLabel(calMonth), setsText(stats.month, unit) || 'keine Sätze');
-  for (const week of stats.weeks) {
-    addLine(week.current ? 'Diese Woche' : `${shortDay(week.from)}–${shortDay(week.to)}`, setsText(week.sets, unit));
-  }
-  const weekday = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'][weekdayOf(stats.best.day) - 1];
-  addLine('Bester Tag', `${weekday} ${germanDate(stats.best.day)}: ${setsText(stats.best.sets, unit)}`);
+  const hasValues = counter ? renderCounterStats(habit, today, addLine) : renderAmountStats(habit, today, addLine);
+  document.getElementById('cal-stats-controls').hidden = counter || !hasValues;
+  const empty = document.getElementById('cal-stats-empty');
+  empty.hidden = hasValues;
+  empty.textContent = counter ? 'Noch keine Sätze gezählt.' : 'Noch keine Mengen eingetragen.';
 }
+
+const shortDay = (day) => `${day.slice(8, 10)}.${day.slice(5, 7)}.`;
+const weekLabel = (week) => (week.current ? 'Diese Woche' : `${shortDay(week.from)}–${shortDay(week.to)}`);
+const dayWithWeekday = (day) => `${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'][weekdayOf(day) - 1]} ${germanDate(day)}`;
+
+// Zähler: Monat, Wochen und bester Tag (counterStats in counter.js). Ergebnis: gibt es Sätze?
+function renderCounterStats(habit, today, addLine) {
+  const stats = counterStats(data, habit.id, calMonth, today);
+  const unit = unitOf(habit);
+  if (!stats.best) return false;
+  addLine(monthLabel(calMonth), setsText(stats.month, unit) || 'keine Sätze');
+  for (const week of stats.weeks) addLine(weekLabel(week), setsText(week.sets, unit));
+  addLine('Bester Tag', `${dayWithWeekday(stats.best.day)}: ${setsText(stats.best.sets, unit)}`);
+  return true;
+}
+
+// Mengen: Monat mit Wochen oder das Jahr (amountStats in amounts.js). Ergebnis: gibt es Mengen?
+function renderAmountStats(habit, today, addLine) {
+  let stats = amountStats(data, habit, calMonth, today, calSport);
+  if (calSport && !stats.options.includes(calSport)) { // letzte Menge dieser Sportart gelöscht
+    calSport = null;
+    stats = amountStats(data, habit, calMonth, today);
+  }
+  if (!stats.any) return false;
+  for (const button of calRangeButtons) button.setAttribute('aria-pressed', String(button.dataset.range === calRange));
+  calStatsOption.innerHTML = '';
+  calStatsOption.add(new Option('Alle Sportarten', ''));
+  for (const option of stats.options) calStatsOption.add(new Option(option, option));
+  calStatsOption.value = calSport || '';
+  calStatsOption.hidden = stats.options.length < 2;
+
+  if (calRange === 'month') {
+    addLine(monthLabel(calMonth), sumText(habit, stats.month) || 'nichts eingetragen');
+    for (const week of stats.weeks) addLine(weekLabel(week), sumText(habit, week.sums));
+    return true;
+  }
+  const yearText = sumText(habit, stats.year);
+  addLine(calMonth.slice(0, 4), yearText || 'nichts eingetragen');
+  if (!yearText) return true;
+  addLine('Ø je Tag mit Eintrag', sumText(habit, stats.average));
+  const measures = activeMeasures(habit).filter(({ id }) => stats.best[id]);
+  for (const { id, unit } of measures) {
+    const { day, value } = stats.best[id];
+    addLine(measures.length > 1 ? `Bester Tag (${unitLabel(unit)})` : 'Bester Tag', `${dayWithWeekday(day)}: ${amountText(value, unit)}`);
+  }
+  return true;
+}
+
+const calRangeButtons = document.querySelectorAll('.cal-mode-button[data-range]');
+const calStatsOption = document.getElementById('cal-stats-option');
+for (const button of calRangeButtons) {
+  button.addEventListener('click', () => {
+    calRange = button.dataset.range;
+    renderCalendarStats(calHabit, shownDay);
+  });
+}
+calStatsOption.addEventListener('change', () => {
+  calSport = calStatsOption.value || null;
+  renderCalendarStats(calHabit, shownDay);
+});
 
 // ---------- Antippen ----------
 

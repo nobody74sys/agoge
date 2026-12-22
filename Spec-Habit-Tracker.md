@@ -1,6 +1,6 @@
 # Spec: Eigener Gewohnheiten-Tracker (Ersatz für Habitify)
 
-Stand: 22.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10) · Etappe B gebaut (Notizen, 12-Monats-Übersicht, siehe Abschnitt 11) · Etappe C gebaut (Avatar, Ränge und Abzeichen, siehe Abschnitt 12) · Etappe D1 gebaut (Neuinstallation startet leer, siehe Abschnitt 13) · Etappe E gebaut (Gesamtkalender, Joker und Rettung für Wochenziele, Zähler, eigene Unterpunkte, siehe Abschnitt 14) · Etappe F gebaut (neuer Avatar, siehe Abschnitt 15) · Etappe G gebaut (Backup-Hinweis, Auswertung für den Zähler, siehe Abschnitt 16) · Etappe H gebaut (Heute-Liste sortiert, Gestern nachtragen, siehe Abschnitt 17) · Etappe I in Arbeit (Mengen und Dauer, siehe Abschnitt 18)
+Stand: 22.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10) · Etappe B gebaut (Notizen, 12-Monats-Übersicht, siehe Abschnitt 11) · Etappe C gebaut (Avatar, Ränge und Abzeichen, siehe Abschnitt 12) · Etappe D1 gebaut (Neuinstallation startet leer, siehe Abschnitt 13) · Etappe E gebaut (Gesamtkalender, Joker und Rettung für Wochenziele, Zähler, eigene Unterpunkte, siehe Abschnitt 14) · Etappe F gebaut (neuer Avatar, siehe Abschnitt 15) · Etappe G gebaut (Backup-Hinweis, Auswertung für den Zähler, siehe Abschnitt 16) · Etappe H gebaut (Heute-Liste sortiert, Gestern nachtragen, siehe Abschnitt 17) · Etappe I gebaut (Mengen und Dauer, siehe Abschnitt 18)
 Name: *Agoge* (entschieden 06.12.2026, siehe Abschnitt 9)
 
 ---
@@ -48,7 +48,7 @@ Eine eigene Web-App (PWA) ersetzt Habitify. Sie liegt mit eigenem Icon auf dem i
 1. Gewohnheiten in der App anlegen, bearbeiten und archivieren (in Version 1 fest im Code) → **erledigt in Etappe A2**
 2. Familie: mehrere Nutzer, gegenseitig sehen (Server, Login, z. B. Online-Datenbank)
 3. Backup: Export und Import als Datei (**erledigt in Etappe A1**), später automatischer Sync
-4. Mengen und Dauer (z. B. 20 Minuten) → **Etappe I, Plan in Abschnitt 18** (freigegeben 22.12.2026). Entschieden am 22.12.2026:
+4. Mengen und Dauer (z. B. 20 Minuten) → **erledigt in Etappe I** (Abschnitt 18). Entschieden am 22.12.2026:
    - **Wofür:** Jede Gewohnheit kann wahlweise Mengen bekommen, z. B. Lesen in Seiten, Meditation in Minuten, Laufen in Kilometern und Minuten.
    - **Bis zu zwei Werte** je Gewohnheit, z. B. Laufen: km und Minuten.
    - **Dazuzählen:** Jede Eingabe wird addiert (morgens 10 + abends 20 = 30 Seiten). Die letzte Eingabe lässt sich zurücknehmen, Korrekturen gehen im Kalender.
@@ -684,7 +684,7 @@ Stand: 460 von 460 grün (mit den Tests zum echten Backup aus `private/`). Stand
 | H-T19 | Stückzahl eintippen, kurz nach einem Haken | Liste steht still, Zahl bleibt erhalten | Browser ✓ |
 | H-T20 | Handygröße, hell und dunkel, 40 Zeichen langer Name | lesbar, kein seitliches Scrollen | Browser (375 Punkte) ✓; iPhone ✓ (19.12.2026) |
 
-## 18. Etappe I: Mengen und Dauer *(Plan freigegeben 22.12.2026)*
+## 18. Etappe I: Mengen und Dauer *(Plan freigegeben und gebaut 22.12.2026)*
 Anlass: Backlog Punkt 4, z. B. Lesen in Seiten, Meditation in Minuten, Laufen in km und Minuten.
 
 **Bauschritte:** I1 Rechenfunktionen, Speicherformat 6, Backup-Format 6 · I2 Einrichten und Heute-Liste · I3 Nachtragen und Korrigieren im Kalender · I4 Auswertung. Veröffentlicht wird erst nach I4, weil ein Tipp im Kalender vorher Mengen löschen könnte.
@@ -711,6 +711,8 @@ Anlass: Backlog Punkt 4, z. B. Lesen in Seiten, Meditation in Minuten, Laufen in
 - **Bewusst geänderte ältere Tests:** nur Erwartungen, die die Formatnummer nennen (Dateiname v6, Datenversion 6, „neuer als diese App“ ab Format 7).
 
 ### Testfälle Etappe I
+Stand: 499 von 499 grün (mit den Tests zum echten Backup aus `private/`).
+
 Testdaten A „Lesen“ (Seiten), Stand Di 22.12.2026: 30.11. 20 · 01.12. 10 + 20 · 05.12. nur Haken · 07.12. 40 · 09.12. 15 + 25 · 13.12. 60 · 21.12. 10 · 22.12. 10 + 20.
 Testdaten B „Ausdauer“ (2× pro Woche, km und Minuten): Mo 14.12. Laufen 5,2 km, 31 Min. · Do 17.12. Radfahren 20 km, 60 Min. · Sa 19.12. Laufen 3,1 km · Mo 21.12. Schwimmen 40 Min.
 
@@ -735,20 +737,20 @@ Testdaten B „Ausdauer“ (2× pro Woche, km und Minuten): Mo 14.12. Laufen 5,2
 | I-T17 | Einheit entfernen und wieder anlegen | Werte weg, dann wieder da; Haken gleich | automatisch ✓ |
 | I-T18 | Von 10 und 20 die 10 löschen | „20 Seiten“ | automatisch ✓ |
 | I-T19 | Gleiche Historie mit und ohne Mengen | Streak, Joker, Rettung, Kampftage gleich | automatisch ✓ |
-| I-T20 | A: Monatssummen | November 20, Dezember 210 | offen |
-| I-T21 | A: Wochen im Dezember | Diese Woche 40 · 07.–13.12. 140 · 30.11.–06.12. 50 | offen |
-| I-T22 | A: Jahr 2026 | 230, bester Tag So 13.12. mit 60 | offen |
-| I-T23 | A: Durchschnitt | 32,9 (230 ÷ 7 Tage, ohne 05.12.) | offen |
-| I-T24 | A: zusätzlich am 15.12. 60 | bester Tag bleibt der 13.12. | offen |
-| I-T25 | 31.12. 10, 01.01. 20 | Woche 30; 2026: 10; 2027: 20 | offen |
-| I-T26 | B: Woche 14.–20.12. | 28,3 km · 91 Min.; Wochenziel 3/2 | offen |
-| I-T27 | B: Jahr, alle | 28,3 km · 131 Min.; Durchschnitt 9,4 km · 43,7 Min. | offen |
-| I-T28 | B: Jahr, nur Laufen | 8,3 km · 31 Min.; Durchschnitt 4,2 km · 31 Min.; bester Tag 14.12. | offen |
-| I-T29 | Noch keine Menge | „Noch keine Mengen eingetragen.“ | offen |
+| I-T20 | A: Monatssummen | November 20, Dezember 210 | automatisch ✓ + Browser |
+| I-T21 | A: Wochen im Dezember | Diese Woche 40 · 07.–13.12. 140 · 30.11.–06.12. 50 | automatisch ✓ + Browser |
+| I-T22 | A: Jahr 2026 | 230, bester Tag So 13.12. mit 60 | automatisch ✓ + Browser |
+| I-T23 | A: Durchschnitt | 32,9 (230 ÷ 7 Tage, ohne 05.12.) | automatisch ✓ + Browser |
+| I-T24 | A: zusätzlich am 15.12. 60 | bester Tag bleibt der 13.12. | automatisch ✓ |
+| I-T25 | 31.12. 10, 01.01. 20 | Woche 30; 2026: 10; 2027: 20 | automatisch ✓ |
+| I-T26 | B: Woche 14.–20.12. | 28,3 km · 91 Min.; Wochenziel 3/2 | automatisch ✓ + Browser |
+| I-T27 | B: Jahr, alle | 28,3 km · 131 Min.; Durchschnitt 9,4 km · 43,7 Min. | automatisch ✓ + Browser |
+| I-T28 | B: Jahr, nur Laufen | 8,3 km · 31 Min.; Durchschnitt 4,2 km · 31 Min.; bester Tag 14.12. | automatisch ✓ + Browser |
+| I-T29 | Noch keine Menge | „Noch keine Mengen eingetragen.“ | automatisch ✓ |
 | I-T30 | Alle bisherigen Tests | grün | automatisch ✓ |
-| I-T31 | Handygröße hell und dunkel, zwei Einheiten, lange Namen | lesbar, kein seitliches Scrollen | offen |
+| I-T31 | Handygröße hell und dunkel, zwei Einheiten, lange Namen | lesbar, kein seitliches Scrollen | Browser (375 Punkte) ✓; iPhone offen |
 | I-T32 | Zifferntastatur auf dem iPhone | Komma bei km eingebbar | offen (iPhone) |
 | I-T33 | Laufen 5 km, Schwimmen 1 km, Radfahren 45 Min. an einem Tag | alle sichtbar, erledigt, Wochenziel 1/2 | automatisch ✓ |
-| I-T34 | Auswertung dieses Tages | Alle 6 km · 45 Min.; Laufen 5 km; Radfahren 45 Min. | offen |
+| I-T34 | Auswertung dieses Tages | Alle 6 km · 45 Min.; Laufen 5 km; Radfahren 45 Min. | automatisch ✓ |
 | I-T35 | Danach „−“ | Laufen und Schwimmen bleiben, erledigt | automatisch ✓ |
 | I-T36 | Alter Eintrag „Laufen“ ohne Menge | bleibt „Laufen“ | automatisch ✓ |
