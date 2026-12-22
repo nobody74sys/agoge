@@ -72,6 +72,12 @@ Eine eigene Web-App (PWA) ersetzt Habitify. Sie liegt mit eigenem Icon auf dem i
 20. Erledigte Gewohnheiten in der Heute-Liste einklappen. → **erledigt in Etappe H3** (Abschnitt 17)
 21. Spürbares Feedback (Idee vom 22.12.2026): kurze Vibration beim Abhaken, stärker beim erfüllten Kampftag. Die übliche Web-Funktion `navigator.vibrate` gibt es auf dem iPhone nicht. Möglich wäre nur ein Umweg über ein Schalter-Element (seit iOS 18, leichtes „Ticken“, ohne Garantie, zuerst auf dem iPhone testen). Sichere Alternative: kräftigere Animation beim Kampftag.
 
+**Nächste Iteration (Ideen vom 22.12.2026, noch nicht geplant, nicht gebaut).** Die Punkte 22–24 gehören zusammen und werden gemeinsam geplant.
+
+22. Gesamtkalender und Einstellungen oben auf der Startseite: Die beiden Knöpfe stehen bisher unter der Heute-Liste und sind bei vielen Gewohnheiten erst nach dem Scrollen zu sehen. Sie sollen nach oben in den Bereich „Heute“. *(Vorschlag: zwei Symbole, Kalender und Zahnrad, neben dem Avatar; die Knöpfe unten entfallen.)*
+23. Gewohnheiten kompakter verwalten: Zu sehen bleiben Name, „täglich · seit …“ und ↑ ↓. Umbenennen, Archivieren, „Mehrmals am Tag zählen“, Mengen und Unterpunkte lassen sich je Gewohnheit auf- und zuklappen. *(Vorschlag: immer nur eine offen; Meldungen direkt bei der Gewohnheit statt am Ende der Liste, wo man sie bei vielen Gewohnheiten nicht sieht.)*
+24. „Einstellungen“ statt „Daten“, mit Unterseiten: Übersicht mit Gewohnheiten, Backup sowie „Ränge und Abzeichen“; Antippen führt eine Ebene tiefer. Aussehen und Ausrüstung bleiben im Profil. *(Vorschlag: Die Übersicht zeigt den Stand gleich mit, z. B. „Backup · vor 3 Tagen“; „Zum Backup“ und „Gewohnheit anlegen“ springen direkt auf die passende Unterseite.)*
+
 ## 5. Daten
 **Gewohnheiten** *(bis Etappe A2 fest im Code; seit A2 im Speicher und in der App verwaltet. Diese Liste ist die Startliste nur noch für die Migration von Version-1-Daten und Backups im Format 1. Eine Neuinstallation (leerer Speicher) startet seit Etappe D1 mit leerer Liste, siehe Abschnitt 13.)*
 
