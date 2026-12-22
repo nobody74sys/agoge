@@ -43,11 +43,24 @@ let calHabit = null;      // Gewohnheit, deren Kalender offen ist
 let calMonth = null;      // angezeigter Monat als "JJJJ-MM"
 let calPickerDay = null;  // Tag, für den gerade die Auswahl (z. B. Laufen) oder der Zähler offen ist
 let calReps = null;       // Stückzahl für den nächsten Satz an diesem Tag (Zähler)
+let calAmount = newCalAmount(); // Mengen des geöffneten Tages: Eingetipptes, Hinweis, offene Frage
 let calReturnView = null; // Ansicht, zu der "Fertig" zurückführt
 let calMode = 'check';    // "check" = Abhaken, "note" = Notiz, "steps" = Unterpunkte
 let calNoteDay = null;    // Tag, dessen Notiz bzw. Unterpunkte gerade offen sind
 let calFocusDay = null;   // Tag, der aus der 12-Monats-Übersicht angetippt wurde (markiert)
 const calHelp = document.querySelector('.cal-help');
+
+// raws = eingetippte Zahlen, error = Hinweis dazu, ask = offene Frage:
+//   "amount" = Sportart für die Menge, "tick" = Sportart für den Haken, "clear" = Haken und Mengen entfernen?
+function newCalAmount() {
+  return { raws: {}, error: '', ask: null };
+}
+
+// Zeigt ein Tipp auf diesen Tag die Mengen, statt gleich abzuhaken? Auch dann, wenn die Einheiten
+// inzwischen entfernt sind, aber noch Mengen gespeichert sind: Sie dürfen nie still verschwinden.
+function usesAmountPanel(habit, day) {
+  return !isCounter(habit) && (hasMeasures(habit) || amountsOn(data, day, habit.id).length > 0);
+}
 
 // ---------- Öffnen und Schließen ----------
 
@@ -203,6 +216,9 @@ function helpText(habit) {
   if (isCounter(habit) && !calendarReadOnly(habit)) {
     return 'Tippe einen Tag an, um Sätze nachzutragen oder zurückzunehmen.';
   }
+  if (hasMeasures(habit) && !calendarReadOnly(habit)) {
+    return 'Tippe einen Tag an, um Mengen nachzutragen, zu ändern oder zu löschen.';
+  }
   return calendarReadOnly(habit)
     ? 'Archiviert – nur zum Ansehen. Zum Bearbeiten erst wiederherstellen.'
     : 'Tippe einen Tag an, um ihn nachträglich abzuhaken oder den Haken zu entfernen.';
@@ -285,9 +301,74 @@ function renderCalendarPicker(habit) {
     return;
   }
 
+  if (usesAmountPanel(habit, calPickerDay)) {
+    renderAmountPanel(habit, calPickerDay, label);
+    return;
+  }
+
   const picker = buildPicker(habit); // aus app.js, dieselben Knöpfe wie in der Liste
   picker.classList.add('cal-options');
   calPicker.appendChild(picker);
+}
+
+// Mengen eines Tages (Etappe I): jede Eingabe einzeln mit "✕", Felder zum Nachtragen, Haken
+function renderAmountPanel(habit, day, label) {
+  const hasOptions = Boolean(habit.options && habit.options.length);
+  const done = isDone(data, day, habit.id);
+  const inputs = visibleAmounts(data, day, habit);
+  const ticked = chosenOption(data, day, habit.id);
+  label.textContent += ` ${amountDayText(data, day, habit) || (done ? 'erledigt' : 'nichts eingetragen')}`;
+
+  const list = document.createElement('ul');
+  list.className = 'amount-list';
+  // Eine Zeile: Sportart (änderbar), Menge, "✕". index = null: der Haken ohne Zahl
+  const addLine = (option, text, index) => {
+    const item = document.createElement('li');
+    if (hasOptions) {
+      const select = document.createElement('select');
+      select.className = 'text-input amount-option';
+      select.setAttribute('aria-label', 'Sportart');
+      if (index !== null) select.dataset.index = index;
+      for (const name of new Set([...habit.options, option].filter(Boolean))) select.add(new Option(name, name));
+      select.value = option;
+      item.appendChild(select);
+    }
+    const value = document.createElement('span');
+    value.textContent = text;
+    item.appendChild(value);
+    if (index !== null) {
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'manage-button arrow danger-text amount-delete';
+      remove.dataset.index = index;
+      remove.textContent = '✕';
+      remove.setAttribute('aria-label', `${option ? `${option} ` : ''}${text} löschen`);
+      item.appendChild(remove);
+    }
+    list.appendChild(item);
+  };
+  if (hasOptions && ticked) addLine(ticked, 'ohne Zahl', null);
+  for (const { option, values, index } of inputs) addLine(option, sumText(habit, values), index);
+  if (list.children.length > 0) calPicker.appendChild(list);
+
+  if (hasMeasures(habit)) {
+    const bar = buildAmountBar(habit, calAmount.raws, inputs.length > 0, calAmount.error); // aus app.js
+    bar.classList.add('cal-amount');
+    calPicker.appendChild(bar);
+  }
+  if (calAmount.ask === 'clear') {
+    calPicker.appendChild(buildClearQuestion(habit, day)); // aus app.js
+  } else if (calAmount.ask) {
+    const picker = buildPicker(habit);
+    picker.classList.add('cal-options');
+    calPicker.appendChild(picker);
+  } else {
+    const tick = document.createElement('button');
+    tick.type = 'button';
+    tick.className = 'data-button secondary amount-tick';
+    tick.textContent = done ? 'Haken entfernen' : 'Ohne Zahl abhaken';
+    calPicker.appendChild(tick);
+  }
 }
 
 // Notiz zum gewählten Tag: Textfeld mit Speichern / Löschen / Abbrechen,
@@ -447,6 +528,9 @@ calGrid.addEventListener('click', (event) => {
     calPickerDay = calPickerDay === day ? null : day;
     const sets = setsOn(data, day, calHabit.id);
     calReps = sets.length > 0 ? sets[sets.length - 1] : calHabit.counter.reps;
+  } else if (usesAmountPanel(calHabit, day)) {
+    calPickerDay = calPickerDay === day ? null : day;
+    calAmount = newCalAmount();
   } else if (hasOptions && !isDone(data, day, calHabit.id)) {
     // Ausdauer: erst die Auswahl zeigen (nochmal tippen klappt sie wieder zu)
     calPickerDay = calPickerDay === day ? null : day;
@@ -461,6 +545,13 @@ calGrid.addEventListener('click', (event) => {
 calPicker.addEventListener('click', (event) => {
   const optionButton = event.target.closest('button.option');
   const cancelButton = event.target.closest('button.cancel');
+  if (usesAmountPanel(calHabit, calPickerDay)) {
+    if (!event.target.closest('button')) return;
+    handleAmountClick(event);
+    saveData(data);
+    renderCalendar();
+    return;
+  }
   const repsInput = calPicker.querySelector('.reps-input');
   if (repsInput && !event.target.closest('.counter-bar label')) applyCalReps(repsInput); // wie in app.js
   if (event.target.closest('button.set-add')) {
@@ -478,6 +569,61 @@ calPicker.addEventListener('click', (event) => {
   } else {
     return;
   }
+  renderCalendar();
+});
+
+// Knöpfe im Mengen-Bereich eines Tages. Speichern und Zeichnen macht der Aufrufer.
+function handleAmountClick(event) {
+  const pressed = (selector) => event.target.closest(selector);
+  const { id } = calHabit;
+  const day = calPickerDay;
+  const { ask } = calAmount;
+  const optionButton = pressed('button.option');
+  const deleteButton = pressed('button.amount-delete');
+  calAmount.error = '';
+  calAmount.ask = null;
+
+  if (optionButton && ask === 'tick') {
+    setDoneWithOption(data, day, id, optionButton.dataset.option);
+  } else if (pressed('button.amount-add') || (optionButton && ask === 'amount')) {
+    const checked = checkAmounts(calHabit, calAmount.raws);
+    const option = optionButton ? optionButton.dataset.option : null;
+    if (!checked.ok) {
+      calAmount.error = checked.error;
+    } else if (amountsOn(data, day, id).length >= MAX_AMOUNTS_PER_DAY) {
+      calAmount.error = `Mehr als ${MAX_AMOUNTS_PER_DAY} Eingaben am Tag sind nicht möglich.`;
+    } else if (calHabit.options && calHabit.options.length && !option) {
+      calAmount.ask = 'amount';
+    } else {
+      addAmount(data, day, id, checked.values, option);
+      calAmount.raws = {};
+    }
+  } else if (deleteButton) {
+    removeAmountAt(data, day, calHabit, Number(deleteButton.dataset.index));
+  } else if (pressed('button.amount-remove')) {
+    removeLastAmount(data, day, calHabit);
+  } else if (pressed('button.clear-confirm')) {
+    toggleDone(data, day, id); // entfernt den ganzen Eintrag samt Mengen
+  } else if (pressed('button.amount-tick')) {
+    if (amountsOn(data, day, id).length > 0) calAmount.ask = 'clear';
+    else if (!isDone(data, day, id) && calHabit.options && calHabit.options.length) calAmount.ask = 'tick';
+    else toggleDone(data, day, id);
+  }
+  // Waren nur noch Mengen entfernter Einheiten da und sind sie jetzt weg, schließt sich der Bereich
+  if (!usesAmountPanel(calHabit, day)) calPickerDay = null;
+}
+
+calPicker.addEventListener('input', (event) => {
+  if (event.target.classList.contains('amount-input')) calAmount.raws[event.target.dataset.measureId] = event.target.value;
+});
+
+// Sportart geändert (ohne index: beim Haken ohne Zahl); die Menge bleibt
+calPicker.addEventListener('change', (event) => {
+  if (!event.target.classList.contains('amount-option')) return;
+  const { index } = event.target.dataset;
+  if (index === undefined) setDoneWithOption(data, calPickerDay, calHabit.id, event.target.value);
+  else setAmountOption(data, calPickerDay, calHabit.id, Number(index), event.target.value);
+  saveData(data);
   renderCalendar();
 });
 

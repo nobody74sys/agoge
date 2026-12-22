@@ -1654,6 +1654,38 @@ button.overall-day {
   overflow-wrap: anywhere;
 }
 
+/* Mengen eines Tages im Monatskalender */
+.amount-list {
+  margin: 0 0 10px;
+  padding: 0 4px;
+  list-style: none;
+}
+
+.amount-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-bottom: 6px;
+}
+
+.amount-list span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.amount-list .amount-option {
+  flex: 0 1 140px;
+  width: auto;
+  min-width: 0;
+}
+
+.amount-box.cal-amount,
+#cal-picker .clear-question {
+  padding: 0 4px 12px;
+}
+
 .measure-line {
   align-items: center;
 }
