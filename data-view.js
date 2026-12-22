@@ -317,9 +317,12 @@ function activeRow(habit, index, count) {
     actions.appendChild(counter);
   }
   const units = activeMeasures(habit).map((measure) => measure.unit);
-  const measuresButton = actionButton('measures', habit.id, `Mengen: ${units.length ? units.join(', ') : 'aus'}`,
-    null, units.length || habit.id === measuresId ? 'primary' : '');
-  measuresButton.setAttribute('aria-expanded', String(habit.id === measuresId));
+  // Grün erst, wenn wirklich eine Einheit da ist; das Aufklappen allein schaltet noch nichts ein
+  const measuresOpen = habit.id === measuresId;
+  const measuresState = units.length ? units.join(', ') : (measuresOpen ? 'Einheit wählen' : 'aus');
+  const measuresButton = actionButton('measures', habit.id, `Mengen: ${measuresState} ${measuresOpen ? '▾' : '▸'}`,
+    null, units.length ? 'primary' : '');
+  measuresButton.setAttribute('aria-expanded', String(measuresOpen));
   actions.appendChild(measuresButton);
   const stepTotal = activeSteps(habit).length;
   const stepsButton = actionButton('steps', habit.id, `Unterpunkte${stepTotal ? ` (${stepTotal})` : ''}`,

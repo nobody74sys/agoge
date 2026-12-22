@@ -714,6 +714,7 @@ Anlass: Backlog Punkt 4, z. B. Lesen in Seiten, Meditation in Minuten, Laufen in
 - **Speicherformat v6** unter `agoge-data-v6`: wie v5, dazu an der Gewohnheit `measures: [{ id, unit }]` (entfernte mit `removed: true`) und am Tag `amounts: [{ option, values: { "m-1": 5.2 } }]` (eine Zeile je Eingabe, `option` nur bei Auswahl) sowie `ticked: true`, wenn der Haken vor der ersten Menge schon gesetzt war. `agoge-data-v5` wird nur gelesen.
 - **Backup-Format 6** (`agoge-backup-v6-JJJJ-MM-TT-HHMM.json`). Formate 1–5 bleiben importierbar, kaputte Mengen werden mit Fehlermeldung abgelehnt.
 - **Code:** `amounts.js` (reine Funktionen). Service Worker `agoge-v22`.
+- **Korrektur 22.12.2026:** Der Knopf „Mengen“ wurde schon beim Aufklappen grün und zeigte dabei „aus“. Jetzt steht dort „Einheit wählen“, grün wird er erst mit einer Einheit; ein Pfeil zeigt auf- oder zugeklappt. Service Worker `agoge-v23`.
 - **Bewusst geänderte ältere Tests:** nur Erwartungen, die die Formatnummer nennen (Dateiname v6, Datenversion 6, „neuer als diese App“ ab Format 7).
 
 ### Testfälle Etappe I
@@ -754,8 +755,9 @@ Testdaten B „Ausdauer“ (2× pro Woche, km und Minuten): Mo 14.12. Laufen 5,2
 | I-T28 | B: Jahr, nur Laufen | 8,3 km · 31 Min.; Durchschnitt 4,2 km · 31 Min.; bester Tag 14.12. | automatisch ✓ + Browser |
 | I-T29 | Noch keine Menge | „Noch keine Mengen eingetragen.“ | automatisch ✓ |
 | I-T30 | Alle bisherigen Tests | grün | automatisch ✓ |
-| I-T31 | Handygröße hell und dunkel, zwei Einheiten, lange Namen | lesbar, kein seitliches Scrollen | Browser (375 Punkte) ✓; iPhone offen |
-| I-T32 | Zifferntastatur auf dem iPhone | Komma bei km eingebbar | offen (iPhone) |
+| I-T31 | Handygröße hell und dunkel, zwei Einheiten, lange Namen | lesbar, kein seitliches Scrollen | Browser (375 Punkte) ✓; iPhone ✓ (22.12.2026) |
+| I-T32 | Zifferntastatur auf dem iPhone | Komma bei km eingebbar | iPhone ✓ (22.12.2026, 20,5 km) |
+| I-T37 | „Mengen“ in „Daten“ antippen, Einheit hinzufügen, wieder entfernen | „aus ▸“ → „Einheit wählen ▾“ (nicht grün) → „km ▾“ (grün) → „Einheit wählen ▾“ | Browser ✓ |
 | I-T33 | Laufen 5 km, Schwimmen 1 km, Radfahren 45 Min. an einem Tag | alle sichtbar, erledigt, Wochenziel 1/2 | automatisch ✓ |
 | I-T34 | Auswertung dieses Tages | Alle 6 km · 45 Min.; Laufen 5 km; Radfahren 45 Min. | automatisch ✓ |
 | I-T35 | Danach „−“ | Laufen und Schwimmen bleiben, erledigt | automatisch ✓ |
