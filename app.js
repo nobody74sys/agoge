@@ -14,7 +14,7 @@ function getToday() {
 }
 
 // Text der grauen Hinweiszeile. Eine laufende Rettung hat Vorrang vor den Jokern.
-// detail = gewählte Option (z. B. "Laufen") oder Zählerstand (z. B. "3 Sätze · 60 Stück"), sonst leer.
+// detail = gewählte Option (z. B. "Laufen"), Mengen (z. B. "30 Seiten") oder Zählerstand (z. B. "3 Sätze · 60 Stück"), sonst leer.
 // Tägliche Gewohnheit / Wochentage: "Rettung läuft bis Fr 18.12." · "1 Joker"
 // Wochenziel: zusätzlich der Wochenstand.
 //   Beispiele: "1/3 diese Woche · 2 Joker" · "Laufen · 1/2 diese Woche · 1 Joker"
@@ -42,6 +42,9 @@ const quoteElement = document.getElementById('quote-text');
 let data = loadData();
 let shownDay = null;    // welcher Tag gerade angezeigt wird
 let openPicker = null;  // id der Gewohnheit, deren Auswahl gerade aufgeklappt ist
+let amountDrafts = {};  // eingetippte, noch nicht eingetragene Mengen: { habitId: { "m-1": "5,2" } }
+let amountError = null; // { habitId, text }: Hinweis unter den Mengen-Feldern
+let askClear = null;    // id der Gewohnheit, bei der gerade "Haken und Mengen entfernen?" gefragt wird
 let openSteps = null;   // id der Gewohnheit, deren Unterpunkte gerade aufgeklappt sind
 let ui = loadUiState(); // was schon gezeigt wurde (Vollbild heute, gemeldeter Rang) und letztes Backup
 
@@ -217,9 +220,9 @@ function renderHeld() {
 }
 
 function settle() {
-  // Wird gerade eine Stückzahl eingetippt, bleibt alles stehen und wird später erneut versucht.
+  // Wird gerade eine Stückzahl oder Menge eingetippt, bleibt alles stehen und wird später erneut versucht.
   // Auf das "Feld verlassen"-Signal des Browsers ist dafür kein Verlass.
-  if (document.activeElement && document.activeElement.classList.contains('reps-input')) {
+  if (document.activeElement && document.activeElement.matches('.reps-input, .amount-input')) {
     settleTimer = setTimeout(settle, SETTLE_MS);
     return;
   }
@@ -366,7 +369,8 @@ function render(held = null) {
     name.textContent = habit.name;
     text.appendChild(name);
 
-    const hint = hintText(habit, result, isCounter(habit) ? setsText(sets, unitOf(habit)) : chosenOption(data, day, habit.id));
+    const hint = hintText(habit, result, isCounter(habit) ? setsText(sets, unitOf(habit))
+      : amountDayText(data, day, habit));
     if (hint) {
       const hintElement = document.createElement('span');
       hintElement.className = 'hint' + (result.rescueUntil ? ' rescue' : '');
@@ -389,6 +393,11 @@ function render(held = null) {
     row.append(checkButton, calendarButton);
     item.appendChild(row);
     if (isCounter(habit)) item.appendChild(buildCounterBar(habit.counter.reps, done, unitOf(habit)));
+    if (hasMeasures(habit)) {
+      item.appendChild(buildAmountBar(habit, amountDrafts[habit.id],
+        visibleAmounts(data, day, habit).length > 0, amountError && amountError.habitId === habit.id ? amountError.text : ''));
+    }
+    if (askClear === habit.id && done) item.appendChild(buildClearQuestion(habit, day));
     if (activeSteps(habit).length > 0) {
       const steps = stepsForDay(data, habit, day, day);
       const open = openSteps === habit.id;
@@ -402,7 +411,7 @@ function render(held = null) {
     }
 
     // Aufgeklappte Auswahl (nur bei Gewohnheiten mit options, z. B. Ausdauer)
-    if (openPicker === habit.id && !done) {
+    if (openPicker === habit.id && (!done || hasDraft(habit.id))) {
       item.appendChild(buildPicker(habit));
     }
 
@@ -458,6 +467,96 @@ function buildCounterBar(reps, canRemove, unit) {
   label.append(input, ` ${unit} pro Satz`);
   bar.append(minus, label);
   return bar;
+}
+
+// Zeile unter einer Gewohnheit mit Mengen (Etappe I): "−" nimmt die letzte Eingabe zurück,
+// ein oder zwei Felder, "+" zählt die Eingabe dazu. raws = bisher Eingetipptes.
+// Wird auch im Monatskalender benutzt (calendar.js).
+function buildAmountBar(habit, raws, canRemove, error) {
+  const box = document.createElement('div');
+  box.className = 'amount-box';
+  const bar = document.createElement('div');
+  bar.className = 'amount-bar';
+  const button = (className, text, label) => {
+    const element = document.createElement('button');
+    element.type = 'button';
+    element.className = className;
+    element.textContent = text;
+    element.setAttribute('aria-label', label);
+    return element;
+  };
+  const minus = button('set-remove amount-remove', '−', 'Letzte Eingabe zurücknehmen');
+  minus.disabled = !canRemove;
+  bar.appendChild(minus);
+  const fields = document.createElement('div');
+  fields.className = 'amount-fields';
+  for (const { id, unit } of activeMeasures(habit)) {
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.inputMode = WHOLE_UNITS.includes(unit) ? 'numeric' : 'decimal'; // "decimal" hat ein Komma
+    input.className = 'amount-input';
+    input.maxLength = 7;
+    input.autocomplete = 'off';
+    input.placeholder = 'Zahl';
+    input.dataset.habitId = habit.id;
+    input.dataset.measureId = id;
+    input.value = (raws && raws[id]) || '';
+    label.append(input, unitLabel(unit));
+    fields.appendChild(label);
+  }
+  bar.append(fields, button('set-add amount-add', '+', 'Menge dazuzählen'));
+  box.appendChild(bar);
+  if (error) {
+    const message = document.createElement('p');
+    message.className = 'amount-error';
+    message.setAttribute('role', 'alert');
+    message.textContent = error;
+    box.appendChild(message);
+  }
+  return box;
+}
+
+// Rückfrage, bevor mit dem Haken auch eingetragene Mengen verschwinden (Etappe I).
+// Wird auch im Monatskalender benutzt (calendar.js).
+function buildClearQuestion(habit, day) {
+  const box = document.createElement('div');
+  box.className = 'clear-question';
+  const text = document.createElement('p');
+  text.textContent = `Haken und ${amountDayText(data, day, habit) || 'früher eingetragene Mengen'} entfernen?`;
+  const buttons = document.createElement('div');
+  buttons.className = 'confirm-buttons';
+  for (const [className, label] of [['secondary clear-cancel', 'Abbrechen'], ['danger clear-confirm', 'Entfernen']]) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = `data-button ${className}`;
+    button.textContent = label;
+    buttons.appendChild(button);
+  }
+  box.append(text, buttons);
+  return box;
+}
+
+function hasDraft(habitId) {
+  return Object.values(amountDrafts[habitId] || {}).some((raw) => raw.trim() !== '');
+}
+
+// Eingetippte Menge für heute eintragen. Bei Gewohnheiten mit Auswahl wird zuerst nach der
+// Sportart gefragt; das Eingetippte bleibt so lange stehen.
+function enterAmount(habit, option = null) {
+  const checked = checkAmounts(habit, amountDrafts[habit.id] || {});
+  if (!checked.ok) {
+    amountError = { habitId: habit.id, text: checked.error };
+  } else if (amountsOn(data, shownDay, habit.id).length >= MAX_AMOUNTS_PER_DAY) {
+    amountError = { habitId: habit.id, text: `Mehr als ${MAX_AMOUNTS_PER_DAY} Eingaben am Tag sind nicht möglich.` };
+  } else if (habit.options && habit.options.length && !option) {
+    openPicker = habit.id;
+  } else {
+    addAmount(data, shownDay, habit.id, checked.values, option);
+    saveData(data);
+    delete amountDrafts[habit.id];
+    openPicker = null;
+  }
 }
 
 // Baut die Knopfreihe "Laufen · Radfahren · Schwimmen · Abbrechen".
@@ -516,6 +615,15 @@ listElement.addEventListener('click', (event) => {
     return;
   }
 
+  const amountAdd = event.target.closest('button.amount-add');
+  const amountRemove = event.target.closest('button.amount-remove');
+  const clearConfirm = event.target.closest('button.clear-confirm');
+  const clearCancel = event.target.closest('button.clear-cancel');
+  if (event.target.closest('button')) { // jeder Knopf beendet eine offene Rückfrage bzw. einen Hinweis
+    askClear = null;
+    amountError = null;
+  }
+
   // Unterpunkte auf- und zuklappen oder abhaken. Das ändert nie den Haken der
   // Gewohnheit, deshalb ist danach auch kein Kampftag zu prüfen.
   const stepsToggle = event.target.closest('button.steps-toggle');
@@ -537,12 +645,28 @@ listElement.addEventListener('click', (event) => {
   const before = calculateBattleDays(data.habits, data.entries, shownDay);
 
   if (optionButton) {
-    // Option gewählt: abhaken mit Option, Auswahl zuklappen
-    setDoneWithOption(data, shownDay, optionButton.dataset.habitId, optionButton.dataset.option);
-    saveData(data);
-    openPicker = null;
+    // Option gewählt: abhaken mit Option (bzw. die eingetippte Menge eintragen), Auswahl zuklappen
+    const { habitId, option } = optionButton.dataset;
+    const habit = findHabit(data, habitId);
+    if (hasMeasures(habit) && hasDraft(habitId)) {
+      enterAmount(habit, option);
+    } else {
+      setDoneWithOption(data, shownDay, habitId, option);
+      saveData(data);
+      openPicker = null;
+    }
   } else if (cancelButton) {
     openPicker = null;
+  } else if (amountAdd) {
+    enterAmount(findHabit(data, habitIdOfRow(amountAdd)));
+  } else if (amountRemove) {
+    removeLastAmount(data, shownDay, findHabit(data, habitIdOfRow(amountRemove)));
+    saveData(data);
+  } else if (clearConfirm) {
+    toggleDone(data, shownDay, habitIdOfRow(clearConfirm)); // entfernt den ganzen Eintrag samt Mengen
+    saveData(data);
+  } else if (clearCancel) {
+    // nur die Rückfrage schließen
   } else if (removeButton) {
     removeSet(data, shownDay, habitIdOfRow(removeButton));
     saveData(data);
@@ -554,6 +678,11 @@ listElement.addEventListener('click', (event) => {
     if (isCounter(habit)) {
       addSet(data, shownDay, habitId, habit.counter.reps);
       saveData(data);
+      openPicker = null;
+    } else if (hasMeasures(habit) && hasDraft(habitId)) {
+      enterAmount(habit); // Zahl steht im Feld: eintragen statt nur abhaken
+    } else if (amountsOn(data, shownDay, habitId).length > 0) {
+      askClear = habitId; // Mengen nie ohne Rückfrage löschen
       openPicker = null;
     } else if (hasOptions && !isDone(data, shownDay, habitId)) {
       // Noch nicht erledigt: Auswahl auf- bzw. zuklappen, noch nichts speichern
@@ -577,6 +706,14 @@ listElement.addEventListener('click', (event) => {
     showOverlay(shownDay, calculateProgress(data.habits, data.entries, shownDay));
   }
   renderHeld();
+  if (amountError) listElement.querySelector(`.amount-input[data-habit-id="${amountError.habitId}"]`)?.focus();
+});
+
+// Eingetipptes sofort merken: Die Liste wird oft neu gezeichnet, die Zahl darf dabei nicht verschwinden
+listElement.addEventListener('input', (event) => {
+  if (!event.target.classList.contains('amount-input')) return;
+  const { habitId, measureId } = event.target.dataset;
+  amountDrafts[habitId] = { ...amountDrafts[habitId], [measureId]: event.target.value };
 });
 
 // Zu welcher Gewohnheit gehört dieses Element in der Liste?
@@ -611,6 +748,10 @@ listElement.addEventListener('change', (event) => {
 // Enter/„Fertig“ im Stückzahl-Feld schließt die Tastatur
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Enter' && event.target.classList.contains('reps-input')) event.target.blur();
+  // In einem Mengen-Feld trägt Enter die Menge ein
+  if (event.key === 'Enter' && event.target.classList.contains('amount-input')) {
+    event.target.closest('.amount-bar').querySelector('.amount-add').click();
+  }
 });
 
 // Wenn die App aus dem Hintergrund zurückkommt (z. B. am nächsten Morgen)
@@ -618,6 +759,9 @@ document.addEventListener('keydown', (event) => {
 function refreshIfNewDay() {
   if (dateKey(getToday()) !== shownDay) {
     openPicker = null;
+    amountDrafts = {};
+    amountError = null;
+    askClear = null;
     render();
     if (calHabit) renderCalendar(); // offener Kalender kennt dann den neuen Tag
     if (!overallView.hidden) renderOverall(); // ebenso der Gesamtkalender

@@ -175,9 +175,14 @@ function sumAmounts(inputs) {
   return Object.fromEntries(Object.entries(hundredths).map(([id, sum]) => [id, sum / 100]));
 }
 
+// Kurzform für die Anzeige
+function unitLabel(unit) {
+  return unit === 'Minuten' ? 'Min.' : unit;
+}
+
 // "5,2 km", "31 Min.", "1 Seite"
 function amountText(value, unit) {
-  const label = unit === 'Minuten' ? 'Min.' : (unit === 'Seiten' && value === 1 ? 'Seite' : unit);
+  const label = unit === 'Seiten' && value === 1 ? 'Seite' : unitLabel(unit);
   return `${value.toLocaleString('de-DE', { maximumFractionDigits: 2 })} ${label}`;
 }
 

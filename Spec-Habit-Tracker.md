@@ -727,10 +727,10 @@ Testdaten B „Ausdauer“ (2× pro Woche, km und Minuten): Mo 14.12. Laufen 5,2
 | I-T9 | Haken ohne Zahl, dann 10, dann „−“ | Haken bleibt | automatisch ✓ |
 | I-T10 | 5,2 + 3.1 km; 0,1 + 0,2 km | 8,3; genau 0,3 | automatisch ✓ |
 | I-T11 | „0“, „−5“, „abc“, „1.000“, „5,123“ km, „2,5“ Seiten, alles leer | abgelehnt | automatisch ✓ |
-| I-T12 | 20 eintippen, direkt auf den Kreis | 20 Seiten eingetragen | offen |
-| I-T13 | 30 Seiten, Feld leer, Kreis antippen | Rückfrage; Abbrechen: alles bleibt; Entfernen: offen | offen |
+| I-T12 | 20 eintippen, direkt auf den Kreis | 20 Seiten eingetragen | Browser ✓ |
+| I-T13 | 30 Seiten, Feld leer, Kreis antippen | Rückfrage; Abbrechen: alles bleibt; Entfernen: offen | Browser ✓ |
 | I-T14 | Laufen 5,2 km und Radfahren 20 km; Laufen auf Schwimmen ändern | Schwimmen 5,2 km, Radfahren 20 km | automatisch ✓ |
-| I-T15 | Zahl eintippen, dann andere Gewohnheit abhaken | Zahl steht noch im Feld | offen |
+| I-T15 | Zahl eintippen, dann andere Gewohnheit abhaken | Zahl steht noch im Feld | Browser ✓ |
 | I-T16 | Zähler → Mengen → Zähler, Satz zurücknehmen | Menge bleibt gespeichert, Tag erledigt | automatisch ✓ |
 | I-T17 | Einheit entfernen und wieder anlegen | Werte weg, dann wieder da; Haken gleich | automatisch ✓ |
 | I-T18 | Von 10 und 20 die 10 löschen | „20 Seiten“ | automatisch ✓ |

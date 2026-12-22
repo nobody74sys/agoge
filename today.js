@@ -38,8 +38,8 @@ function openYesterday(data, today) {
     && isDueOn(habit, yesterday) && !isDone(data, yesterday, habit.id));
 }
 
-// Reicht gestern ein Tipp zum Nachtragen? Bei Zählern (wie viele Sätze?) und bei
+// Reicht gestern ein Tipp zum Nachtragen? Bei Zählern (wie viele Sätze?), Mengen (wie viel?) und bei
 // Gewohnheiten mit Auswahl (welche Option?) öffnet sich stattdessen der Kalender.
 function needsCalendar(habit) {
-  return isCounter(habit) || Boolean(habit.options && habit.options.length);
+  return isCounter(habit) || hasMeasures(habit) || Boolean(habit.options && habit.options.length);
 }

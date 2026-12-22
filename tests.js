@@ -2231,6 +2231,9 @@ const amountCases = [
     (() => { const d = dataOf([RUN], { [I_DAY]: { ausdauer: { done: true, option: 'Laufen' } } });
       return [dayText(d), dayText(enter(d, I_DAY, [[{ 'm-1': 1, 'm-2': 30 }, 'Schwimmen']]))]; })(),
     ['Laufen', 'Laufen · Schwimmen 1 km, 30 Min.']],
+  ['I2: Mengen öffnen bei „Gestern vergessen?“ den Kalender; Zeile wird normal einsortiert',
+    (() => { const d = dataOf([READ, DUO], {}); const before = todayGroup(READ, d, I_DAY); enter(d, I_DAY, [[pages(10)]]);
+      return [needsCalendar(READ), before, todayGroup(READ, d, I_DAY)]; })(), [true, 'open', 'done']],
   ['I1: höchstens 2 Einheiten, nicht doppelt, nicht zugleich mit Zähler, höchstens 20 Zeichen',
     (() => { const habit = copyHabit(DUO); const answers = ['km', 'KM', '', 'x'.repeat(21), 'Liter', 'Seiten'].map((u) => addMeasure(habit, u).ok);
       return [answers, addMeasure(copyHabit(PUSH), 'km').ok]; })(), [[true, false, false, false, true, false], false]],

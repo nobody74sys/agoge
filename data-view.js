@@ -224,6 +224,7 @@ const newTarget = document.getElementById('new-target');
 let renamingId = null; // Gewohnheit, die gerade umbenannt wird
 let deletingId = null; // Gewohnheit, deren Löschen gerade nachgefragt wird
 let stepsId = null;    // Gewohnheit, deren Unterpunkte gerade bearbeitet werden
+let measuresId = null; // Gewohnheit, deren Mengen-Einheiten gerade bearbeitet werden
 
 function todayKey() {
   return dateKey(getToday());
@@ -238,6 +239,7 @@ function resetManager() {
   renamingId = null;
   deletingId = null;
   stepsId = null;
+  measuresId = null;
   closeAddForm();
   showManageStatus('');
 }
@@ -314,6 +316,11 @@ function activeRow(habit, index, count) {
     counter.setAttribute('aria-pressed', String(isCounter(habit)));
     actions.appendChild(counter);
   }
+  const units = activeMeasures(habit).map((measure) => measure.unit);
+  const measuresButton = actionButton('measures', habit.id, `Mengen: ${units.length ? units.join(', ') : 'aus'}`,
+    null, units.length || habit.id === measuresId ? 'primary' : '');
+  measuresButton.setAttribute('aria-expanded', String(habit.id === measuresId));
+  actions.appendChild(measuresButton);
   const stepTotal = activeSteps(habit).length;
   const stepsButton = actionButton('steps', habit.id, `Unterpunkte${stepTotal ? ` (${stepTotal})` : ''}`,
     null, habit.id === stepsId ? 'primary' : '');
@@ -321,6 +328,7 @@ function activeRow(habit, index, count) {
   actions.appendChild(stepsButton);
   item.append(nameBlock(habit, `${rhythmText(habit)} · seit ${germanDate(habit.startDate)}`), actions);
   if (isCounter(habit)) item.appendChild(unitField(habit));
+  if (habit.id === measuresId) item.appendChild(measuresEditor(habit));
   if (habit.id === stepsId) item.appendChild(stepsEditor(habit));
   return item;
 }
@@ -339,6 +347,54 @@ function unitField(habit) {
   input.value = habit.counter.unit || '';
   label.append('Gezählt wird:', input);
   return label;
+}
+
+// Einheiten für Mengen bearbeiten (Etappe I): vorhandene mit ✕, darunter Auswahl und "Hinzufügen"
+function measuresEditor(habit) {
+  const editor = document.createElement('div');
+  editor.className = 'steps-editor';
+  const active = activeMeasures(habit);
+  for (const { id, unit } of active) {
+    const line = document.createElement('div');
+    line.className = 'steps-line measure-line';
+    const name = document.createElement('span');
+    name.textContent = unit;
+    const remove = actionButton('measure-remove', habit.id, '✕', `${unit} entfernen`, 'arrow danger-text');
+    remove.dataset.measureId = id;
+    line.append(name, remove);
+    editor.appendChild(line);
+  }
+  if (active.length < MAX_MEASURES) {
+    const line = document.createElement('div');
+    line.className = 'steps-line';
+    const select = document.createElement('select');
+    select.className = 'text-input measure-select';
+    select.setAttribute('aria-label', 'Einheit');
+    for (const unit of UNIT_PRESETS.filter((preset) => !active.some((measure) => measure.unit === preset))) {
+      select.add(new Option(unit, unit));
+    }
+    select.add(new Option('Eigene …', ''));
+    const own = document.createElement('input');
+    own.type = 'text';
+    own.className = 'text-input measure-own';
+    own.maxLength = MAX_UNIT_LENGTH;
+    own.autocomplete = 'off';
+    own.placeholder = 'z. B. Liter';
+    own.setAttribute('aria-label', 'Eigene Einheit');
+    own.hidden = true;
+    select.addEventListener('change', () => {
+      own.hidden = select.value !== '';
+      if (!own.hidden) own.focus();
+    });
+    line.append(select, own, actionButton('measure-add', habit.id, 'Hinzufügen', null, 'primary'));
+    editor.appendChild(line);
+  }
+  const help = document.createElement('p');
+  help.className = 'data-help';
+  help.textContent = 'Bis zu zwei Einheiten. Jede Eingabe wird dazugezählt und hakt den Tag ab; '
+    + 'abhaken ohne Zahl geht weiterhin. Haken und Streak ändern sich durch die Einheiten nicht.';
+  editor.appendChild(help);
+  return editor;
 }
 
 // Unterpunkte bearbeiten (Etappe E3b): je Punkt ein Namensfeld mit ↑ ↓ ✕, darunter "Hinzufügen"
@@ -487,8 +543,34 @@ function handleManageClick(event) {
       afterChange(`Umbenannt in „${result.habit.name}“. Historie und Streak bleiben.`);
       return;
     }
+    case 'measures':
+      if (isCounter(habit)) {
+        showManageStatus(`„${habit.name}“: Bitte zuerst „Mehrmals am Tag zählen“ ausschalten.`, true);
+        return;
+      }
+      measuresId = measuresId === habitId ? null : habitId;
+      stepsId = null;
+      showManageStatus('');
+      renderHabitManager();
+      return;
+    case 'measure-add':
+      result = addMeasure(habit, activeList.querySelector('.measure-select').value
+        || activeList.querySelector('.measure-own').value);
+      if (!result.ok) {
+        showManageStatus(result.error, true);
+        return;
+      }
+      afterChange(`„${habit.name}“: ${result.measure.unit} hinzugefügt. Historie und Streak bleiben.`);
+      return;
+    case 'measure-remove': {
+      const { unit } = habit.measures.find((measure) => measure.id === button.dataset.measureId);
+      removeMeasure(data, habitId, button.dataset.measureId);
+      afterChange(`„${unit}“ entfernt. Eingetragene Werte bleiben gespeichert.`);
+      return;
+    }
     case 'steps':
       stepsId = stepsId === habitId ? null : habitId;
+      measuresId = null;
       showManageStatus('');
       renderHabitManager();
       return;
@@ -515,6 +597,11 @@ function handleManageClick(event) {
       return;
     }
     case 'counter':
+      if (!isCounter(habit) && activeMeasures(habit).length > 0) {
+        showManageStatus(`„${habit.name}“: Bitte zuerst die Mengen entfernen.`, true);
+        return;
+      }
+      measuresId = null;
       setCounter(habit, !isCounter(habit));
       afterChange(isCounter(habit)
         ? `„${habit.name}“: Jeder Tipp auf den Kreis zählt jetzt einen Satz. Historie und Streak bleiben.`

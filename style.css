@@ -1582,7 +1582,8 @@ button.overall-day {
   font-weight: 600;
 }
 
-.reps-input {
+.reps-input,
+.amount-input {
   width: 58px;
   min-height: 40px;
   margin-right: 4px;
@@ -1599,6 +1600,68 @@ button.overall-day {
 .counter-bar label {
   min-width: 0;
   overflow-wrap: anywhere; /* lange Bezeichnungen umbrechen */
+}
+
+/* ---------- Mengen und Dauer (Etappe I) ---------- */
+.amount-box {
+  padding: 0 16px 12px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.amount-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.amount-fields {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.amount-fields label {
+  min-width: 0;
+  overflow-wrap: anywhere; /* lange eigene Einheiten umbrechen */
+}
+
+.amount-bar .set-remove,
+.amount-bar .set-add {
+  flex: none;
+  width: 44px;
+  padding: 0;
+  font-size: 20px;
+}
+
+.amount-error,
+.clear-question p {
+  margin: 8px 0 0;
+  color: var(--missed);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.clear-question {
+  padding: 0 16px 14px;
+}
+
+.clear-question p {
+  margin: 0 0 10px;
+  overflow-wrap: anywhere;
+}
+
+.measure-line {
+  align-items: center;
+}
+
+.measure-line span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 /* Bezeichnung des Zählers in der Ansicht "Daten" (Etappe G2) */
