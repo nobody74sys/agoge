@@ -9,7 +9,8 @@
 ## Dateien
 - `streak.js` – reine Rechenfunktionen: Fälligkeit, Streak, Joker, Rettung, Tageszustände (`calculateDayStatus`). Liste und Kalender nutzen dieselbe Rechnung.
 - `storage.js` – Speichern im localStorage (`agoge-data-v6`), Migration alter Speicherformate, Notizen, Avatar-Wahl, Anzeige-Zustand (`agoge-ui`, auch Tag des letzten Backups).
-- `backup.js` – Export/Import und Backup-Hinweis (reine Funktionen), `data-view.js` – Ansicht „Daten“.
+- `backup.js` – Export/Import und Backup-Hinweis (reine Funktionen), `data-view.js` – „Einstellungen“ mit den Unterseiten Gewohnheiten und Backup.
+- `nav.js` – Seitenwechsel, Rückweg („‹ Zurück“) und Leiste am unteren Rand. Neue Ansichten dort in `VIEWS` eintragen.
 - `manage.js` – Gewohnheiten anlegen, umbenennen, archivieren, löschen.
 - `counter.js` – Zähler „mehrmals am Tag“: Sätze, Stückzahl, Bezeichnung und Auswertung (reine Funktionen).
 - `amounts.js` – Mengen und Dauer: Einheiten, Eingaben, Summen und Auswertung (reine Funktionen).

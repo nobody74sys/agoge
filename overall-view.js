@@ -19,6 +19,7 @@ let overallMode = 'month';  // "month" oder "year"
 let overallMonth = null;    // angezeigter Monat "JJJJ-MM"
 let overallDay = null;      // angetippter Tag, dessen Liste gezeigt wird
 
+// Aufruf aus der Leiste am unteren Rand (nav.js)
 function openOverall() {
   overallMode = 'month';
   overallMonth = shownDay.slice(0, 7);
@@ -232,6 +233,3 @@ function turnOverallMonth(delta) {
 }
 overallPrev.addEventListener('click', () => turnOverallMonth(-1));
 overallNext.addEventListener('click', () => turnOverallMonth(1));
-
-document.getElementById('open-overall').addEventListener('click', openOverall);
-document.getElementById('overall-close').addEventListener('click', () => openMainView('today-view'));

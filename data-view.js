@@ -196,8 +196,6 @@ function applyImport() {
 
 // ---------- Antippen ----------
 
-document.getElementById('open-data').addEventListener('click', () => openMainView('data-view'));
-document.getElementById('data-close').addEventListener('click', () => openMainView('today-view'));
 document.getElementById('open-habits').addEventListener('click', openHabits);
 document.getElementById('open-backup').addEventListener('click', openBackup);
 document.getElementById('settings-open-ranks').addEventListener('click', () => openView('ranks-view'));
@@ -566,6 +564,7 @@ function afterChange(message, habitId = null) {
 function toggleRow(habitId) {
   const top = () => activeList.querySelector(`[data-row-id="${habitId}"]`).getBoundingClientRect().top;
   const before = top();
+  const hadFocus = document.activeElement?.classList.contains('manage-toggle'); // Bedienung per Tastatur
   openId = openId === habitId ? null : habitId;
   renamingId = null;
   stepsId = null;
@@ -573,7 +572,7 @@ function toggleRow(habitId) {
   showManageStatus('');
   renderHabitManager();
   window.scrollBy(0, top() - before);
-  activeList.querySelector(`.manage-toggle[data-habit-id="${habitId}"]`).focus({ preventScroll: true });
+  if (hadFocus) activeList.querySelector(`.manage-toggle[data-habit-id="${habitId}"]`).focus({ preventScroll: true });
 }
 
 archivedToggle.addEventListener('click', () => {

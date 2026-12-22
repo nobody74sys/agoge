@@ -1,6 +1,6 @@
 # Spec: Eigener Gewohnheiten-Tracker (Ersatz für Habitify)
 
-Stand: 22.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10) · Etappe B gebaut (Notizen, 12-Monats-Übersicht, siehe Abschnitt 11) · Etappe C gebaut (Avatar, Ränge und Abzeichen, siehe Abschnitt 12) · Etappe D1 gebaut (Neuinstallation startet leer, siehe Abschnitt 13) · Etappe E gebaut (Gesamtkalender, Joker und Rettung für Wochenziele, Zähler, eigene Unterpunkte, siehe Abschnitt 14) · Etappe F gebaut (neuer Avatar, siehe Abschnitt 15) · Etappe G gebaut (Backup-Hinweis, Auswertung für den Zähler, siehe Abschnitt 16) · Etappe H gebaut (Heute-Liste sortiert, Gestern nachtragen, siehe Abschnitt 17) · Etappe I gebaut (Mengen und Dauer, siehe Abschnitt 18)
+Stand: 22.12.2026 · Version 1 live · Etappe A gebaut (A1 Backup, A2 Gewohnheiten verwalten, siehe Abschnitt 10) · Etappe B gebaut (Notizen, 12-Monats-Übersicht, siehe Abschnitt 11) · Etappe C gebaut (Avatar, Ränge und Abzeichen, siehe Abschnitt 12) · Etappe D1 gebaut (Neuinstallation startet leer, siehe Abschnitt 13) · Etappe E gebaut (Gesamtkalender, Joker und Rettung für Wochenziele, Zähler, eigene Unterpunkte, siehe Abschnitt 14) · Etappe F gebaut (neuer Avatar, siehe Abschnitt 15) · Etappe G gebaut (Backup-Hinweis, Auswertung für den Zähler, siehe Abschnitt 16) · Etappe H gebaut (Heute-Liste sortiert, Gestern nachtragen, siehe Abschnitt 17) · Etappe I gebaut (Mengen und Dauer, siehe Abschnitt 18) · Etappe J gebaut (Leiste, Einstellungen, kompakte Gewohnheiten, siehe Abschnitt 19)
 Name: *Agoge* (entschieden 06.12.2026, siehe Abschnitt 9)
 
 ---
@@ -763,7 +763,7 @@ Testdaten B „Ausdauer“ (2× pro Woche, km und Minuten): Mo 14.12. Laufen 5,2
 | I-T35 | Danach „−“ | Laufen und Schwimmen bleiben, erledigt | automatisch ✓ |
 | I-T36 | Alter Eintrag „Laufen“ ohne Menge | bleibt „Laufen“ | automatisch ✓ |
 
-## 19. Etappe J: Leiste, Einstellungen und kompakte Gewohnheiten *(Plan freigegeben 22.12.2026)*
+## 19. Etappe J: Leiste, Einstellungen und kompakte Gewohnheiten *(Plan freigegeben und gebaut 22.12.2026, iPhone-Prüfung offen)*
 Anlass: Bei vielen Gewohnheiten waren die Knöpfe „Gesamtkalender“ und „Daten“ erst nach langem Scrollen zu sehen, und auch die Ansicht „Daten“ war zu lang. Nur Anzeige: Speicherformat 6, Backup-Format 6, Streaks und Joker bleiben unverändert.
 
 **Bauschritte:** J1 Gewohnheiten auf- und zuklappen · J2 Einstellungen mit Unterseiten · J3 Leiste am unteren Rand.
@@ -785,26 +785,30 @@ Anlass: Bei vielen Gewohnheiten waren die Knöpfe „Gesamtkalender“ und „Da
 
 | # | Situation | Erwartet | Prüfung |
 |---|---|---|---|
-| J-T1 | 12 Gewohnheiten, ganz nach unten scrollen | Leiste immer sichtbar, letzte Gewohnheit nicht verdeckt | offen |
-| J-T2 | Alle vier Punkte antippen; Avatar antippen | richtige Seite, aktiver Punkt hervorgehoben; Profil | offen |
-| J-T4 | Leere App | Leiste da; „Gewohnheit anlegen“ öffnet direkt das Formular | offen |
-| J-T5 | 8 aktive, 1 archivierte; letztes Backup vor 3 Tagen | „8 aktiv, 1 archiviert“ · „vor 3 Tagen“ | offen |
-| J-T6 | Keine Gewohnheit, kein Backup bekannt | „noch keine“ · „noch kein Backup bekannt“ | offen |
-| J-T7 | Letztes Backup vor 29 / 30 Tagen | normal / orange | offen |
-| J-T8 | Unterseite öffnen, „Zurück“ oder aktiven Punkt antippen | Übersicht der Einstellungen | offen |
-| J-T9 | Ränge aus Einstellungen / Profil öffnen, dann zurück | Einstellungen / Profil | offen |
-| J-T10 | Hinweis „Zum Backup“ | direkt auf der Backup-Seite | offen |
-| J-T11 | Seite „Gewohnheiten“ mit 8 Gewohnheiten | alles zugeklappt, höchstens etwa eine Bildschirmhöhe | offen |
-| J-T12 | Lesen aufklappen, dann Laufen | nur Laufen offen | offen |
-| J-T13 | Offene Gewohnheit zweimal mit ↓ verschieben | bleibt offen, Reihenfolge stimmt nach Neuladen | offen |
-| J-T14 | Zähler einschalten, obwohl Mengen aktiv sind | Hinweis bei dieser Gewohnheit sichtbar | offen |
-| J-T15 | Neue Gewohnheit anlegen | am Ende der Liste, aufgeklappt, im sichtbaren Bereich | offen |
-| J-T16 | Archivieren, wiederherstellen, löschen mit Rückfrage | wie bisher, Meldung sichtbar | offen |
-| J-T17 | Kalender einer archivierten Gewohnheit, „Zurück“ | Seite „Gewohnheiten“ | offen |
-| J-T18 | Export; Import mit „Abbrechen“ und „Ersetzen“ | wie bisher | offen |
-| J-T19 | Durch alle Ansichten klicken | gespeicherte Daten Zeichen für Zeichen gleich | offen |
-| J-T20 | Alle bisherigen Tests | grün | offen |
-| J-T21 | Handygröße hell und dunkel, 40 Zeichen langer Name | lesbar, kein seitliches Scrollen | offen |
-| J-T22 | Zahl bei Mengen eintippen | Leiste weg, danach wieder da | offen |
-| J-T23 | „Neuer Rang“ und „Kampftag erfüllt“ | Meldung über der Leiste, Vollbild verdeckt sie | offen |
-| J-T24 | iPhone mit Balken am unteren Rand | Leiste sitzt darüber, alles gut antippbar | offen |
+| J-T1 | 12 Gewohnheiten, ganz nach unten scrollen | Leiste immer sichtbar, letzte Gewohnheit nicht verdeckt | Browser ✓ |
+| J-T2 | Alle vier Punkte antippen; Avatar antippen | richtige Seite, aktiver Punkt hervorgehoben; Profil | Browser ✓ |
+| J-T4 | Leere App | Leiste da; „Gewohnheit anlegen“ öffnet direkt das Formular | Browser ✓ |
+| J-T5 | 8 aktive, 1 archivierte; letztes Backup vor 3 Tagen | „8 aktiv, 1 archiviert“ · „vor 3 Tagen“ | automatisch ✓ + Browser ✓ |
+| J-T6 | Keine Gewohnheit, kein Backup bekannt | „noch keine“ · „noch kein Backup bekannt“ | automatisch ✓ |
+| J-T7 | Letztes Backup vor 29 / 30 Tagen | normal / orange | automatisch ✓ |
+| J-T8 | Unterseite öffnen, „Zurück“ oder aktiven Punkt antippen | Übersicht der Einstellungen | Browser ✓ |
+| J-T9 | Ränge aus Einstellungen / Profil öffnen, dann zurück | Einstellungen / Profil | Browser ✓ |
+| J-T10 | Hinweis „Zum Backup“ | direkt auf der Backup-Seite | Browser ✓ |
+| J-T11 | Seite „Gewohnheiten“ mit 8 Gewohnheiten | alles zugeklappt, höchstens etwa eine Bildschirmhöhe | Browser ✓ |
+| J-T12 | Lesen aufklappen, dann Laufen | nur Laufen offen | Browser ✓ |
+| J-T13 | Offene Gewohnheit zweimal mit ↓ verschieben | bleibt offen, Reihenfolge stimmt nach Neuladen | Browser ✓ |
+| J-T14 | Zähler einschalten, obwohl Mengen aktiv sind | Hinweis bei dieser Gewohnheit sichtbar | Browser ✓ |
+| J-T15 | Neue Gewohnheit anlegen | am Ende der Liste, aufgeklappt, im sichtbaren Bereich | Browser ✓ |
+| J-T16 | Archivieren, wiederherstellen, löschen mit Rückfrage | wie bisher, Meldung sichtbar | Browser ✓ |
+| J-T17 | Kalender einer archivierten Gewohnheit, „Zurück“ | Seite „Gewohnheiten“ | Browser ✓ |
+| J-T18 | Export; Import mit „Abbrechen“ und „Ersetzen“ | wie bisher | Browser ✓ |
+| J-T19 | Durch alle Ansichten klicken | gespeicherte Daten Zeichen für Zeichen gleich | Browser ✓ |
+| J-T20 | Alle bisherigen Tests | grün | automatisch ✓ (503 mit den vier neuen) |
+| J-T21 | Handygröße hell und dunkel, 40 Zeichen langer Name | lesbar, kein seitliches Scrollen | Browser (375 Punkte) ✓; iPhone offen |
+| J-T22 | Zahl bei Mengen eintippen | Leiste weg, danach wieder da | Browser ✓; iPhone offen |
+| J-T23 | „Neuer Rang“ und „Kampftag erfüllt“ | Meldung über der Leiste, Vollbild verdeckt sie | Browser ✓ |
+| J-T24 | iPhone mit Balken am unteren Rand | Leiste sitzt darüber, alles gut antippbar | offen (iPhone) |
+
+### Technik
+- Neue Datei `nav.js`: Alle Seitenwechsel laufen über `openMainView`, `openView` und `goBack`. Der Rückweg steht in einer Liste (`viewStack`) samt Scroll-Stelle; das Zurück-Wischen in Etappe K kann darauf aufbauen.
+- `habitCountText` (`manage.js`), `backupAgeText` und `backupIsDue` (`backup.js`) liefern den Stand für die Übersicht. Service Worker `agoge-v26`.

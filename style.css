@@ -15,6 +15,7 @@
   --level-1: rgba(46, 157, 91, 0.2);
   --level-2: rgba(46, 157, 91, 0.42);
   --level-3: rgba(46, 157, 91, 0.65);
+  --nav-space: calc(57px + env(safe-area-inset-bottom)); /* Höhe der Leiste unten (Etappe J) */
   --avatar-bg: #efe6d6;   /* Hintergrund des Avatars (Etappe C) */
 }
 
@@ -53,8 +54,8 @@ body {
 main {
   max-width: 560px;
   margin: 0 auto;
-  /* Abstand zum Rand, plus Platz für Notch/Home-Balken des iPhones */
-  padding: calc(24px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
+  /* Abstand zum Rand, plus Platz für Notch und für die Leiste am unteren Rand */
+  padding: calc(24px + env(safe-area-inset-top)) 16px calc(24px + var(--nav-space));
 }
 
 header {
@@ -628,23 +629,6 @@ button.cal-day {
 
 /* ---------- Daten-Ansicht (Backup) ---------- */
 
-/* Kleiner Link unter der Heute-Liste */
-.data-link-row {
-  margin: 20px 0 0;
-  text-align: center;
-}
-
-.data-link {
-  min-height: 44px;
-  padding: 8px 16px;
-  border: 0;
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  font-size: 15px;
-  cursor: pointer;
-}
-
 .data-card {
   background: var(--card);
   border-radius: 14px;
@@ -737,6 +721,52 @@ button.cal-day {
 
 .data-status.error {
   color: var(--missed);
+  font-weight: 600;
+}
+
+/* ---------- Leiste am unteren Rand (Etappe J) ---------- */
+.nav-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 80; /* unter Rang-Meldung (90) und Vollbild (100) */
+  display: flex;
+  justify-content: center;
+  padding: 0 8px env(safe-area-inset-bottom);
+  border-top: 1px solid var(--border);
+  background: var(--card);
+}
+
+.nav-tab {
+  flex: 1;
+  max-width: 136px;
+  min-width: 0;
+  height: 56px;
+  padding: 6px 2px 4px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.nav-tab svg {
+  display: block;
+  width: 25px;
+  height: 25px;
+  margin: 0 auto 3px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.nav-tab[aria-current="page"] {
+  color: var(--accent);
   font-weight: 600;
 }
 
@@ -865,7 +895,7 @@ button.cal-day {
 .manage-status,
 .row-status {
   margin: 10px 0;
-  scroll-margin: 90px;
+  scroll-margin: 16px 0 calc(16px + var(--nav-space));
 }
 
 .archived-toggle {
@@ -1286,7 +1316,7 @@ a.cal-close {
   position: fixed;
   left: 16px;
   right: 16px;
-  bottom: calc(16px + env(safe-area-inset-bottom));
+  bottom: calc(12px + var(--nav-space)); /* über der Leiste */
   z-index: 90;
   max-width: 528px;
   margin: 0 auto;

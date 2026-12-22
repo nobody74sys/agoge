@@ -205,5 +205,4 @@ function renderRanks() {
 // ---------- Antippen ----------
 
 document.getElementById('avatar-mini').addEventListener('click', () => openMainView('profile-view'));
-document.getElementById('profile-close').addEventListener('click', () => openMainView('today-view'));
 document.getElementById('open-ranks').addEventListener('click', () => openView('ranks-view'));

@@ -31,6 +31,8 @@ function showView(id, scroll = 0) {
   }
   VIEWS[id]();
   window.scrollTo(0, scroll);
+  markActiveTab();
+  updateTyping();
 }
 
 // Unterseite öffnen
@@ -50,6 +52,49 @@ function openMainView(id) {
   viewStack = [];
   showView(id);
 }
+
+// ---------- Leiste am unteren Rand ----------
+
+const navBar = document.getElementById('nav-bar');
+
+// Unterseiten gehören zu der Hauptseite, von der aus sie geöffnet wurden
+function markActiveTab() {
+  const main = viewStack.length ? viewStack[0].id : currentView;
+  for (const tab of navBar.children) {
+    if (tab.dataset.view === main) tab.setAttribute('aria-current', 'page');
+    else tab.removeAttribute('aria-current');
+  }
+}
+
+navBar.addEventListener('click', (event) => {
+  const tab = event.target.closest('.nav-tab');
+  if (!tab) return;
+  if (tab.dataset.view === 'overall-view') openOverall(); // beginnt beim aktuellen Monat
+  else openMainView(tab.dataset.view);
+});
+
+// Beim Eintippen ist die Leiste weg, sonst läge sie über der Tastatur auf den Feldern.
+// Geprüft wird kurz verzögert: So erscheint sie nicht unter dem Finger, der gerade tippt,
+// und auch dann wieder, wenn das Feld beim Neuzeichnen verschwunden ist.
+const NO_KEYBOARD = ['checkbox', 'radio', 'button', 'submit', 'file'];
+
+function isTyping() {
+  const field = document.activeElement;
+  return !!field && (field.tagName === 'TEXTAREA'
+    || (field.tagName === 'INPUT' && !NO_KEYBOARD.includes(field.type)));
+}
+
+function updateTyping() {
+  navBar.hidden = isTyping();
+}
+
+document.addEventListener('focusin', updateTyping);
+for (const name of ['focusout', 'click']) {
+  document.addEventListener(name, () => setTimeout(updateTyping, 250));
+}
+markActiveTab();
+
+// ---------- Zurück ----------
 
 for (const button of document.querySelectorAll('.back-button')) {
   button.addEventListener('click', goBack);
