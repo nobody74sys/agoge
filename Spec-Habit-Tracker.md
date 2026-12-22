@@ -48,7 +48,18 @@ Eine eigene Web-App (PWA) ersetzt Habitify. Sie liegt mit eigenem Icon auf dem i
 1. Gewohnheiten in der App anlegen, bearbeiten und archivieren (in Version 1 fest im Code) → **erledigt in Etappe A2**
 2. Familie: mehrere Nutzer, gegenseitig sehen (Server, Login, z. B. Online-Datenbank)
 3. Backup: Export und Import als Datei (**erledigt in Etappe A1**), später automatischer Sync
-4. Mengen und Dauer (z. B. 20 Minuten)
+4. Mengen und Dauer (z. B. 20 Minuten) → **nächste Ausbaustufe, Etappe I** (noch nicht geplant, nicht gebaut). Entschieden am 22.12.2026:
+   - **Wofür:** Jede Gewohnheit kann wahlweise Mengen bekommen, z. B. Lesen in Seiten, Meditation in Minuten, Laufen in Kilometern und Minuten.
+   - **Bis zu zwei Werte** je Gewohnheit, z. B. Laufen: km und Minuten.
+   - **Dazuzählen:** Jede Eingabe wird addiert (morgens 10 + abends 20 = 30 Seiten). Die letzte Eingabe lässt sich zurücknehmen, Korrekturen gehen im Kalender.
+   - **Kein Tagesziel:** Jede Menge macht den Tag erledigt, ein Haken ohne Zahl bleibt möglich. Streak, Joker und Kampftage rechnen unverändert.
+   - **Auswertung:** Jahr (Summe, bester Tag), Monat und Wochen (wie beim Zähler) sowie Durchschnitt an Tagen mit Eintrag. Wichtig: Sie darf nicht unübersichtlich werden.
+   - **Für den Plan zu klären:**
+     - Einheiten zur Auswahl (Seiten, Minuten, km) oder frei eintragbar
+     - Kommazahlen bei km
+     - Mengen bei Gewohnheiten mit Auswahl (Laufen, Radfahren, Schwimmen)
+     - Verhältnis zum Zähler: eine Gewohnheit ist entweder Zähler oder Menge *(Annahme)*
+     - neues Speicher- und Backup-Format 6 mit Migration; alte Backups bleiben importierbar
 5. Gesamtkalender mit Erfüllungsgrad in % → **erledigt in Etappe E1** (Abschnitt 14)
 6. Erinnerungen
 7. Joker und Streak-Rettung auch für Wochenziele → **erledigt in Etappe E2** (Abschnitt 6, W6–W11)
