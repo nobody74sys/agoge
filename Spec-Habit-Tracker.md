@@ -763,7 +763,7 @@ Testdaten B „Ausdauer“ (2× pro Woche, km und Minuten): Mo 14.12. Laufen 5,2
 | I-T35 | Danach „−“ | Laufen und Schwimmen bleiben, erledigt | automatisch ✓ |
 | I-T36 | Alter Eintrag „Laufen“ ohne Menge | bleibt „Laufen“ | automatisch ✓ |
 
-## 19. Etappe J: Leiste, Einstellungen und kompakte Gewohnheiten *(Plan freigegeben und gebaut 22.12.2026, iPhone-Prüfung offen)*
+## 19. Etappe J: Leiste, Einstellungen und kompakte Gewohnheiten *(Plan freigegeben und gebaut 22.12.2026, auf dem iPhone geprüft)*
 Anlass: Bei vielen Gewohnheiten waren die Knöpfe „Gesamtkalender“ und „Daten“ erst nach langem Scrollen zu sehen, und auch die Ansicht „Daten“ war zu lang. Nur Anzeige: Speicherformat 6, Backup-Format 6, Streaks und Joker bleiben unverändert.
 
 **Bauschritte:** J1 Gewohnheiten auf- und zuklappen · J2 Einstellungen mit Unterseiten · J3 Leiste am unteren Rand.
@@ -804,10 +804,10 @@ Anlass: Bei vielen Gewohnheiten waren die Knöpfe „Gesamtkalender“ und „Da
 | J-T18 | Export; Import mit „Abbrechen“ und „Ersetzen“ | wie bisher | Browser ✓ |
 | J-T19 | Durch alle Ansichten klicken | gespeicherte Daten Zeichen für Zeichen gleich | Browser ✓ |
 | J-T20 | Alle bisherigen Tests | grün | automatisch ✓ (503 mit den vier neuen) |
-| J-T21 | Handygröße hell und dunkel, 40 Zeichen langer Name | lesbar, kein seitliches Scrollen | Browser (375 Punkte) ✓; iPhone offen |
-| J-T22 | Zahl bei Mengen eintippen | Leiste weg, danach wieder da | Browser ✓; iPhone offen |
+| J-T21 | Handygröße hell und dunkel, 40 Zeichen langer Name | lesbar, kein seitliches Scrollen | Browser (375 Punkte) ✓; iPhone ✓ (22.12.2026) |
+| J-T22 | Zahl bei Mengen eintippen | Leiste weg, danach wieder da | Browser ✓; iPhone ✓ (22.12.2026) |
 | J-T23 | „Neuer Rang“ und „Kampftag erfüllt“ | Meldung über der Leiste, Vollbild verdeckt sie | Browser ✓ |
-| J-T24 | iPhone mit Balken am unteren Rand | Leiste sitzt darüber, alles gut antippbar | offen (iPhone) |
+| J-T24 | iPhone mit Balken am unteren Rand | Leiste sitzt darüber, alles gut antippbar | iPhone ✓ (22.12.2026) |
 
 ### Technik
 - Neue Datei `nav.js`: Alle Seitenwechsel laufen über `openMainView`, `openView` und `goBack`. Der Rückweg steht in einer Liste (`viewStack`) samt Scroll-Stelle; das Zurück-Wischen in Etappe K kann darauf aufbauen.
