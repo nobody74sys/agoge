@@ -210,7 +210,7 @@ document.getElementById('import-apply').addEventListener('click', applyImport);
 
 const activeList = document.getElementById('active-habits');
 const archivedList = document.getElementById('archived-habits');
-const archivedTitle = document.getElementById('archived-title');
+const archivedToggle = document.getElementById('archived-toggle');
 const archivedHelp = document.getElementById('archived-help');
 const manageStatus = document.getElementById('manage-status');
 const addButton = document.getElementById('add-habit-button');
@@ -221,6 +221,8 @@ const newDays = document.getElementById('new-days');
 const newTargetRow = document.getElementById('new-target-row');
 const newTarget = document.getElementById('new-target');
 
+let openId = null;     // Gewohnheit, die gerade aufgeklappt ist (immer nur eine, Etappe J)
+let archivedOpen = false; // Bereich "Archiviert" aufgeklappt?
 let renamingId = null; // Gewohnheit, die gerade umbenannt wird
 let deletingId = null; // Gewohnheit, deren Löschen gerade nachgefragt wird
 let stepsId = null;    // Gewohnheit, deren Unterpunkte gerade bearbeitet werden
@@ -230,12 +232,30 @@ function todayKey() {
   return dateKey(getToday());
 }
 
-function showManageStatus(message, isError = false) {
-  manageStatus.textContent = message;
+// Meldung anzeigen: mit habitId am Ende dieser Gewohnheit, sonst oben auf der Seite.
+// Am Ende, damit sich darüber nichts verschiebt, wenn jemand gerade den nächsten Knopf antippt.
+function showManageStatus(message, isError = false, habitId = null) {
+  document.querySelectorAll('.row-status').forEach((element) => element.remove());
+  const row = habitId && document.querySelector(`.manage-row[data-row-id="${habitId}"]`);
+  manageStatus.textContent = row ? '' : message;
   manageStatus.classList.toggle('error', isError);
+  if (!row || !message) return;
+  const status = document.createElement('p');
+  status.className = `data-status row-status${isError ? ' error' : ''}`;
+  status.setAttribute('role', 'status');
+  status.textContent = message;
+  row.appendChild(status);
+}
+
+// Nach einem Tipp: die Meldung ins Bild holen, falls sie außerhalb liegt
+function revealStatus() {
+  const element = document.querySelector('.row-status') || manageStatus;
+  if (element.textContent) element.scrollIntoView({ block: 'nearest' });
 }
 
 function resetManager() {
+  openId = null;
+  archivedOpen = false;
   renamingId = null;
   deletingId = null;
   stepsId = null;
@@ -264,7 +284,7 @@ function metaLine(text) {
 }
 
 function nameBlock(habit, meta) {
-  const block = document.createElement('div');
+  const block = document.createElement('span');
   block.className = 'manage-main';
   const name = document.createElement('span');
   name.className = 'manage-name';
@@ -273,10 +293,16 @@ function nameBlock(habit, meta) {
   return block;
 }
 
-// Zeile im Umbenennen-Modus: Eingabefeld plus Sichern/Abbrechen
-function renameRow(habit) {
+function manageRow(habit) {
   const item = document.createElement('li');
   item.className = 'manage-row';
+  item.dataset.rowId = habit.id;
+  return item;
+}
+
+// Zeile im Umbenennen-Modus: Eingabefeld plus Sichern/Abbrechen
+function renameRow(habit) {
+  const item = manageRow(habit);
   const input = document.createElement('input');
   input.type = 'text';
   input.className = 'text-input rename-input';
@@ -295,17 +321,34 @@ function renameRow(habit) {
 
 function activeRow(habit, index, count) {
   if (habit.id === renamingId) return renameRow(habit);
-  const item = document.createElement('li');
-  item.className = 'manage-row';
-  const actions = document.createElement('div');
-  actions.className = 'manage-actions';
+  const open = habit.id === openId;
+  const item = manageRow(habit);
+
+  // Immer zu sehen: Name und Rhythmus (Antippen klappt auf und zu), daneben ↑ ↓
+  const head = document.createElement('div');
+  head.className = 'manage-head';
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.className = 'manage-toggle';
+  toggle.dataset.action = 'toggle';
+  toggle.dataset.habitId = habit.id;
+  toggle.setAttribute('aria-expanded', String(open));
+  const arrow = document.createElement('span');
+  arrow.className = 'manage-chevron';
+  arrow.setAttribute('aria-hidden', 'true');
+  arrow.textContent = open ? '▾' : '▸';
+  toggle.append(arrow, nameBlock(habit, `${rhythmText(habit)} · seit ${germanDate(habit.startDate)}`));
   const up = actionButton('up', habit.id, '↑', `${habit.name} nach oben`, 'arrow');
   const down = actionButton('down', habit.id, '↓', `${habit.name} nach unten`, 'arrow');
   up.disabled = index === 0;
   down.disabled = index === count - 1;
+  head.append(toggle, up, down);
+  item.appendChild(head);
+  if (!open) return item;
+
+  const actions = document.createElement('div');
+  actions.className = 'manage-actions';
   actions.append(
-    up,
-    down,
     actionButton('rename', habit.id, 'Umbenennen'),
     actionButton('archive', habit.id, 'Archivieren'),
   );
@@ -329,7 +372,7 @@ function activeRow(habit, index, count) {
     null, habit.id === stepsId ? 'primary' : '');
   stepsButton.setAttribute('aria-expanded', String(habit.id === stepsId));
   actions.appendChild(stepsButton);
-  item.append(nameBlock(habit, `${rhythmText(habit)} · seit ${germanDate(habit.startDate)}`), actions);
+  item.appendChild(actions);
   if (isCounter(habit)) item.appendChild(unitField(habit));
   if (habit.id === measuresId) item.appendChild(measuresEditor(habit));
   if (habit.id === stepsId) item.appendChild(stepsEditor(habit));
@@ -442,8 +485,7 @@ function stepsEditor(habit) {
 }
 
 function archivedRow(habit) {
-  const item = document.createElement('li');
-  item.className = 'manage-row';
+  const item = manageRow(habit);
   const open = habit.archived.find((period) => period.to === null);
   item.appendChild(nameBlock(habit, `${rhythmText(habit)} · archiviert seit ${germanDate(open.from)}`));
 
@@ -491,21 +533,47 @@ function renderHabitManager() {
 
   archivedList.innerHTML = '';
   archived.forEach((habit) => archivedList.appendChild(archivedRow(habit)));
-  archivedTitle.hidden = archived.length === 0;
-  archivedHelp.hidden = archived.length === 0;
-  archivedList.hidden = archived.length === 0;
+  archivedToggle.hidden = archived.length === 0;
+  archivedToggle.textContent = `${archivedOpen ? '▾' : '▸'} Archiviert (${archived.length})`;
+  archivedToggle.setAttribute('aria-expanded', String(archivedOpen));
+  archivedHelp.hidden = archived.length === 0 || !archivedOpen;
+  archivedList.hidden = archived.length === 0 || !archivedOpen;
 
   const input = activeList.querySelector('.rename-input');
   if (input) input.focus();
 }
 
 // Nach jeder erfolgreichen Änderung: speichern, neu zeichnen, Meldung zeigen
-function afterChange(message) {
+// habitId: Gewohnheit, bei der die Meldung stehen soll (ohne: oben auf der Seite)
+function afterChange(message, habitId = null) {
   saveData(data);
   renderDataView();
   render(); // Heute-Liste im Hintergrund aktuell halten
-  showManageStatus(message);
+  showManageStatus(message, false, habitId);
+  revealStatus();
 }
+
+// Eine Gewohnheit auf- oder zuklappen. Klappt dabei weiter oben eine andere zu, bleibt die
+// angetippte Zeile trotzdem an ihrer Stelle auf dem Bildschirm.
+function toggleRow(habitId) {
+  const top = () => activeList.querySelector(`[data-row-id="${habitId}"]`).getBoundingClientRect().top;
+  const before = top();
+  openId = openId === habitId ? null : habitId;
+  renamingId = null;
+  stepsId = null;
+  measuresId = null;
+  showManageStatus('');
+  renderHabitManager();
+  window.scrollBy(0, top() - before);
+  activeList.querySelector(`.manage-toggle[data-habit-id="${habitId}"]`).focus({ preventScroll: true });
+}
+
+archivedToggle.addEventListener('click', () => {
+  archivedOpen = !archivedOpen;
+  deletingId = null;
+  showManageStatus('');
+  renderHabitManager();
+});
 
 function handleManageClick(event) {
   const button = event.target.closest('button[data-action]');
@@ -515,8 +583,15 @@ function handleManageClick(event) {
   if (!habit) return;
   const today = todayKey();
   let result;
+  const fail = (message) => {
+    showManageStatus(message, true, habitId);
+    revealStatus();
+  };
 
   switch (button.dataset.action) {
+    case 'toggle':
+      toggleRow(habitId);
+      return;
     case 'up':
     case 'down':
       moveHabit(data, habitId, button.dataset.action === 'up' ? -1 : 1);
@@ -539,16 +614,16 @@ function handleManageClick(event) {
       const input = activeList.querySelector('.rename-input');
       result = renameHabit(data, habitId, input.value);
       if (!result.ok) {
-        showManageStatus(result.error, true);
+        fail(result.error);
         return;
       }
       renamingId = null;
-      afterChange(`Umbenannt in „${result.habit.name}“. Historie und Streak bleiben.`);
+      afterChange(`Umbenannt in „${result.habit.name}“. Historie und Streak bleiben.`, habitId);
       return;
     }
     case 'measures':
       if (isCounter(habit)) {
-        showManageStatus(`„${habit.name}“: Bitte zuerst „Mehrmals am Tag zählen“ ausschalten.`, true);
+        fail(`„${habit.name}“: Bitte zuerst „Mehrmals am Tag zählen“ ausschalten.`);
         return;
       }
       measuresId = measuresId === habitId ? null : habitId;
@@ -560,15 +635,15 @@ function handleManageClick(event) {
       result = addMeasure(habit, activeList.querySelector('.measure-select').value
         || activeList.querySelector('.measure-own').value);
       if (!result.ok) {
-        showManageStatus(result.error, true);
+        fail(result.error);
         return;
       }
-      afterChange(`„${habit.name}“: ${result.measure.unit} hinzugefügt. Historie und Streak bleiben.`);
+      afterChange(`„${habit.name}“: ${result.measure.unit} hinzugefügt. Historie und Streak bleiben.`, habitId);
       return;
     case 'measure-remove': {
       const { unit } = habit.measures.find((measure) => measure.id === button.dataset.measureId);
       removeMeasure(data, habitId, button.dataset.measureId);
-      afterChange(`„${unit}“ entfernt. Eingetragene Werte bleiben gespeichert.`);
+      afterChange(`„${unit}“ entfernt. Eingetragene Werte bleiben gespeichert.`, habitId);
       return;
     }
     case 'steps':
@@ -580,10 +655,10 @@ function handleManageClick(event) {
     case 'step-add':
       result = addStep(habit, activeList.querySelector('.step-new').value);
       if (!result.ok) {
-        showManageStatus(result.error, true);
+        fail(result.error);
         return;
       }
-      afterChange(`„${result.step.name}“ hinzugefügt.`);
+      afterChange(`„${result.step.name}“ hinzugefügt.`, habitId);
       activeList.querySelector('.step-new')?.focus(); // gleich den nächsten eintippen
       return;
     case 'step-up':
@@ -596,23 +671,24 @@ function handleManageClick(event) {
     case 'step-remove': {
       const { name } = habit.steps.find((step) => step.id === button.dataset.stepId);
       removeStep(data, habitId, button.dataset.stepId);
-      afterChange(`„${name}“ entfernt. Frühere Häkchen bleiben im Kalender sichtbar.`);
+      afterChange(`„${name}“ entfernt. Frühere Häkchen bleiben im Kalender sichtbar.`, habitId);
       return;
     }
     case 'counter':
       if (!isCounter(habit) && activeMeasures(habit).length > 0) {
-        showManageStatus(`„${habit.name}“: Bitte zuerst die Mengen entfernen.`, true);
+        fail(`„${habit.name}“: Bitte zuerst die Mengen entfernen.`);
         return;
       }
       measuresId = null;
       setCounter(habit, !isCounter(habit));
       afterChange(isCounter(habit)
         ? `„${habit.name}“: Jeder Tipp auf den Kreis zählt jetzt einen Satz. Historie und Streak bleiben.`
-        : `„${habit.name}“: wieder einfach abhaken. Gezählte Sätze bleiben gespeichert.`);
+        : `„${habit.name}“: wieder einfach abhaken. Gezählte Sätze bleiben gespeichert.`, habitId);
       return;
     case 'archive':
       archiveHabit(data, habitId, today);
       renamingId = null;
+      openId = null;
       afterChange(`„${habit.name}“ archiviert. Die Historie bleibt erhalten.`);
       return;
     case 'restore':
@@ -632,13 +708,14 @@ function handleManageClick(event) {
     case 'delete-cancel':
       deletingId = null;
       renderHabitManager();
-      showManageStatus('Löschen abgebrochen. Nichts wurde verändert.');
+      showManageStatus('Löschen abgebrochen. Nichts wurde verändert.', false, habitId);
+      revealStatus();
       return;
     case 'delete-confirm':
       result = deleteHabit(data, habitId);
       deletingId = null;
       if (!result.ok) {
-        showManageStatus(result.error, true);
+        fail(result.error);
         return;
       }
       afterChange(`„${habit.name}“ wurde endgültig gelöscht.`);
@@ -659,7 +736,7 @@ activeList.addEventListener('change', (event) => {
     saveData(data);
     render();
   }
-  showManageStatus(result.ok ? `„${habit.name}“ zählt: ${unitOf(habit)}.` : result.error, !result.ok);
+  showManageStatus(result.ok ? `„${habit.name}“ zählt: ${unitOf(habit)}.` : result.error, !result.ok, habit.id);
   event.target.value = habit.counter.unit || '';
 });
 
@@ -674,7 +751,7 @@ activeList.addEventListener('change', (event) => {
     saveData(data);
     render();
   }
-  showManageStatus(result.ok ? 'Unterpunkt umbenannt.' : result.error, !result.ok);
+  showManageStatus(result.ok ? 'Unterpunkt umbenannt.' : result.error, !result.ok, habit.id);
   event.target.value = activeSteps(habit).find((step) => step.id === stepId).name;
 });
 
@@ -739,5 +816,8 @@ addForm.addEventListener('submit', (event) => {
     return;
   }
   closeAddForm();
-  afterChange(`„${result.habit.name}“ angelegt (${rhythmText(result.habit)}).`);
+  openId = result.habit.id; // gleich aufgeklappt, z. B. um Mengen einzustellen
+  stepsId = null;
+  measuresId = null;
+  afterChange(`„${result.habit.name}“ angelegt (${rhythmText(result.habit)}).`, openId);
 });

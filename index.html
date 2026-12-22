@@ -86,8 +86,7 @@
     <!-- Gewohnheiten verwalten (data-view.js füllt die Listen) -->
     <section class="data-card">
       <h2>Gewohnheiten</h2>
-      <ul id="active-habits" class="manage-list"></ul>
-
+      <p id="manage-status" class="data-status manage-status" role="status"></p>
       <button type="button" id="add-habit-button" class="data-button secondary">+ Neue Gewohnheit</button>
       <form id="add-habit-form" class="add-form" hidden novalidate>
         <label class="field-label" for="new-name">Name</label>
@@ -131,12 +130,12 @@
         </div>
       </form>
 
-      <h3 id="archived-title" class="manage-subtitle">Archiviert</h3>
+      <ul id="active-habits" class="manage-list"></ul>
+
+      <button type="button" id="archived-toggle" class="done-toggle archived-toggle" aria-expanded="false"></button>
       <p class="data-help" id="archived-help">Archivierte Gewohnheiten pausieren: Sie sind nicht fällig,
         ihre Historie bleibt erhalten.</p>
       <ul id="archived-habits" class="manage-list"></ul>
-
-      <p id="manage-status" class="data-status" role="status"></p>
     </section>
 
     <section id="backup-section" class="data-card">

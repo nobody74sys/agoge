@@ -72,11 +72,11 @@ Eine eigene Web-App (PWA) ersetzt Habitify. Sie liegt mit eigenem Icon auf dem i
 20. Erledigte Gewohnheiten in der Heute-Liste einklappen. → **erledigt in Etappe H3** (Abschnitt 17)
 21. Spürbares Feedback (Idee vom 22.12.2026): kurze Vibration beim Abhaken, stärker beim erfüllten Kampftag. Die übliche Web-Funktion `navigator.vibrate` gibt es auf dem iPhone nicht. Möglich wäre nur ein Umweg über ein Schalter-Element (seit iOS 18, leichtes „Ticken“, ohne Garantie, zuerst auf dem iPhone testen). Sichere Alternative: kräftigere Animation beim Kampftag.
 
-**Nächste Iteration (Ideen vom 22.12.2026, noch nicht geplant, nicht gebaut).** Die Punkte 22–24 gehören zusammen und werden gemeinsam geplant.
+22. Gesamtkalender und Einstellungen ohne Scrollen erreichbar → **Etappe J** (Abschnitt 19), als Leiste am unteren Rand
+23. Gewohnheiten kompakter verwalten, auf- und zuklappbar → **Etappe J** (Abschnitt 19)
+24. „Einstellungen“ statt „Daten“, mit Unterseiten → **Etappe J** (Abschnitt 19)
 
-22. Gesamtkalender und Einstellungen oben auf der Startseite: Die beiden Knöpfe stehen bisher unter der Heute-Liste und sind bei vielen Gewohnheiten erst nach dem Scrollen zu sehen. Sie sollen nach oben in den Bereich „Heute“. *(Vorschlag: zwei Symbole, Kalender und Zahnrad, neben dem Avatar; die Knöpfe unten entfallen.)*
-23. Gewohnheiten kompakter verwalten: Zu sehen bleiben Name, „täglich · seit …“ und ↑ ↓. Umbenennen, Archivieren, „Mehrmals am Tag zählen“, Mengen und Unterpunkte lassen sich je Gewohnheit auf- und zuklappen. *(Vorschlag: immer nur eine offen; Meldungen direkt bei der Gewohnheit statt am Ende der Liste, wo man sie bei vielen Gewohnheiten nicht sieht.)*
-24. „Einstellungen“ statt „Daten“, mit Unterseiten: Übersicht mit Gewohnheiten, Backup sowie „Ränge und Abzeichen“; Antippen führt eine Ebene tiefer. Aussehen und Ausrüstung bleiben im Profil. *(Vorschlag: Die Übersicht zeigt den Stand gleich mit, z. B. „Backup · vor 3 Tagen“; „Zum Backup“ und „Gewohnheit anlegen“ springen direkt auf die passende Unterseite.)*
+**Für Etappe K vorgemerkt** (22.12.2026): Zurück-Wischen vom linken Rand (die App muss sich dafür geöffnete Seiten merken; auf dem iPhone zu testen) und Punkt 21, zuerst mit einer kleinen Testseite.
 
 ## 5. Daten
 **Gewohnheiten** *(bis Etappe A2 fest im Code; seit A2 im Speicher und in der App verwaltet. Diese Liste ist die Startliste nur noch für die Migration von Version-1-Daten und Backups im Format 1. Eine Neuinstallation (leerer Speicher) startet seit Etappe D1 mit leerer Liste, siehe Abschnitt 13.)*
@@ -762,3 +762,49 @@ Testdaten B „Ausdauer“ (2× pro Woche, km und Minuten): Mo 14.12. Laufen 5,2
 | I-T34 | Auswertung dieses Tages | Alle 6 km · 45 Min.; Laufen 5 km; Radfahren 45 Min. | automatisch ✓ |
 | I-T35 | Danach „−“ | Laufen und Schwimmen bleiben, erledigt | automatisch ✓ |
 | I-T36 | Alter Eintrag „Laufen“ ohne Menge | bleibt „Laufen“ | automatisch ✓ |
+
+## 19. Etappe J: Leiste, Einstellungen und kompakte Gewohnheiten *(Plan freigegeben 22.12.2026)*
+Anlass: Bei vielen Gewohnheiten waren die Knöpfe „Gesamtkalender“ und „Daten“ erst nach langem Scrollen zu sehen, und auch die Ansicht „Daten“ war zu lang. Nur Anzeige: Speicherformat 6, Backup-Format 6, Streaks und Joker bleiben unverändert.
+
+**Bauschritte:** J1 Gewohnheiten auf- und zuklappen · J2 Einstellungen mit Unterseiten · J3 Leiste am unteren Rand.
+
+### Regeln
+- **Leiste** (entschieden 22.12.2026, statt zweier Symbole oben, weil die App weiter wachsen soll): Heute · Kalender (Gesamtkalender) · Profil · Einstellungen. Immer sichtbar, der aktive Punkt ist hervorgehoben. Ein Tipp auf den aktiven Punkt führt auf seine oberste Seite. Beim Eintippen ist die Leiste ausgeblendet, damit sie über der Tastatur nichts verdeckt.
+- **Avatar** auf der Startseite bleibt und führt weiter zum Profil.
+- **Zurück:** Die vier Hauptseiten haben kein „Fertig“ mehr. Unterseiten (Gewohnheiten, Backup, Ränge, Monatskalender, 12 Monate) haben oben links „‹ Zurück“ und führen dorthin, wo sie geöffnet wurden.
+- **„Einstellungen“** ersetzt „Daten“. Die Übersicht zeigt je Zeile den Stand: Gewohnheiten („8 aktiv, 1 archiviert“), Backup („vor 3 Tagen“, orange, sobald ein Backup fällig ist) *(Annahme)*, Ränge und Abzeichen (aktueller Rang). Aussehen und Ausrüstung bleiben im Profil.
+- **Direkte Wege** bleiben: „Zum Backup“ im Hinweis und „Gewohnheit anlegen“ bei leerer App.
+- **Gewohnheiten zugeklappt:** Name, „täglich · seit …“, ↑ ↓ und Pfeil. Ein Tipp klappt Umbenennen, Archivieren, Zähler, Mengen und Unterpunkte auf; es ist immer nur eine offen. Beim Öffnen der Seite ist alles zu, beim Verschieben bleibt eine offene offen *(Annahme)*.
+- **Neue Gewohnheit:** Der Knopf steht über der Liste; eine neu angelegte ist gleich aufgeklappt *(Annahme)*.
+- **Archivierte** stehen in einem eigenen, zugeklappten Bereich *(Annahme)*.
+- **Meldungen** stehen bei der Gewohnheit. Nach Archivieren, Wiederherstellen und Löschen stehen sie oben auf der Seite, die App scrollt dorthin *(Annahme)*.
+
+Ältere Abschnitte nennen noch „Daten“ und „Fertig“; gemeint sind seit Etappe J „Einstellungen“ und „‹ Zurück“.
+
+### Testfälle Etappe J
+
+| # | Situation | Erwartet | Prüfung |
+|---|---|---|---|
+| J-T1 | 12 Gewohnheiten, ganz nach unten scrollen | Leiste immer sichtbar, letzte Gewohnheit nicht verdeckt | offen |
+| J-T2 | Alle vier Punkte antippen; Avatar antippen | richtige Seite, aktiver Punkt hervorgehoben; Profil | offen |
+| J-T4 | Leere App | Leiste da; „Gewohnheit anlegen“ öffnet direkt das Formular | offen |
+| J-T5 | 8 aktive, 1 archivierte; letztes Backup vor 3 Tagen | „8 aktiv, 1 archiviert“ · „vor 3 Tagen“ | offen |
+| J-T6 | Keine Gewohnheit, kein Backup bekannt | „noch keine“ · „noch kein Backup bekannt“ | offen |
+| J-T7 | Letztes Backup vor 29 / 30 Tagen | normal / orange | offen |
+| J-T8 | Unterseite öffnen, „Zurück“ oder aktiven Punkt antippen | Übersicht der Einstellungen | offen |
+| J-T9 | Ränge aus Einstellungen / Profil öffnen, dann zurück | Einstellungen / Profil | offen |
+| J-T10 | Hinweis „Zum Backup“ | direkt auf der Backup-Seite | offen |
+| J-T11 | Seite „Gewohnheiten“ mit 8 Gewohnheiten | alles zugeklappt, höchstens etwa eine Bildschirmhöhe | offen |
+| J-T12 | Lesen aufklappen, dann Laufen | nur Laufen offen | offen |
+| J-T13 | Offene Gewohnheit zweimal mit ↓ verschieben | bleibt offen, Reihenfolge stimmt nach Neuladen | offen |
+| J-T14 | Zähler einschalten, obwohl Mengen aktiv sind | Hinweis bei dieser Gewohnheit sichtbar | offen |
+| J-T15 | Neue Gewohnheit anlegen | am Ende der Liste, aufgeklappt, im sichtbaren Bereich | offen |
+| J-T16 | Archivieren, wiederherstellen, löschen mit Rückfrage | wie bisher, Meldung sichtbar | offen |
+| J-T17 | Kalender einer archivierten Gewohnheit, „Zurück“ | Seite „Gewohnheiten“ | offen |
+| J-T18 | Export; Import mit „Abbrechen“ und „Ersetzen“ | wie bisher | offen |
+| J-T19 | Durch alle Ansichten klicken | gespeicherte Daten Zeichen für Zeichen gleich | offen |
+| J-T20 | Alle bisherigen Tests | grün | offen |
+| J-T21 | Handygröße hell und dunkel, 40 Zeichen langer Name | lesbar, kein seitliches Scrollen | offen |
+| J-T22 | Zahl bei Mengen eintippen | Leiste weg, danach wieder da | offen |
+| J-T23 | „Neuer Rang“ und „Kampftag erfüllt“ | Meldung über der Leiste, Vollbild verdeckt sie | offen |
+| J-T24 | iPhone mit Balken am unteren Rand | Leiste sitzt darüber, alles gut antippbar | offen |
